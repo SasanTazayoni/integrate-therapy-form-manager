@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../prisma/client";
 import {
   submitBecksForm,
@@ -33,7 +33,7 @@ vi.mock("../data/SMIBoundariesBackend", async () => {
 });
 
 const mockPrisma = prisma as unknown as {
-  form: { update: ReturnType<typeof vi.fn> };
+  form: { update: Mock };
 };
 
 describe("submitScoreForm (shared factory behaviour)", () => {
@@ -67,14 +67,14 @@ describe("submitScoreForm (shared factory behaviour)", () => {
     vi.mocked(validateTokenOrFail).mockResolvedValue(null as never);
     await submitBecksForm(req, res);
     expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(res.json as Mock).not.toHaveBeenCalled();
   });
 
   test("returns 500 on unexpected error", async () => {
     vi.mocked(validateTokenOrFail).mockRejectedValue(new Error("DB Error"));
     await submitBecksForm(req, res);
-    expect(res.status as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(500);
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.status as Mock).toHaveBeenCalledWith(500);
+    expect(res.json as Mock).toHaveBeenCalledWith({
       error: "Failed to submit form",
       code: "SUBMIT_ERROR",
     });
@@ -90,7 +90,7 @@ describe("submitScoreForm (shared factory behaviour)", () => {
       where: { token: "token123" },
       data: expect.objectContaining({ bdi_score: BECKS_NORMAL_MAX }),
     });
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.json as Mock).toHaveBeenCalledWith({
       success: true,
       form: { id: 1 },
     });
@@ -109,7 +109,7 @@ describe("submitScoreForm (shared factory behaviour)", () => {
       where: { token: "token123" },
       data: expect.objectContaining({ bai_score: BURNS_MILD_MAX }),
     });
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.json as Mock).toHaveBeenCalledWith({
       success: true,
       form: { id: 1 },
     });
@@ -163,7 +163,7 @@ describe("submitYSQForm", () => {
         ysq_ed_score: 15,
       }),
     });
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.json as Mock).toHaveBeenCalledWith({
       success: true,
       form: { id: 1, token: "token123" },
     });
@@ -174,8 +174,8 @@ describe("submitYSQForm", () => {
 
     await submitYSQForm(req, res);
 
-    expect(res.status as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(400);
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.status as Mock).toHaveBeenCalledWith(400);
+    expect(res.json as Mock).toHaveBeenCalledWith({
       error: "Missing required fields",
       code: "MISSING_FIELDS",
     });
@@ -187,7 +187,7 @@ describe("submitYSQForm", () => {
     await submitYSQForm(req, res);
 
     expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(res.json as Mock).not.toHaveBeenCalled();
   });
 
   test("should return early if token validation returns null", async () => {
@@ -196,7 +196,7 @@ describe("submitYSQForm", () => {
     await submitYSQForm(req, res);
 
     expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(res.json as Mock).not.toHaveBeenCalled();
   });
 
   test("should handle errors thrown during submission", async () => {
@@ -204,8 +204,8 @@ describe("submitYSQForm", () => {
 
     await submitYSQForm(req, res);
 
-    expect(res.status as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(500);
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.status as Mock).toHaveBeenCalledWith(500);
+    expect(res.json as Mock).toHaveBeenCalledWith({
       error: "Failed to submit YSQ form",
       code: "SUBMIT_ERROR",
     });
@@ -235,7 +235,7 @@ describe("submitYSQForm", () => {
       }),
     });
 
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.json as Mock).toHaveBeenCalledWith({
       success: true,
       form: { id: 1, token: "token123" },
     });
@@ -289,7 +289,7 @@ describe("submitSMIForm", () => {
         smi_depression: 12.34,
       }),
     });
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.json as Mock).toHaveBeenCalledWith({
       success: true,
       form: { id: 1, token: "token123" },
     });
@@ -300,8 +300,8 @@ describe("submitSMIForm", () => {
 
     await submitSMIForm(req, res);
 
-    expect(res.status as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(400);
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.status as Mock).toHaveBeenCalledWith(400);
+    expect(res.json as Mock).toHaveBeenCalledWith({
       error: "Invalid or missing results object",
       code: "MISSING_FIELDS",
     });
@@ -313,7 +313,7 @@ describe("submitSMIForm", () => {
     await submitSMIForm(req, res);
 
     expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(res.json as Mock).not.toHaveBeenCalled();
   });
 
   test("should return early if token validation fails", async () => {
@@ -322,7 +322,7 @@ describe("submitSMIForm", () => {
     await submitSMIForm(req, res);
 
     expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(res.json as Mock).not.toHaveBeenCalled();
   });
 
   test("should skip invalid averages (NaN)", async () => {
@@ -347,8 +347,8 @@ describe("submitSMIForm", () => {
 
     await submitSMIForm(req, res);
 
-    expect(res.status as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(500);
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.status as Mock).toHaveBeenCalledWith(500);
+    expect(res.json as Mock).toHaveBeenCalledWith({
       error: "Failed to submit SMI form",
       code: "SUBMIT_ERROR",
     });
@@ -388,7 +388,7 @@ describe("submitSMIForm", () => {
       where: { token: "token123" },
       data: expect.not.objectContaining({ smi_depression: expect.anything() }),
     });
-    expect(res.json as ReturnType<typeof vi.fn>).toHaveBeenCalledWith({
+    expect(res.json as Mock).toHaveBeenCalledWith({
       success: true,
       form: { id: 1, token: "token123" },
     });

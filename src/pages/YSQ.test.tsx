@@ -1,4 +1,4 @@
-import { describe, test, vi, beforeEach, expect } from "vitest";
+import { describe, test, vi, beforeEach, expect, type Mock } from "vitest";
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import YSQ from "../pages/YSQ";
@@ -376,7 +376,7 @@ describe("YSQ Component", () => {
   });
 
   test("ArrowDown focuses the next input", () => {
-    const questionRefs: { focus: ReturnType<typeof vi.fn> }[] = [];
+    const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
       item,
@@ -424,7 +424,7 @@ describe("YSQ Component", () => {
   });
 
   test("ArrowUp focuses the previous input", () => {
-    const questionRefs: { focus: ReturnType<typeof vi.fn> }[] = [];
+    const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
       item,

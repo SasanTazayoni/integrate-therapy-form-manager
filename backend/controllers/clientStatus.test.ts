@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../prisma/client";
 import { activateClient, deactivateClient } from "./clientStatus";
 
@@ -11,7 +11,7 @@ vi.mock("../prisma/client", () => ({
 }));
 
 const mockPrisma = prisma as unknown as {
-  client: { update: ReturnType<typeof vi.fn> };
+  client: { update: Mock };
 };
 
 describe("deactivateClient", () => {

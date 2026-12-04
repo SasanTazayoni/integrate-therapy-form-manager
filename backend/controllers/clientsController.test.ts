@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import type { Request, Response } from "express";
 import {
   getClientFormsStatusHandler,
@@ -16,8 +16,8 @@ vi.mock("./clientDeletion");
 vi.mock("./clientStatus");
 
 type MockResponse = {
-  status: ReturnType<typeof vi.fn>;
-  json: ReturnType<typeof vi.fn>;
+  status: Mock;
+  json: Mock;
 };
 
 const mockRes = (): MockResponse => {

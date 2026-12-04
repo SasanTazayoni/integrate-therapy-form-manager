@@ -1,5 +1,5 @@
 import { render, fireEvent } from "@testing-library/react";
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import BECKS from "./BECKS";
 import * as useBecksFormModule from "../hooks/useBECKSForm";
 import * as becksBurnsHelpers from "../utils/becksBurnsHelpers";
@@ -46,8 +46,8 @@ const baseBecksForm: BecksFormReturn = {
 };
 
 describe("BECKS component", () => {
-  let mockSubmitFn: ReturnType<typeof vi.fn>;
-  let mockSetFormError: ReturnType<typeof vi.fn>;
+  let mockSubmitFn: Mock;
+  let mockSetFormError: Mock;
 
   beforeEach(() => {
     vi.clearAllMocks();

@@ -18,9 +18,9 @@ vi.mock("./getFrontendBaseUrl", () => ({
 vi.mock("resend", () => {
   const sendMock = vi.fn();
   return {
-    Resend: vi.fn().mockImplementation(() => ({
+    Resend: vi.fn(function () { return ({
       emails: { send: sendMock },
-    })),
+    }); }),
     __sendMock: sendMock,
   };
 });

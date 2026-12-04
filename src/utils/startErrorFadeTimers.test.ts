@@ -1,11 +1,11 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import startErrorFadeTimers from "./startErrorFadeTimers";
 
 type TestAction = { type: "FADE" | "CLEAR" | "FADE1" | "CLEAR1" | "FADE2" | "CLEAR2" };
 type TimerRef = { current: ReturnType<typeof setTimeout> | null };
 
 describe("startErrorFadeTimers", () => {
-  let dispatch: ReturnType<typeof vi.fn>;
+  let dispatch: Mock;
   let fadeTimerRef: TimerRef;
   let clearTimerRef: TimerRef;
 

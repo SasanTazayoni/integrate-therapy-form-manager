@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 import { requireAuth } from "./requireAuth";
 
@@ -16,8 +16,8 @@ import jwt from "jsonwebtoken";
 
 const mockRes = () => {
   const res = {} as Response;
-  (res as unknown as { status: ReturnType<typeof vi.fn> }).status = vi.fn().mockReturnValue(res);
-  (res as unknown as { json: ReturnType<typeof vi.fn> }).json = vi.fn().mockReturnValue(res);
+  (res as unknown as { status: Mock }).status = vi.fn().mockReturnValue(res);
+  (res as unknown as { json: Mock }).json = vi.fn().mockReturnValue(res);
   return res;
 };
 
@@ -44,7 +44,7 @@ describe("requireAuth", () => {
       "test-secret",
       { algorithms: ["HS256"] }
     );
-    expect((res as unknown as { status: ReturnType<typeof vi.fn> }).status).not.toHaveBeenCalled();
+    expect((res as unknown as { status: Mock }).status).not.toHaveBeenCalled();
   });
 
   test("returns 401 when no Authorization header is present", () => {
@@ -54,8 +54,8 @@ describe("requireAuth", () => {
     requireAuth(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
-    expect((res as unknown as { status: ReturnType<typeof vi.fn> }).status).toHaveBeenCalledWith(401);
-    expect((res as unknown as { json: ReturnType<typeof vi.fn> }).json).toHaveBeenCalledWith({ error: "Unauthorised" });
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(401);
+    expect((res as unknown as { json: Mock }).json).toHaveBeenCalledWith({ error: "Unauthorised" });
   });
 
   test("returns 401 when Authorization header does not start with Bearer", () => {
@@ -67,7 +67,7 @@ describe("requireAuth", () => {
     requireAuth(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
-    expect((res as unknown as { status: ReturnType<typeof vi.fn> }).status).toHaveBeenCalledWith(401);
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(401);
   });
 
   test("returns 401 when jwt.verify throws (expired/invalid token)", () => {
@@ -82,7 +82,7 @@ describe("requireAuth", () => {
     requireAuth(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
-    expect((res as unknown as { status: ReturnType<typeof vi.fn> }).status).toHaveBeenCalledWith(401);
-    expect((res as unknown as { json: ReturnType<typeof vi.fn> }).json).toHaveBeenCalledWith({ error: "Unauthorised" });
+    expect((res as unknown as { status: Mock }).status).toHaveBeenCalledWith(401);
+    expect((res as unknown as { json: Mock }).json).toHaveBeenCalledWith({ error: "Unauthorised" });
   });
 });

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import type { Request, Response } from "express";
 import { loginHandler, _resetRateLimitForTesting } from "./authController";
 
@@ -18,8 +18,8 @@ vi.mock("jsonwebtoken", () => ({
 }));
 
 type MockResponse = {
-  status: ReturnType<typeof vi.fn>;
-  json: ReturnType<typeof vi.fn>;
+  status: Mock;
+  json: Mock;
 };
 
 const mockRes = (): MockResponse => {

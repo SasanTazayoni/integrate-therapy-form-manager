@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../prisma/client";
 import { findClientByEmail } from "./clientUtils";
 import { normalizeEmail } from "./normalizeEmail";
@@ -16,7 +16,7 @@ vi.mock("./normalizeEmail", () => ({
 }));
 
 const mockPrisma = prisma as unknown as {
-  client: { findUnique: ReturnType<typeof vi.fn> };
+  client: { findUnique: Mock };
 };
 
 describe("findClientByEmail", () => {

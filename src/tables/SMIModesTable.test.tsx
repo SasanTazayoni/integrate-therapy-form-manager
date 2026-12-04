@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
-import { describe, test, expect, beforeEach, vi } from "vitest";
+import { describe, test, expect, beforeEach, vi, type Mock } from "vitest";
 import SMIModesTable from "./SMIModesTable";
 import * as SMIHelpers from "../utils/SMIHelpers";
 import { ClientProvider } from "../context/ClientContext";
@@ -16,8 +16,8 @@ describe("SMIModesTable", () => {
     "Bully and Attack": "1-low",
     "Self-Aggrandizer": "5-severe",
   };
-  let mockSetLocalSmiScores: ReturnType<typeof vi.fn>;
-  let mockSetLocalSmiSubmittedAt: ReturnType<typeof vi.fn>;
+  let mockSetLocalSmiScores: Mock;
+  let mockSetLocalSmiSubmittedAt: Mock;
 
   beforeEach(() => {
     vi.clearAllMocks();

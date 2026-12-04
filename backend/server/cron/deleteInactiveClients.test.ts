@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../../prisma/client";
 import { deleteClientByEmail } from "../../controllers/clientDeletion";
 import { deleteInactiveClientsOlderThanOneYear } from "./deleteInactiveClients";
@@ -16,7 +16,7 @@ vi.mock("../../controllers/clientDeletion", () => ({
 }));
 
 const mockPrisma = prisma as unknown as {
-  client: { findMany: ReturnType<typeof vi.fn> };
+  client: { findMany: Mock };
 };
 
 describe("deleteInactiveClientsOlderThanOneYear", () => {

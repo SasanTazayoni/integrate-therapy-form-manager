@@ -1,4 +1,4 @@
-import { describe, test, vi, beforeEach, expect } from "vitest";
+import { describe, test, vi, beforeEach, expect, type Mock } from "vitest";
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import SMI from "../pages/SMI";
@@ -351,7 +351,7 @@ describe("SMI Component", () => {
   });
 
   test("ArrowDown focuses the next SMI question input", () => {
-    const questionRefs: { focus: ReturnType<typeof vi.fn> }[] = [];
+    const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi
       .spyOn(SMIQuestions, "default")
@@ -398,7 +398,7 @@ describe("SMI Component", () => {
   });
 
   test("ArrowUp focuses the previous SMI question input", () => {
-    const questionRefs: { focus: ReturnType<typeof vi.fn> }[] = [];
+    const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi
       .spyOn(SMIQuestions, "default")

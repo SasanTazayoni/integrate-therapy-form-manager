@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { AxiosError, type AxiosResponse } from "axios";
 import api from "./api";
 import {
@@ -19,10 +19,10 @@ vi.mock("./api", () => ({
 }));
 
 const mockedApi = api as unknown as {
-  get: ReturnType<typeof vi.fn>;
-  post: ReturnType<typeof vi.fn>;
-  delete: ReturnType<typeof vi.fn>;
-  patch: ReturnType<typeof vi.fn>;
+  get: Mock;
+  post: Mock;
+  delete: Mock;
+  patch: Mock;
 };
 
 function makeAxiosError(responseData: unknown): AxiosError {

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { getValidFormByToken, validateTokenOrFail } from "./formTokenHelpers";
 import prisma from "../../prisma/client";
 import { isFormTokenUsable } from "../../utils/formUtils";
@@ -19,12 +19,12 @@ vi.mock("../../utils/formUtils", () => ({
 }));
 
 const mockPrisma = prisma as unknown as {
-  form: { findUnique: ReturnType<typeof vi.fn> };
+  form: { findUnique: Mock };
 };
 
 type MockResponse = {
-  status: ReturnType<typeof vi.fn>;
-  json: ReturnType<typeof vi.fn>;
+  status: Mock;
+  json: Mock;
 };
 
 describe("getValidFormByToken", () => {
