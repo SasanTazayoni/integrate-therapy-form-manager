@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import ClientInfoModal from "./ClientInfoModal";
 
 beforeEach(() => {
-  let modalRoot = document.getElementById("modal-root");
+  const modalRoot = document.getElementById("modal-root");
   if (!modalRoot) {
     const div = document.createElement("div");
     div.setAttribute("id", "modal-root");

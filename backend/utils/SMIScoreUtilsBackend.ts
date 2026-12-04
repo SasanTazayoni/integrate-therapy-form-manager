@@ -6,7 +6,7 @@ export { classifyScore };
 export function normalizeLabel(label: string) {
   return label
     .toLowerCase()
-    .replace(/[\(\)\-\-]/g, " ")
+    .replace(/[()-]/g, " ")
     .replace(/[^a-z0-9\s]/g, "")
     .replace(/\s+/g, " ")
     .trim();

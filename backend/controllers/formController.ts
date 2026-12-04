@@ -90,7 +90,7 @@ export const sendForm = async (
 };
 
 export const sendMultipleForms = async (
-  req: Request<{}, unknown, { email: string }>,
+  req: Request<Record<string, string>, unknown, { email: string }>,
   res: Response
 ) => {
   const { email } = req.body;
@@ -196,7 +196,7 @@ export const sendMultipleForms = async (
 };
 
 export const validateToken = async (
-  req: Request<{}, unknown, unknown, { token?: string }>,
+  req: Request<Record<string, string>, unknown, unknown, { token?: string }>,
   res: Response
 ) => {
   const token = req.query.token;

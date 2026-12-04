@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 
 export function validateRequestBodyFields<T extends Record<string, unknown>>(
-  req: Request<{}, {}, T>,
+  req: Request<Record<string, string>, unknown, T>,
   res: Response,
   requiredFields: (keyof T)[]
 ): { valid: boolean; missingField?: keyof T } {

@@ -69,7 +69,7 @@ export default function SMISubmissionsModal({
           setError("Failed to fetch SMI submissions.");
           setSmiForms([]);
         }
-      } catch (err) {
+      } catch {
         setError("Failed to fetch SMI submissions.");
         setSmiForms([]);
       } finally {

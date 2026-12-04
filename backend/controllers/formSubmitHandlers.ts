@@ -14,7 +14,7 @@ const submitScoreForm = (
   scoreField: "bdi_score" | "bai_score"
 ) =>
   async (
-    req: Request<{}, unknown, { token: string; result: string }>,
+    req: Request<Record<string, string>, unknown, { token: string; result: string }>,
     res: Response
   ) => {
     const validation = validateRequestBodyFields(req, res, ["token", "result"]);
@@ -50,7 +50,7 @@ export const submitBurnsForm = submitScoreForm("bai_score");
 
 export const submitYSQForm = async (
   req: Request<
-    {},
+    Record<string, string>,
     unknown,
     {
       token: string;
@@ -106,7 +106,7 @@ export const submitYSQForm = async (
 
 export const submitSMIForm = async (
   req: Request<
-    {},
+    Record<string, string>,
     unknown,
     { token: string; results: Record<string, { average: number }> }
   >,
