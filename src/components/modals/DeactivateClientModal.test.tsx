@@ -60,7 +60,7 @@ describe("DeactivateClientModal", () => {
 
   test("calls onCancel when overlay is clicked", () => {
     const { getByRole } = render(<DeactivateClientModal {...defaultProps} />);
-    const overlay = getByRole("dialog");
+    const overlay = getByRole("dialog").parentElement!;
     fireEvent.click(overlay);
     expect(onCancel).toHaveBeenCalled();
   });
