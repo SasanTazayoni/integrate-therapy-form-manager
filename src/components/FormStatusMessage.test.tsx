@@ -76,12 +76,12 @@ describe("FormStatusMessage", () => {
   });
 
   test("shows pending response when activeToken is true", () => {
-    const tokenCreatedAt = "2023-01-01T00:00:00Z";
-    const formattedDate = formatDate(tokenCreatedAt);
+    const tokenSentAt = "2023-01-01T00:00:00Z";
+    const formattedDate = formatDate(tokenSentAt);
 
     const { getByText, getAllByText } = render(
       <FormStatusMessage
-        status={{ submitted: false, activeToken: true, tokenCreatedAt }}
+        status={{ submitted: false, activeToken: true, tokenSentAt }}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={false}

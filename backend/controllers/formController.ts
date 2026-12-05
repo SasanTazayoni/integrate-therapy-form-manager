@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
-import { ClientStatus, FormStatus } from "@prisma/client";
+import { ClientStatus, FormStatus, type SmiResult } from "@prisma/client";
+import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
 import { findClientByEmail } from "../utils/clientUtils";
@@ -227,8 +228,9 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
       where: { email },
       include: {
         forms: {
-          where: { form_type: "SMI", submitted_at: { not: null } },
+          where: { form_type: "SMI", smiResult: { isNot: null } },
           orderBy: { submitted_at: "desc" },
+          include: { smiResult: true },
         },
       },
     });
@@ -240,22 +242,12 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
     const results = client.forms.map((form) => ({
       id: form.id,
       submittedAt: form.submitted_at,
-      smiScores: {
-        dp: form.smi_dp_score,
-        dss: form.smi_dss_score,
-        ba: form.smi_ba_score,
-        sa: form.smi_sa_score,
-        cs: form.smi_cs_score,
-        ic: form.smi_ic_score,
-        uc: form.smi_uc_score,
-        cc: form.smi_cc_score,
-        vc: form.smi_vc_score,
-        dc: form.smi_dc_score,
-        pp: form.smi_pp_score,
-        ac: form.smi_ac_score,
-        ec: form.smi_ec_score,
-        ha: form.smi_ha_score,
-      },
+      smiScores: Object.fromEntries(
+        Object.keys(smiBoundaries).map((key) => [
+          key.replace(/^smi_|_score$/g, ""),
+          form.smiResult?.[key as keyof SmiResult] ?? null,
+        ])
+      ),
     }));
 
     return res.json({ clientName: client.name ?? null, smiForms: results });

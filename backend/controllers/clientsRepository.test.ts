@@ -35,7 +35,7 @@ describe("clientsRepository", () => {
     expect(result).toEqual(mockClient);
   });
 
-  test("getFormsByClientId calls prisma.form.findMany with correct args", async () => {
+  test("getFormsByClientId loads the client's forms with their results", async () => {
     const mockForms = [{ id: "1", clientId: "123" }];
     mockPrisma.form.findMany = vi.fn().mockResolvedValue(mockForms);
 
@@ -43,6 +43,7 @@ describe("clientsRepository", () => {
 
     expect(mockPrisma.form.findMany).toHaveBeenCalledWith({
       where: { clientId: "123" },
+      include: { bdiResult: true, baiResult: true, ysqResult: true, smiResult: true },
     });
     expect(result).toEqual(mockForms);
   });

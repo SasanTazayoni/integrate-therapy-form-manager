@@ -46,7 +46,7 @@ export default function FormStatusMessage({
   if (status.activeToken) {
     return (
       <span className="text-gray-500">
-        Form sent on <strong>{formatDate(status.tokenCreatedAt)}</strong>{" "}
+        Form sent on <strong>{formatDate(status.tokenSentAt)}</strong>{" "}
         pending response...
       </span>
     );

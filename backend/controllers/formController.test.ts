@@ -692,20 +692,22 @@ describe("formController", () => {
         {
           id: "form1",
           submitted_at: new Date("2025-01-01T00:00:00Z"),
-          smi_dp_score: 1,
-          smi_dss_score: 2,
-          smi_ba_score: 3,
-          smi_sa_score: 4,
-          smi_cs_score: 5,
-          smi_ic_score: 6,
-          smi_uc_score: 7,
-          smi_cc_score: 8,
-          smi_vc_score: 9,
-          smi_dc_score: 10,
-          smi_pp_score: 11,
-          smi_ac_score: 12,
-          smi_ec_score: 13,
-          smi_ha_score: 14,
+          smiResult: {
+            smi_dp_score: 1,
+            smi_dss_score: 2,
+            smi_ba_score: 3,
+            smi_sa_score: 4,
+            smi_cs_score: 5,
+            smi_ic_score: 6,
+            smi_uc_score: 7,
+            smi_cc_score: 8,
+            smi_vc_score: 9,
+            smi_dc_score: 10,
+            smi_pp_score: 11,
+            smi_ac_score: 12,
+            smi_ec_score: 13,
+            smi_ha_score: 14,
+          },
         },
       ],
     } as unknown as Client);
@@ -717,6 +719,16 @@ describe("formController", () => {
 
     await getAllSubmittedSMIForms(req, res);
 
+    expect(mockPrisma.client.findUnique).toHaveBeenCalledWith({
+      where: { email: "test@test.com" },
+      include: {
+        forms: {
+          where: { form_type: "SMI", smiResult: { isNot: null } },
+          orderBy: { submitted_at: "desc" },
+          include: { smiResult: true },
+        },
+      },
+    });
     expect(res.json).toHaveBeenCalledWith({
       clientName: "John Doe",
       smiForms: [

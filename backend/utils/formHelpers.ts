@@ -1,9 +1,9 @@
 import { Form } from "@prisma/client";
 
-export const getLatestForm = (
-  forms: Form[],
-  filterFn: (f: Form) => boolean
-): Form | undefined =>
+export const getLatestForm = <T extends { submitted_at: Date | null }>(
+  forms: T[],
+  filterFn: (f: T) => boolean
+): T | undefined =>
   forms
     .filter(filterFn)
     .sort(

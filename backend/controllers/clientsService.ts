@@ -1,13 +1,15 @@
-import { Client, Form } from "@prisma/client";
+import { Client, ClientStatus } from "@prisma/client";
 import {
   findClientByEmail,
   getFormsByClientId,
   createNewClient,
+  type FormWithResults,
 } from "./clientsRepository";
 import { FORM_TYPES, FormType } from "../data/formTypes";
+import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { getLatestForm } from "../utils/formHelpers";
-import { CLIENT_STATUS } from "../data/clientStatus";
+import { isFormTokenUsable } from "../utils/formUtils";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
 import { getScoreCategory } from "../utils/YSQScoreUtils";
@@ -15,13 +17,23 @@ import { SchemaType } from "../data/YSQBoundariesBackend";
 import { classifyScore } from "../utils/SMIScoreUtilsBackend";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 
-export type FormStatus = {
+export type FormProgress = {
   activeToken: boolean;
   submitted: boolean;
   submittedAt?: Date | null;
-  tokenCreatedAt?: Date | null;
+  tokenSentAt?: Date | null;
   tokenExpiresAt?: Date | null;
   revokedAt?: Date | null;
+};
+
+const labelled = (value: number, label: string) => `${value}-${label}`;
+
+const latestResult = <K extends "bdiResult" | "baiResult" | "ysqResult" | "smiResult">(
+  forms: FormWithResults[],
+  key: K
+) => {
+  const form = getLatestForm(forms, (f) => f[key] !== null);
+  return form ? { form, result: form[key]! } : undefined;
 };
 
 export type Scores = {
@@ -41,7 +53,7 @@ export const getClientFormsStatus = async (
   clientStatus?: string;
   inactivatedAt?: string | null;
   inactive?: boolean;
-  formsStatus?: Record<FormType, FormStatus>;
+  formsStatus?: Record<FormType, FormProgress>;
   formsCompleted?: number;
   scores?: Scores;
   error?: string;
@@ -53,67 +65,33 @@ export const getClientFormsStatus = async (
 
   const forms = await getFormsByClientId(client.id);
 
-  const bdiForm = getLatestForm(forms, (f) => f.bdi_score != null);
-  const baiForm = getLatestForm(forms, (f) => f.bai_score != null);
+  const bdi = latestResult(forms, "bdiResult");
+  const bai = latestResult(forms, "baiResult");
+  const ysq = latestResult(forms, "ysqResult");
+  const smi = latestResult(forms, "smiResult");
 
-  const extractScores = (
-    form: Form | undefined,
-    formTypePrefix: string,
-    scoreKeyFilter: ((key: string) => boolean) | undefined,
-    labelFn: (key: string, value: number) => string
-  ): Record<string, string | null> => {
-    const scores: Record<string, string | null> = {};
-    if (!form) return scores;
-    Object.entries(form).forEach(([key, value]) => {
-      if (key.startsWith(formTypePrefix) && (!scoreKeyFilter || scoreKeyFilter(key))) {
-        if (value === null) {
-          scores[key] = null;
-        } else {
-          const num = value as number;
-          const label = labelFn(key, num);
-          scores[key] = label ? `${num}-${label}` : String(num);
-        }
-      }
-    });
-    return scores;
-  };
-
-  const latestSmiForm = getLatestForm(forms, (f) => f.form_type === "SMI");
-  const smiScores = extractScores(
-    latestSmiForm,
-    "smi_",
-    undefined,
-    (key, value) => {
-      const boundaries = smiBoundaries[key];
-      return boundaries ? classifyScore(value, boundaries) : "";
+  const ysqScores: Record<string, string | null> = {};
+  const ysq456Scores: Record<string, string | null> = {};
+  if (ysq) {
+    for (const code of YSQ_SCHEMAS) {
+      const schema = code.toUpperCase() as SchemaType;
+      const raw = ysq.result[`ysq_${code}_score`];
+      const score456 = ysq.result[`ysq_${code}_456`];
+      ysqScores[`ysq_${code}_score`] = String(raw);
+      ysq456Scores[`ysq_${code}_456`] = labelled(score456, getScoreCategory(schema, score456));
     }
-  );
-  const smiSubmittedAt = latestSmiForm?.submitted_at?.toISOString() ?? null;
+  }
 
-  const latestYsqForm = getLatestForm(forms, (f) => f.form_type === "YSQ");
-  const ysqScores = extractScores(
-    latestYsqForm,
-    "ysq_",
-    (key) => key.endsWith("_score"),
-    (key, value) => {
-      const schema = key.replace("ysq_", "").replace("_score", "").toUpperCase() as SchemaType;
-      return getScoreCategory(schema, value);
+  const smiScores: Record<string, string | null> = {};
+  if (smi) {
+    for (const [key, boundaries] of Object.entries(smiBoundaries)) {
+      const value = smi.result[key as keyof typeof smi.result] as number;
+      smiScores[key] = labelled(value, classifyScore(value, boundaries));
     }
-  );
-  const ysq456Scores = extractScores(
-    latestYsqForm,
-    "ysq_",
-    (key) => key.endsWith("_456"),
-    (key, value) => {
-      const schema = key.replace("ysq_", "").replace("_456", "").toUpperCase() as SchemaType;
-      return getScoreCategory(schema, value);
-    }
-  );
+  }
 
-  const formsStatus: Record<FormType, FormStatus> = {} as Record<
-    FormType,
-    FormStatus
-  >;
+  const formsStatus = {} as Record<FormType, FormProgress>;
+  const now = new Date();
 
   for (const type of FORM_TYPES) {
     const mostRecent = forms
@@ -127,13 +105,10 @@ export const getClientFormsStatus = async (
 
     formsStatus[type] = mostRecent
       ? {
-          activeToken:
-            mostRecent.is_active &&
-            !mostRecent.submitted_at &&
-            mostRecent.token_expires_at > new Date(),
+          activeToken: isFormTokenUsable(mostRecent, now),
           submitted: everSubmitted,
           submittedAt: mostRecent.submitted_at,
-          tokenCreatedAt: mostRecent.token_sent_at,
+          tokenSentAt: mostRecent.token_sent_at,
           tokenExpiresAt: mostRecent.token_expires_at,
           revokedAt: mostRecent.revoked_at,
         }
@@ -145,7 +120,7 @@ export const getClientFormsStatus = async (
     0
   );
 
-  const inactive = client.status !== CLIENT_STATUS.ACTIVE || Boolean(client.inactivated_at);
+  const inactive = client.status !== ClientStatus.active;
 
   return {
     clientExists: true,
@@ -157,21 +132,21 @@ export const getClientFormsStatus = async (
     formsStatus,
     formsCompleted,
     scores: {
-      bdi: bdiForm
+      bdi: bdi
         ? {
-            bdi_score: `${bdiForm.bdi_score!}-${getBecksScoreCategory(bdiForm.bdi_score!)}`,
-            submitted_at: bdiForm.submitted_at?.toISOString() ?? null,
+            bdi_score: labelled(bdi.result.bdi_score, getBecksScoreCategory(bdi.result.bdi_score)),
+            submitted_at: bdi.form.submitted_at?.toISOString() ?? null,
           }
         : null,
-      bai: baiForm
+      bai: bai
         ? {
-            bai_score: `${baiForm.bai_score!}-${getBurnsScoreCategory(baiForm.bai_score!)}`,
-            submitted_at: baiForm.submitted_at?.toISOString() ?? null,
+            bai_score: labelled(bai.result.bai_score, getBurnsScoreCategory(bai.result.bai_score)),
+            submitted_at: bai.form.submitted_at?.toISOString() ?? null,
           }
         : null,
       smi: {
         ...smiScores,
-        submitted_at: smiSubmittedAt,
+        submitted_at: smi?.form.submitted_at?.toISOString() ?? null,
       },
       ysq: ysqScores,
       ysq456: ysq456Scores,

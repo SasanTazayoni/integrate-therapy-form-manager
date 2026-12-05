@@ -12,8 +12,11 @@ export const findClientByEmail = async (
 export const getFormsByClientId = async (clientId: string) => {
   return prisma.form.findMany({
     where: { clientId },
+    include: { bdiResult: true, baiResult: true, ysqResult: true, smiResult: true },
   });
 };
+
+export type FormWithResults = Awaited<ReturnType<typeof getFormsByClientId>>[number];
 
 export const createNewClient = async (data: {
   email: string;
