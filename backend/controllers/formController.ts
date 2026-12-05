@@ -11,6 +11,10 @@ import { getValidFormByToken, validateTokenOrFail } from "./formControllerHelper
 import { mapFormSafe } from "../utils/formHelpers";
 import { sendMultipleFormLinks } from "../utils/sendMultipleFormLinks";
 import { normalizeEmail } from "../utils/normalizeEmail";
+import { CLIENT_STATUS } from "../data/clientStatus";
+
+const INACTIVE_CLIENT_ERROR =
+  "This client is inactive. Activate them before sending forms.";
 
 export const sendForm = async (
   req: Request<{ formType: FormType }, unknown, { email: string }>,
@@ -26,6 +30,9 @@ export const sendForm = async (
   try {
     const client = await findClientByEmail(email);
     if (!client) return res.status(404).json({ error: "Client not found" });
+    if (client.status !== CLIENT_STATUS.ACTIVE) {
+      return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
+    }
 
     await deactivateInvalidActiveForms(client.id, formType);
 
@@ -101,6 +108,9 @@ export const sendMultipleForms = async (
   try {
     const client = await findClientByEmail(email);
     if (!client) return res.status(404).json({ error: "Client not found" });
+    if (client.status !== CLIENT_STATUS.ACTIVE) {
+      return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
+    }
 
     const now = new Date();
 

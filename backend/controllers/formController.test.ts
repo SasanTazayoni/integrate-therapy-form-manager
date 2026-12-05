@@ -112,6 +112,7 @@ beforeEach(() => {
     id: "1",
     email: "test@test.com",
     name: "John",
+    status: "active",
   } as unknown as Client);
 
   vi.mocked(sendFormLink).mockResolvedValue(undefined);
@@ -158,8 +159,34 @@ describe("formController", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
   });
 
+  test("sendForm returns 409 and sends nothing if the client is inactive", async () => {
+    vi.mocked(findClientByEmail).mockResolvedValue({
+      id: "1",
+      email: "test@test.com",
+      name: "John",
+      status: "inactive",
+    } as unknown as Client);
+    const req = {
+      body: { email: "test@test.com" },
+      params: { formType: FORM_TYPES[0] },
+    } as unknown as SendFormReq;
+    const res = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    } as unknown as SendFormRes;
+
+    await sendForm(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "This client is inactive. Activate them before sending forms.",
+    });
+    expect(mockPrisma.form.create).not.toHaveBeenCalled();
+    expect(sendFormLink).not.toHaveBeenCalled();
+  });
+
   test("sendForm returns 400 if active token exists", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John" };
+    const mockClient = { id: "1", email: "test@test.com", name: "John", status: "active" };
     vi.mocked(findClientByEmail).mockResolvedValue(
       mockClient as unknown as Client,
     );
@@ -204,7 +231,7 @@ describe("formController", () => {
   });
 
   test("sendForm returns 502 if email delivery fails", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John" };
+    const mockClient = { id: "1", email: "test@test.com", name: "John", status: "active" };
     vi.mocked(findClientByEmail).mockResolvedValue(
       mockClient as unknown as Client,
     );
@@ -258,7 +285,7 @@ describe("formController", () => {
   });
 
   test("sendForm successfully creates a new form and sends email", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John" };
+    const mockClient = { id: "1", email: "test@test.com", name: "John", status: "active" };
     vi.mocked(findClientByEmail).mockResolvedValue(
       mockClient as unknown as Client,
     );
@@ -321,7 +348,7 @@ describe("formController", () => {
   });
 
   test("sendForm sets clientName to undefined if client.name is null", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: null };
+    const mockClient = { id: "1", email: "test@test.com", name: null, status: "active" };
     vi.mocked(findClientByEmail).mockResolvedValue(
       mockClient as unknown as Client,
     );
@@ -697,6 +724,33 @@ describe("formController", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
   });
 
+  test("sendMultipleForms returns 409 and sends nothing if the client is inactive", async () => {
+    vi.mocked(findClientByEmail).mockResolvedValue({
+      id: "1",
+      email: "test@test.com",
+      name: "John",
+      status: "inactive",
+    } as unknown as Client);
+
+    const req = {
+      body: { email: "test@test.com" },
+    } as unknown as SendMultipleFormsReq;
+    const res = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    } as unknown as SendMultipleFormsRes;
+
+    await sendMultipleForms(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "This client is inactive. Activate them before sending forms.",
+    });
+    expect(mockPrisma.form.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.form.create).not.toHaveBeenCalled();
+    expect(sendMultipleFormLinks).not.toHaveBeenCalled();
+  });
+
   test("sendMultipleForms returns 409 if no forms to send", async () => {
     mockPrisma.form.findMany.mockResolvedValue(
       FORM_TYPES.map((form_type) => ({ form_type, is_active: true, submitted_at: null })) as unknown as Form[]
@@ -874,7 +928,7 @@ describe("formController", () => {
   });
 
   test("sendMultipleForms passes clientName when client has a name", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John Doe" };
+    const mockClient = { id: "1", email: "test@test.com", name: "John Doe", status: "active" };
     vi.mocked(findClientByEmail).mockResolvedValue(
       mockClient as unknown as Client,
     );
@@ -897,7 +951,7 @@ describe("formController", () => {
   });
 
   test("sendMultipleForms sets clientName to undefined when client.name is null", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: null };
+    const mockClient = { id: "1", email: "test@test.com", name: null, status: "active" };
     vi.mocked(findClientByEmail).mockResolvedValue(
       mockClient as unknown as Client,
     );
