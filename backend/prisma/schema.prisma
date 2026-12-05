@@ -42,30 +42,32 @@ enum AuditEventType {
   client_auto_deleted
   form_sent
   form_revoked
+  form_revoked_on_deactivation
   form_submitted
 }
 
 // ---------- Core ----------
 
 model Client {
-  id             String       @id @default(uuid()) @db.Uuid
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email          String       @unique
   name           String?
   dob            DateTime?    @db.Date
   status         ClientStatus @default(active)
   inactivated_at DateTime?    @db.Timestamptz(3)
   created_at     DateTime     @default(now()) @db.Timestamptz(3)
-  updated_at     DateTime     @updatedAt @db.Timestamptz(3)
+  updated_at     DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
   forms          Form[]
 
   // Retention: inactive clients are deleted once inactivated_at is over a year old.
   @@index([status, inactivated_at])
+  @@map("client")
 }
 
 model Form {
-  id               String     @id @default(uuid()) @db.Uuid
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   client           Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  clientId         String     @db.Uuid
+  clientId         String     @map("client_id") @db.Uuid
   form_type        FormType
   status           FormStatus @default(pending)
   /// SHA-256 (hex) of the token in the client's form link. The token itself is
@@ -76,7 +78,7 @@ model Form {
   submitted_at     DateTime?  @db.Timestamptz(3)
   revoked_at       DateTime?  @db.Timestamptz(3)
   created_at       DateTime   @default(now()) @db.Timestamptz(3)
-  updated_at       DateTime   @updatedAt @db.Timestamptz(3)
+  updated_at       DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
 
   bdiResult BdiResult?
   baiResult BaiResult?
@@ -87,34 +89,37 @@ model Form {
   // only ever be attached to a form of the matching type.
   @@unique([id, form_type])
   @@index([clientId, form_type])
+  @@map("form")
 }
 
 // ---------- Results (one row per submitted form; scores only, no answers) ----------
 
 /// Beck Depression Inventory: 21 items scored 0-3.
 model BdiResult {
-  formId    String   @id @db.Uuid
+  formId    String   @id @map("form_id") @db.Uuid
   form_type FormType @default(BECKS)
   form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   bdi_score Int
 
   @@unique([formId, form_type])
+  @@map("bdi_result")
 }
 
 /// Burns Anxiety Inventory: 33 items scored 0-3.
 model BaiResult {
-  formId    String   @id @db.Uuid
+  formId    String   @id @map("form_id") @db.Uuid
   form_type FormType @default(BURNS)
   form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   bai_score Int
 
   @@unique([formId, form_type])
+  @@map("bai_result")
 }
 
 /// Young Schema Questionnaire: 18 schemas, items scored 1-6.
 /// *_score = sum of all answers; *_456 = sum of answers that are 4, 5 or 6.
 model YsqResult {
-  formId       String   @id @db.Uuid
+  formId       String   @id @map("form_id") @db.Uuid
   form_type    FormType @default(YSQ)
   form         Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   ysq_ed_score Int
@@ -155,11 +160,12 @@ model YsqResult {
   ysq_pu_456   Int
 
   @@unique([formId, form_type])
+  @@map("ysq_result")
 }
 
 /// Schema Mode Inventory: 14 modes, each the average of its items (scored 1-6).
 model SmiResult {
-  formId        String   @id @db.Uuid
+  formId        String   @id @map("form_id") @db.Uuid
   form_type     FormType @default(SMI)
   form          Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   smi_vc_score  Float
@@ -178,6 +184,7 @@ model SmiResult {
   smi_ha_score  Float
 
   @@unique([formId, form_type])
+  @@map("smi_result")
 }
 
 // ---------- Audit ----------
@@ -186,7 +193,7 @@ model SmiResult {
 /// or scores) and no foreign keys, so events survive the deletion of the client
 /// or form they refer to.
 model AuditEvent {
-  id          String         @id @default(uuid()) @db.Uuid
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   event       AuditEventType
   client_id   String?        @db.Uuid
   form_id     String?        @db.Uuid
@@ -195,4 +202,5 @@ model AuditEvent {
 
   @@index([client_id])
   @@index([occurred_at])
+  @@map("audit_event")
 }
