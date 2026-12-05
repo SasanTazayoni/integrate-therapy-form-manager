@@ -7,10 +7,10 @@ import {
   getHighlightLevel,
 } from "../utils/YSQHelpers";
 
-type HiddenColumn = "raw" | "456" | null;
+type SelectedColumn = "raw" | "456" | null;
 
 type YSQSchemasTableProps = {
-  hiddenColumn: HiddenColumn;
+  selectedColumn: SelectedColumn;
   onHeaderClick: (col: "raw" | "456") => void;
   onHeaderRightClick: (
     e: React.MouseEvent<HTMLElement>,
@@ -25,17 +25,17 @@ type Schema = { name: string; code: string; max: number };
 
 export const headerTextClass = (
   col: "raw" | "456",
-  hiddenColumn: HiddenColumn
-): string => (hiddenColumn === col ? "text-gray-900" : "text-gray-500");
+  selectedColumn: SelectedColumn
+): string => (selectedColumn === col ? "text-gray-900" : "text-gray-500");
 
 export const cellTextClass = (
   col: "raw" | "456",
-  hiddenColumn: HiddenColumn
-): string => (hiddenColumn === col ? "text-gray-900" : "text-gray-300");
+  selectedColumn: SelectedColumn
+): string => (selectedColumn === col ? "text-gray-900" : "text-gray-300");
 
 export const getSchemaRowScores = (
   schema: Schema,
-  hiddenColumn: HiddenColumn,
+  selectedColumn: SelectedColumn,
   ysqScores: Record<string, string | null>,
   ysq456Scores: Record<string, string | null>
 ) => {
@@ -46,12 +46,7 @@ export const getSchemaRowScores = (
   const rawScore = extractNumber(ysqScores[rawKey]);
   const score456 = extractNumber(ysq456Scores[score456Key]);
 
-  let rating = "";
-  if (hiddenColumn === "raw") {
-    rating = extractRating(ysq456Scores[score456Key]);
-  } else if (hiddenColumn === "456") {
-    rating = extractRating(ysqScores[rawKey]);
-  }
+  const rating = selectedColumn ? extractRating(ysq456Scores[score456Key]) : "";
 
   const highlightLevel = getHighlightLevel(rating);
 
@@ -59,7 +54,7 @@ export const getSchemaRowScores = (
 };
 
 export default function YSQSchemasTable({
-  hiddenColumn,
+  selectedColumn,
   onHeaderClick,
   onHeaderRightClick,
   ysqSubmittedAt,
@@ -107,7 +102,7 @@ export default function YSQSchemasTable({
               data-testid="raw-header"
               className={`border border-gray-300 p-2 w-1/12 md:w-1/12 cursor-pointer select-none ${headerTextClass(
                 "raw",
-                hiddenColumn
+                selectedColumn
               )}`}
               onClick={() => onHeaderClick("raw")}
               onContextMenu={(e) => onHeaderRightClick(e, "raw")}
@@ -118,7 +113,7 @@ export default function YSQSchemasTable({
               data-testid="456-header"
               className={`border border-gray-300 p-2 w-1/12 md:w-1/12 cursor-pointer select-none ${headerTextClass(
                 "456",
-                hiddenColumn
+                selectedColumn
               )}`}
               onClick={() => onHeaderClick("456")}
               onContextMenu={(e) => onHeaderRightClick(e, "456")}
@@ -134,7 +129,7 @@ export default function YSQSchemasTable({
         <tbody>
           {schemas.map((schema) => {
             const { rawScore, score456, rating, highlightLevel } =
-              getSchemaRowScores(schema, hiddenColumn, ysqScores, ysq456Scores);
+              getSchemaRowScores(schema, selectedColumn, ysqScores, ysq456Scores);
 
             const bgClass =
               highlightLevel === "severe"
@@ -157,7 +152,7 @@ export default function YSQSchemasTable({
                 <td
                   className={`border border-gray-300 p-2 ${cellTextClass(
                     "raw",
-                    hiddenColumn
+                    selectedColumn
                   )}`}
                 >
                   {rawScore}
@@ -165,7 +160,7 @@ export default function YSQSchemasTable({
                 <td
                   className={`border border-gray-300 p-2 ${cellTextClass(
                     "456",
-                    hiddenColumn
+                    selectedColumn
                   )}`}
                 >
                   {score456}

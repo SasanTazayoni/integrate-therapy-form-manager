@@ -27,11 +27,11 @@ vi.mock("../components/modals/SMISummaryModal", () => ({
 type SMITableProps = {
   openModal?: () => void;
   smiScores: Record<string, string | null>;
-  hiddenColumn?: "raw" | "456" | null;
+  selectedColumn?: "raw" | "456" | null;
 };
 
 type YSQTableProps = {
-  hiddenColumn: "raw" | "456" | null;
+  selectedColumn: "raw" | "456" | null;
   onHeaderClick: (col: "raw" | "456") => void;
   onHeaderRightClick: (e: React.MouseEvent, col: "raw" | "456") => void;
 };
@@ -49,7 +49,7 @@ vi.mock("../tables/SMIModesTable", () => ({
 }));
 
 let ysqTableProps: YSQTableProps = {
-  hiddenColumn: null,
+  selectedColumn: null,
   onHeaderClick: () => {},
   onHeaderRightClick: () => {},
 };
@@ -227,10 +227,10 @@ describe("FormResultsSummary", () => {
     const rawHeader = getByTestId("raw-header");
 
     fireEvent.click(rawHeader);
-    expect(ysqTableProps.hiddenColumn).toBe("raw");
+    expect(ysqTableProps.selectedColumn).toBe("raw");
 
     fireEvent.contextMenu(rawHeader);
-    expect(ysqTableProps.hiddenColumn).toBe(null);
+    expect(ysqTableProps.selectedColumn).toBe(null);
   });
 
   test("opens and closes SMIModal", () => {

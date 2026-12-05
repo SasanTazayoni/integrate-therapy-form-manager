@@ -12,7 +12,7 @@ import { parseScore } from "../utils/parseScores";
 import Button from "../components/Button";
 
 const FormResultsSummary = () => {
-  const [hiddenColumn, setHiddenColumn] = useState<"raw" | "456" | null>(null);
+  const [selectedColumn, setSelectedColumn] = useState<"raw" | "456" | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { clientFormsStatus } = useClientContext();
@@ -25,14 +25,14 @@ const FormResultsSummary = () => {
 
   const navigate = useNavigate();
 
-  const onHeaderClick = (col: "raw" | "456") => setHiddenColumn(col);
+  const onHeaderClick = (col: "raw" | "456") => setSelectedColumn(col);
 
   const onHeaderRightClick = (
     e: React.MouseEvent<HTMLElement>,
     col: "raw" | "456"
   ) => {
     e.preventDefault();
-    if (hiddenColumn === col) setHiddenColumn(null);
+    if (selectedColumn === col) setSelectedColumn(null);
   };
 
   const openModal = () => setIsModalOpen(true);
@@ -97,7 +97,7 @@ const FormResultsSummary = () => {
         />
 
         <YSQSchemasTable
-          hiddenColumn={hiddenColumn}
+          selectedColumn={selectedColumn}
           onHeaderClick={onHeaderClick}
           onHeaderRightClick={onHeaderRightClick}
           ysqSubmittedAt={
