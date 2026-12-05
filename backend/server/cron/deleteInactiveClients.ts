@@ -1,5 +1,6 @@
-import { ClientStatus } from "@prisma/client";
+import { AuditEventType, ClientStatus } from "@prisma/client";
 import prisma from "../../prisma/client";
+import { recordAudit } from "../../utils/audit";
 
 export const RETENTION_YEARS = 1;
 
@@ -17,10 +18,19 @@ export async function deleteInactiveClientsOlderThanOneYear(now = new Date()): P
       const clients = await tx.client.findMany({ where: expired, select: { id: true } });
       if (clients.length === 0) return 0;
 
-      const { count } = await tx.client.deleteMany({
-        where: { ...expired, id: { in: clients.map((client) => client.id) } },
-      });
-      return count;
+      const ids = clients.map((client) => client.id);
+      await tx.client.deleteMany({ where: { ...expired, id: { in: ids } } });
+
+      const kept = new Set(
+        (await tx.client.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((c) => c.id)
+      );
+      const deletedIds = ids.filter((id) => !kept.has(id));
+
+      await recordAudit(
+        tx,
+        deletedIds.map((clientId) => ({ event: AuditEventType.client_auto_deleted, clientId }))
+      );
+      return deletedIds.length;
     });
 
     console.log(`[cleanup] Deleted ${deleted} inactive client(s)`);

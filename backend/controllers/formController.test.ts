@@ -32,18 +32,21 @@ type ValidForm = Awaited<ReturnType<typeof getValidFormByToken>>;
 
 vi.mock("../prisma/client", () => ({
   default: {
+    $transaction: vi.fn(),
     form: {
       create: vi.fn(),
       findMany: vi.fn(),
       findFirst: vi.fn(),
       findUnique: vi.fn(),
       updateMany: vi.fn(),
+      updateManyAndReturn: vi.fn(),
       deleteMany: vi.fn(),
     },
     client: {
       update: vi.fn(),
       findUnique: vi.fn(),
     },
+    auditEvent: { createMany: vi.fn() },
   },
 }));
 
@@ -75,19 +78,24 @@ vi.mock("../utils/sendMultipleFormLinks", () => ({
 }));
 
 const mockPrisma = prisma as unknown as {
+  $transaction: Mock;
   form: {
     create: Mock;
     findMany: Mock;
     findFirst: Mock;
     findUnique: Mock;
     updateMany: Mock;
+    updateManyAndReturn: Mock;
     deleteMany: Mock;
   };
   client: { update: Mock; findUnique: Mock };
+  auditEvent: { createMany: Mock };
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+
+  mockPrisma.$transaction.mockImplementation((fn: (client: typeof mockPrisma) => unknown) => fn(mockPrisma));
 
   vi.mocked(createAndSendForms).mockImplementation(
     async (_clientId: string, formTypes: FormType[], sendEmail: (links: FormLink[]) => Promise<void>) => {
@@ -354,23 +362,28 @@ describe("formController", () => {
   });
 
   test("revokeFormToken returns 404 if there is no pending form", async () => {
-    mockPrisma.form.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.form.updateManyAndReturn.mockResolvedValue([]);
     const res = revokeRes();
     await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ error: "No active form tokens found to revoke" });
+    expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
   });
 
-  test("revokeFormToken revokes pending forms and returns the revoke time", async () => {
-    mockPrisma.form.updateMany.mockResolvedValue({ count: 1 });
+  test("revokeFormToken revokes pending forms, records form_revoked, and returns the revoke time", async () => {
+    mockPrisma.form.updateManyAndReturn.mockResolvedValue([{ id: "form-7" }]);
     const res = revokeRes();
     await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
 
-    expect(mockPrisma.form.updateMany).toHaveBeenCalledWith({
+    expect(mockPrisma.form.updateManyAndReturn).toHaveBeenCalledWith({
       where: { clientId: "1", form_type: "YSQ", status: "pending" },
       data: { status: "revoked", revoked_at: expect.any(Date) },
+      select: { id: true },
     });
-    const revokedAt = mockPrisma.form.updateMany.mock.calls[0][0].data.revoked_at;
+    expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "form_revoked", client_id: "1", form_id: "form-7", form_type: "YSQ" }],
+    });
+    const revokedAt = mockPrisma.form.updateManyAndReturn.mock.calls[0][0].data.revoked_at;
     expect(res.json).toHaveBeenCalledWith({
       message: "Form token(s) revoked successfully",
       revokedAt,
@@ -379,7 +392,7 @@ describe("formController", () => {
 
   test("revokeFormToken handles server error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    mockPrisma.form.updateMany.mockRejectedValue(new Error("DB error"));
+    mockPrisma.form.updateManyAndReturn.mockRejectedValue(new Error("DB error"));
     const res = revokeRes();
     await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
     expect(res.status).toHaveBeenCalledWith(500);
@@ -419,14 +432,21 @@ describe("formController", () => {
     expect(mockPrisma.client.update).not.toHaveBeenCalled();
   });
 
-  test("updateClientInfo saves the trimmed name and the date of birth as a date", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue({ client: { id: "1" } } as unknown as ValidForm);
+  test("updateClientInfo saves the trimmed name and date of birth, and records client_info_updated", async () => {
+    vi.mocked(validateTokenOrFail).mockResolvedValue({
+      id: "form-9",
+      form_type: "SMI",
+      client: { id: "1" },
+    } as unknown as ValidForm);
     const res = infoRes();
     await updateClientInfo(infoReq({ token: "t", name: "  John Smith  ", dob: "2000-01-31" }), res);
 
     expect(mockPrisma.client.update).toHaveBeenCalledWith({
       where: { id: "1" },
       data: { name: "John Smith", dob: new Date("2000-01-31T00:00:00.000Z") },
+    });
+    expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "client_info_updated", client_id: "1", form_id: "form-9", form_type: "SMI" }],
     });
     expect(res.json).toHaveBeenCalledWith({ success: true });
   });

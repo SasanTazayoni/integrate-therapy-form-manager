@@ -9,6 +9,7 @@ vi.mock("../../prisma/client", () => ({
   default: {
     $transaction: vi.fn(),
     form: { deleteMany: vi.fn() },
+    auditEvent: { createMany: vi.fn() },
   },
 }));
 
@@ -19,6 +20,7 @@ const tx = {
 const mockPrisma = prisma as unknown as {
   $transaction: Mock;
   form: { deleteMany: Mock };
+  auditEvent: { createMany: Mock };
 };
 
 describe("createAndSendForms", () => {
@@ -76,7 +78,31 @@ describe("createAndSendForms", () => {
     expect(mockPrisma.form.deleteMany).not.toHaveBeenCalled();
   });
 
-  test("deletes the created forms and rethrows if the email fails", async () => {
+  test("records form_sent for each form only after the email is sent", async () => {
+    const sendEmail = vi.fn(async () => {
+      expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
+    });
+    await createAndSendForms("client-1", ["YSQ", "SMI"], sendEmail);
+
+    expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [
+        { event: "form_sent", client_id: "client-1", form_id: "form-YSQ", form_type: "YSQ" },
+        { event: "form_sent", client_id: "client-1", form_id: "form-SMI", form_type: "SMI" },
+      ],
+    });
+  });
+
+  test("a failure to record form_sent does not undo a send that happened", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.auditEvent.createMany.mockRejectedValueOnce(new Error("DB error"));
+
+    const forms = await createAndSendForms("client-1", ["YSQ"], vi.fn());
+
+    expect(forms).toHaveLength(1);
+    expect(mockPrisma.form.deleteMany).not.toHaveBeenCalled();
+  });
+
+  test("deletes the created forms, records nothing, and rethrows if the email fails", async () => {
     const emailError = new Error("Email delivery failed");
     await expect(
       createAndSendForms("client-1", ["YSQ", "SMI"], vi.fn().mockRejectedValue(emailError))
@@ -85,6 +111,7 @@ describe("createAndSendForms", () => {
     expect(mockPrisma.form.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ["form-YSQ", "form-SMI"] } },
     });
+    expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
   });
 
   test("sends no email if creating the forms fails", async () => {

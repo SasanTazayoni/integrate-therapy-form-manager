@@ -8,6 +8,7 @@ vi.mock("../../prisma/client", () => ({
 
 const tx = {
   client: { findMany: vi.fn(), deleteMany: vi.fn() },
+  auditEvent: { createMany: vi.fn() },
 };
 
 const mockPrisma = prisma as unknown as { $transaction: Mock };
@@ -31,18 +32,36 @@ describe("deleteInactiveClientsOlderThanOneYear", () => {
     mockPrisma.$transaction.mockImplementation((fn: (client: typeof tx) => unknown) => fn(tx));
   });
 
-  it("finds clients inactive for over a year and deletes them in one statement", async () => {
-    tx.client.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+  it("finds clients inactive for over a year, deletes them in one statement and records each deletion", async () => {
+    tx.client.findMany.mockResolvedValueOnce([{ id: "a" }, { id: "b" }]).mockResolvedValueOnce([]);
     tx.client.deleteMany.mockResolvedValue({ count: 2 });
 
     const deleted = await deleteInactiveClientsOlderThanOneYear(now);
 
-    expect(tx.client.findMany).toHaveBeenCalledWith({ where: expectedWhere, select: { id: true } });
+    expect(tx.client.findMany).toHaveBeenNthCalledWith(1, { where: expectedWhere, select: { id: true } });
     expect(tx.client.deleteMany).toHaveBeenCalledTimes(1);
     expect(tx.client.deleteMany).toHaveBeenCalledWith({
       where: { ...expectedWhere, id: { in: ["a", "b"] } },
     });
+    expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [
+        { event: "client_auto_deleted", client_id: "a", form_id: null, form_type: null },
+        { event: "client_auto_deleted", client_id: "b", form_id: null, form_type: null },
+      ],
+    });
     expect(deleted).toBe(2);
+  });
+
+  it("only records clients that were actually deleted", async () => {
+    tx.client.findMany.mockResolvedValueOnce([{ id: "a" }, { id: "b" }]).mockResolvedValueOnce([{ id: "b" }]);
+    tx.client.deleteMany.mockResolvedValue({ count: 1 });
+
+    const deleted = await deleteInactiveClientsOlderThanOneYear(now);
+
+    expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "client_auto_deleted", client_id: "a", form_id: null, form_type: null }],
+    });
+    expect(deleted).toBe(1);
   });
 
   it("does not delete anything when no client is due", async () => {
@@ -55,7 +74,7 @@ describe("deleteInactiveClientsOlderThanOneYear", () => {
   });
 
   it("logs a count, never client emails", async () => {
-    tx.client.findMany.mockResolvedValue([{ id: "a" }]);
+    tx.client.findMany.mockResolvedValueOnce([{ id: "a" }]).mockResolvedValueOnce([]);
     tx.client.deleteMany.mockResolvedValue({ count: 1 });
 
     await deleteInactiveClientsOlderThanOneYear(now);

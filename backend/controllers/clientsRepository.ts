@@ -1,5 +1,6 @@
 import prisma from "../prisma/client";
-import { Client } from "@prisma/client";
+import { AuditEventType, Client } from "@prisma/client";
+import { recordAudit } from "../utils/audit";
 
 export const findClientByEmail = async (
   email: string
@@ -23,5 +24,9 @@ export const createNewClient = async (data: {
   name?: string | null;
   dob?: Date | null;
 }): Promise<Client> => {
-  return prisma.client.create({ data });
+  return prisma.$transaction(async (tx) => {
+    const client = await tx.client.create({ data });
+    await recordAudit(tx, [{ event: AuditEventType.client_created, clientId: client.id }]);
+    return client;
+  });
 };

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
-import { ClientStatus, FormStatus, type SmiResult } from "@prisma/client";
+import { AuditEventType, ClientStatus, FormStatus, type SmiResult } from "@prisma/client";
+import { recordAudit } from "../utils/audit";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
@@ -151,16 +152,29 @@ export const revokeFormToken = async (
     if (!client) return res.status(404).json({ error: "Client not found" });
 
     const now = new Date();
-    const result = await prisma.form.updateMany({
-      where: {
-        clientId: client.id,
-        form_type: formType,
-        status: FormStatus.pending,
-      },
-      data: { status: FormStatus.revoked, revoked_at: now },
+    const revoked = await prisma.$transaction(async (tx) => {
+      const forms = await tx.form.updateManyAndReturn({
+        where: {
+          clientId: client.id,
+          form_type: formType,
+          status: FormStatus.pending,
+        },
+        data: { status: FormStatus.revoked, revoked_at: now },
+        select: { id: true },
+      });
+      await recordAudit(
+        tx,
+        forms.map((form) => ({
+          event: AuditEventType.form_revoked,
+          clientId: client.id,
+          formId: form.id,
+          formType,
+        }))
+      );
+      return forms;
     });
 
-    if (result.count === 0) {
+    if (revoked.length === 0) {
       return res
         .status(404)
         .json({ error: "No active form tokens found to revoke" });
@@ -200,9 +214,19 @@ export const updateClientInfo = async (req: Request, res: Response) => {
     const form = await validateTokenOrFail(token, res);
     if (!form) return;
 
-    await prisma.client.update({
-      where: { id: form.client.id },
-      data: { name: trimmedName, dob: parsedDob },
+    await prisma.$transaction(async (tx) => {
+      await tx.client.update({
+        where: { id: form.client.id },
+        data: { name: trimmedName, dob: parsedDob },
+      });
+      await recordAudit(tx, [
+        {
+          event: AuditEventType.client_info_updated,
+          clientId: form.client.id,
+          formId: form.id,
+          formType: form.form_type,
+        },
+      ]);
     });
 
     return res.json({ success: true });

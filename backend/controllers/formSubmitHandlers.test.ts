@@ -24,6 +24,7 @@ const tx = {
   baiResult: { create: vi.fn() },
   ysqResult: { create: vi.fn() },
   smiResult: { create: vi.fn() },
+  auditEvent: { createMany: vi.fn() },
 };
 
 const fill = (ids: string[], value: number) => Object.fromEntries(ids.map((id) => [id, value]));
@@ -53,7 +54,12 @@ const res = () =>
     json: Mock;
   };
 const req = (body: unknown) => ({ body }) as unknown as Request;
-const validForm = (form_type: string) => ({ id: "form-1", form_type, client: { status: "active" } });
+const validForm = (form_type: string) => ({
+  id: "form-1",
+  clientId: "client-1",
+  form_type,
+  client: { status: "active" },
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -78,6 +84,9 @@ describe.each(handlers)("$name submission", ({ name, handler, model, answers, ex
     });
     expect(tx[model].create).toHaveBeenCalledWith({
       data: expect.objectContaining({ formId: "form-1", ...expected }),
+    });
+    expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "form_submitted", client_id: "client-1", form_id: "form-1", form_type: name }],
     });
     expect(response.json).toHaveBeenCalledWith({ success: true });
   });
@@ -137,6 +146,7 @@ describe("shared submission behaviour", () => {
     expect(response.status).toHaveBeenCalledWith(403);
     expect(response.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
     expect(tx.bdiResult.create).not.toHaveBeenCalled();
+    expect(tx.auditEvent.createMany).not.toHaveBeenCalled();
   });
 
   test("returns 500 if saving fails", async () => {

@@ -1,6 +1,7 @@
-import { Form, FormStatus, Prisma } from "@prisma/client";
+import { AuditEventType, Form, FormStatus, Prisma } from "@prisma/client";
 import { Response } from "express";
 import prisma from "../../prisma/client";
+import { recordAudit } from "../../utils/audit";
 import { FormType } from "../../data/formTypes";
 import { computeExpiry, generateToken, hashToken } from "../../utils/tokens";
 
@@ -47,6 +48,20 @@ export async function createAndSendForms(
   } catch (error) {
     await prisma.form.deleteMany({ where: { id: { in: forms.map((form) => form.id) } } });
     throw error;
+  }
+
+  try {
+    await recordAudit(
+      prisma,
+      forms.map((form) => ({
+        event: AuditEventType.form_sent,
+        clientId,
+        formId: form.id,
+        formType: form.form_type,
+      }))
+    );
+  } catch (error) {
+    console.error("Failed to record form_sent audit events:", error);
   }
 
   return forms;

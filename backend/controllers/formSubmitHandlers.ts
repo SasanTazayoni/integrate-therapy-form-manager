@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
-import { ClientStatus, FormStatus, Prisma } from "@prisma/client";
+import { AuditEventType, ClientStatus, FormStatus, Prisma } from "@prisma/client";
 import prisma from "../prisma/client";
+import { recordAudit } from "../utils/audit";
 import { FormType } from "../data/formTypes";
 import { getValidFormByToken } from "./formControllerHelpers/formTokenHelpers";
 import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
@@ -49,6 +50,9 @@ function submitHandler<Scores>(
         });
         if (count !== 1) throw new FormClosedError();
         await saveResult(tx, form.id, scores);
+        await recordAudit(tx, [
+          { event: AuditEventType.form_submitted, clientId: form.clientId, formId: form.id, formType },
+        ]);
       });
 
       return res.json({ success: true });

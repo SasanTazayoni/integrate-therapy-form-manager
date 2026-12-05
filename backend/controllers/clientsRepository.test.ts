@@ -9,6 +9,7 @@ import {
 vi.mock("../prisma/client");
 
 const mockPrisma = prisma as unknown as {
+  $transaction: Mock;
   client: {
     findUnique: Mock;
     create: Mock;
@@ -16,6 +17,7 @@ const mockPrisma = prisma as unknown as {
   form: {
     findMany: Mock;
   };
+  auditEvent: { createMany: Mock };
 };
 
 describe("clientsRepository", () => {
@@ -48,14 +50,24 @@ describe("clientsRepository", () => {
     expect(result).toEqual(mockForms);
   });
 
-  test("createNewClient calls prisma.client.create with correct args", async () => {
+  const useTransaction = () => {
+    mockPrisma.$transaction = vi.fn((fn: (client: typeof mockPrisma) => unknown) => fn(mockPrisma));
+    mockPrisma.auditEvent = { createMany: vi.fn() };
+  };
+
+  test("createNewClient creates the client and records client_created in one transaction", async () => {
+    useTransaction();
     const clientData = { email: "new@example.com", name: "Alice" };
     const mockClient = { id: "1", ...clientData };
     mockPrisma.client.create = vi.fn().mockResolvedValue(mockClient);
 
     const result = await createNewClient(clientData);
 
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(mockPrisma.client.create).toHaveBeenCalledWith({ data: clientData });
+    expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "client_created", client_id: "1", form_id: null, form_type: null }],
+    });
     expect(result).toEqual(mockClient);
   });
 
@@ -88,6 +100,7 @@ describe("clientsRepository", () => {
   });
 
   test("createNewClient throws if prisma throws", async () => {
+    useTransaction();
     mockPrisma.client.create = vi.fn().mockRejectedValue(new Error("DB error"));
 
     await expect(
