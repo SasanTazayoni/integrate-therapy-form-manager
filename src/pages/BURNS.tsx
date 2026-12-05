@@ -17,7 +17,6 @@ const BURNS = () => {
 
   const {
     answers,
-    total,
     formError,
     resetModalOpen,
     resetModalClosing,
@@ -34,7 +33,7 @@ const BURNS = () => {
   const onValidSubmit = () =>
     submitFormWithToken({
       token,
-      result: total.toString(),
+      answers,
       submitFn: submitBurnsForm,
       setFormError,
       setShowInvalidTokenModal,
@@ -74,8 +73,6 @@ const BURNS = () => {
           );
         })}
       </div>
-
-      <input type="hidden" name="result" value={total} />
 
       <div className="min-h-[1.5rem] text-center mt-4">
         {formError && <p className="text-red-600 font-bold">{formError}</p>}

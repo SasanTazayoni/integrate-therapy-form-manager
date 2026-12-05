@@ -10,8 +10,6 @@ import Question from "../components/SMIQuestions";
 import { submitSMIForm } from "../api/formsFrontend";
 import SMIInstructions from "../components/SMIInstructions";
 import Button from "../components/Button";
-import { computeSMIScores } from "../utils/SMIHelpers";
-import { smiBoundaries, categoryKeyMap } from "../data/SMIBoundaries";
 import RatingScaleTooltip from "../components/RatingScaleTooltip";
 
 const SMI_RATING_SCALE = [
@@ -76,14 +74,7 @@ const SMI = () => {
       return;
     }
 
-    const results = computeSMIScores(
-      answers,
-      SMIItems,
-      categoryKeyMap,
-      smiBoundaries
-    );
-
-    const { ok, error, code } = await submitSMIForm({ token, results });
+    const { ok, error, code } = await submitSMIForm({ token, answers });
 
     if (!ok) {
       if (code === "INVALID_TOKEN") {

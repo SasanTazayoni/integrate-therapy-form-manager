@@ -260,7 +260,6 @@ describe("YSQ Component", () => {
       const args = mockSubmit.mock.calls[0][0];
       expect(args.token).toBe("dummy-token");
       expect(args.answers).toEqual({ 1: 1, 2: 2 });
-      expect(Array.isArray(args.schemas)).toBe(true);
       expect(args.setFormError).toBe(mockSetFormError);
       expect(typeof args.setShowInvalidTokenModal).toBe("function");
       expect(typeof args.navigate).toBe("function");

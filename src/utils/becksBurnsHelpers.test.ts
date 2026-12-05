@@ -3,7 +3,7 @@ import { submitFormWithToken } from "./becksBurnsHelpers";
 
 const makeArgs = (overrides: object = {}) => ({
   token: "token" as string | undefined,
-  result: "result",
+  answers: { 1: 2 },
   submitFn: vi.fn().mockResolvedValue({ ok: true }),
   setFormError: vi.fn(),
   setShowInvalidTokenModal: vi.fn(),
@@ -21,11 +21,11 @@ describe("beckBurnsHelpers", () => {
     expect(args.navigate).not.toHaveBeenCalled();
   });
 
-  test("calls submitFn with token and result", async () => {
+  test("calls submitFn with token and answers", async () => {
     const submitFn = vi.fn().mockResolvedValue({ ok: true });
-    const args = makeArgs({ token: "abc123", result: 42, submitFn });
+    const args = makeArgs({ token: "abc123", answers: { 1: 3, 2: 0 }, submitFn });
     await submitFormWithToken(args);
-    expect(submitFn).toHaveBeenCalledWith({ token: "abc123", result: 42 });
+    expect(submitFn).toHaveBeenCalledWith({ token: "abc123", answers: { 1: 3, 2: 0 } });
     expect(args.setFormError).toHaveBeenCalledWith("");
   });
 

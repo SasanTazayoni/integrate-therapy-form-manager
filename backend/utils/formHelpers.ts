@@ -16,12 +16,3 @@ export const mapFormSafe = (form: Form | null | undefined) => ({
   status: form?.status ?? null,
   submittedAt: form?.submitted_at ?? null,
 });
-
-export const defaultUpdateFields = () => {
-  const now = new Date();
-  return {
-    submitted_at: now,
-    is_active: false,
-    token_expires_at: now,
-  };
-};

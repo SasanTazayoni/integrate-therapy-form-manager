@@ -67,7 +67,6 @@ describe("YSQHelpers", () => {
 
     await submitYSQWithToken({
       answers: {},
-      schemas: [],
       setFormError,
       setShowInvalidTokenModal,
       navigate,
@@ -85,24 +84,17 @@ describe("YSQHelpers", () => {
 
     vi.mocked(submitYSQForm).mockResolvedValue({ ok: true } as never);
 
-    const schemas = [
-      { key: "ed", label: "Emotional Deprivation", data: [{ id: "q1" }] },
-    ] as never;
-    const answers = { q1: 5 };
+    const answers = { 1: 5, 2: 1 };
 
     await submitYSQWithToken({
       token: "token123",
       answers,
-      schemas,
       setFormError,
       setShowInvalidTokenModal,
       navigate,
     });
 
-    expect(vi.mocked(submitYSQForm)).toHaveBeenCalledWith({
-      token: "token123",
-      scores: { ysq_ed_answers: [5] },
-    });
+    expect(vi.mocked(submitYSQForm)).toHaveBeenCalledWith({ token: "token123", answers });
     expect(setFormError).toHaveBeenCalledWith("");
     expect(navigate).toHaveBeenCalledWith("/submitted");
     expect(setShowInvalidTokenModal).not.toHaveBeenCalled();
@@ -122,7 +114,6 @@ describe("YSQHelpers", () => {
     await submitYSQWithToken({
       token: "token123",
       answers: {},
-      schemas: [],
       setFormError,
       setShowInvalidTokenModal,
       navigate,
@@ -147,7 +138,6 @@ describe("YSQHelpers", () => {
     await submitYSQWithToken({
       token: "token123",
       answers: {},
-      schemas: [],
       setFormError,
       setShowInvalidTokenModal,
       navigate,
@@ -172,7 +162,6 @@ describe("YSQHelpers", () => {
     await submitYSQWithToken({
       token: "token123",
       answers: {},
-      schemas: [],
       setFormError,
       setShowInvalidTokenModal,
       navigate,
@@ -181,38 +170,5 @@ describe("YSQHelpers", () => {
     expect(setFormError).toHaveBeenCalledWith("Failed to submit the YSQ form.");
     expect(setShowInvalidTokenModal).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
-  });
-
-  test("submitYSQWithToken converts missing or undefined answers to 0 using Number()", async () => {
-    const setFormError = vi.fn();
-    const setShowInvalidTokenModal = vi.fn();
-    const navigate = vi.fn();
-
-    vi.mocked(submitYSQForm).mockResolvedValue({ ok: true } as never);
-
-    const schemas = [
-      {
-        key: "ed",
-        label: "Emotional Deprivation",
-        data: [{ id: "q1" }, { id: "q2" }],
-      },
-    ] as never;
-    const answers = { q1: 5 };
-
-    await submitYSQWithToken({
-      token: "token123",
-      answers,
-      schemas,
-      setFormError,
-      setShowInvalidTokenModal,
-      navigate,
-    });
-
-    expect(vi.mocked(submitYSQForm)).toHaveBeenCalledWith({
-      token: "token123",
-      scores: { ysq_ed_answers: [5, 0] },
-    });
-    expect(setFormError).toHaveBeenCalledWith("");
-    expect(navigate).toHaveBeenCalledWith("/submitted");
   });
 });

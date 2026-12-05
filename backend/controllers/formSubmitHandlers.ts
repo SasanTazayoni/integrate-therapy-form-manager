@@ -1,170 +1,79 @@
 import { Request, Response } from "express";
+import { ClientStatus, FormStatus, Prisma } from "@prisma/client";
 import prisma from "../prisma/client";
-import { validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
-import { validateRequestBodyFields } from "../utils/validationUtils";
-import { normalizeLabel } from "../utils/SMIScoreUtilsBackend";
-import {
-  smiBoundaries,
-  labelToBoundaryKey,
-} from "../data/SMIBoundariesBackend";
-import { mapFormSafe, defaultUpdateFields } from "../utils/formHelpers";
-import { YSQ_SCHEMAS, type YSQSchemaCode } from "../data/ysqSchemaCodes";
+import { FormType } from "../data/formTypes";
+import { getValidFormByToken } from "./formControllerHelpers/formTokenHelpers";
+import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
 
-const submitScoreForm = (
-  scoreField: "bdi_score" | "bai_score"
-) =>
-  async (
-    req: Request<Record<string, string>, unknown, { token: string; result: string }>,
-    res: Response
-  ) => {
-    const validation = validateRequestBodyFields(req, res, ["token", "result"]);
-    if (!validation.valid) return;
+const INVALID_TOKEN = { error: "Token is invalid or expired", code: "INVALID_TOKEN" };
 
-    const { token, result } = req.body;
+class FormClosedError extends Error {}
+
+type SubmitRequest = Request<Record<string, string>, unknown, { token?: unknown; answers?: unknown }>;
+
+function submitHandler<Scores>(
+  formType: FormType,
+  score: (answers: unknown) => Scores | null,
+  saveResult: (tx: Prisma.TransactionClient, formId: string, scores: Scores) => Promise<unknown>
+) {
+  return async (req: SubmitRequest, res: Response) => {
+    const { token, answers } = req.body ?? {};
+    if (typeof token !== "string" || !token || answers === undefined) {
+      return res.status(400).json({ error: "Missing required fields", code: "MISSING_FIELDS" });
+    }
 
     try {
-      const form = await validateTokenOrFail(token, res);
-      if (!form) return;
+      const form = await getValidFormByToken(token);
+      if (!form || form.form_type !== formType) {
+        return res.status(403).json(INVALID_TOKEN);
+      }
 
-      const score = parseInt(result, 10);
+      const scores = score(answers);
+      if (!scores) {
+        return res.status(400).json({
+          error: "Please answer every question using the options provided.",
+          code: "INVALID_ANSWERS",
+        });
+      }
 
-      const updatedForm = await prisma.form.update({
-        where: { token },
-        data: {
-          ...defaultUpdateFields(),
-          [scoreField]: score,
-        },
+      const now = new Date();
+      await prisma.$transaction(async (tx) => {
+        const { count } = await tx.form.updateMany({
+          where: {
+            id: form.id,
+            status: FormStatus.pending,
+            token_expires_at: { gte: now },
+            client: { status: ClientStatus.active },
+          },
+          data: { status: FormStatus.submitted, submitted_at: now },
+        });
+        if (count !== 1) throw new FormClosedError();
+        await saveResult(tx, form.id, scores);
       });
 
-      res.json({ success: true, form: mapFormSafe(updatedForm) });
+      return res.json({ success: true });
     } catch (error) {
-      console.error(`Error submitting ${scoreField} form:`, error);
-      res
-        .status(500)
-        .json({ error: "Failed to submit form", code: "SUBMIT_ERROR" });
+      if (error instanceof FormClosedError) {
+        return res.status(403).json(INVALID_TOKEN);
+      }
+      console.error(`Error submitting ${formType} form:`, error);
+      return res.status(500).json({ error: "Failed to submit form", code: "SUBMIT_ERROR" });
     }
   };
+}
 
-export const submitBecksForm = submitScoreForm("bdi_score");
-export const submitBurnsForm = submitScoreForm("bai_score");
+export const submitBecksForm = submitHandler("BECKS", scoreBdi, (tx, formId, scores) =>
+  tx.bdiResult.create({ data: { formId, ...scores } })
+);
 
-export const submitYSQForm = async (
-  req: Request<
-    Record<string, string>,
-    unknown,
-    {
-      token: string;
-      scores: Partial<Record<`ysq_${YSQSchemaCode}_answers`, number[]>>;
-    }
-  >,
-  res: Response
-) => {
-  const validation = validateRequestBodyFields(req, res, ["token", "scores"]);
-  if (!validation.valid) return;
+export const submitBurnsForm = submitHandler("BURNS", scoreBai, (tx, formId, scores) =>
+  tx.baiResult.create({ data: { formId, ...scores } })
+);
 
-  const { token, scores } = req.body;
+export const submitYSQForm = submitHandler("YSQ", scoreYsq, (tx, formId, scores) =>
+  tx.ysqResult.create({ data: { formId, ...scores } })
+);
 
-  if (!scores) {
-    return res
-      .status(400)
-      .json({ error: "Missing required fields", code: "MISSING_FIELDS" });
-  }
-
-  try {
-    const form = await validateTokenOrFail(token, res);
-    if (!form) return;
-
-    const dataUpdate: Record<string, unknown> = { ...defaultUpdateFields() };
-
-    for (const schema of YSQ_SCHEMAS) {
-      const key = `ysq_${schema}_answers` as keyof typeof scores;
-      const answers = scores[key];
-      if (!answers || !Array.isArray(answers)) continue;
-
-      const numericAnswers = answers.map((v) => Number(v) || 0);
-      const rawScore = numericAnswers.reduce((sum, val) => sum + val, 0);
-      dataUpdate[`ysq_${schema}_score`] = rawScore;
-
-      const score456 = numericAnswers
-        .filter((val) => val >= 4 && val <= 6)
-        .reduce((sum, val) => sum + val, 0);
-      dataUpdate[`ysq_${schema}_456`] = score456;
-    }
-
-    const updatedForm = await prisma.form.update({
-      where: { token },
-      data: dataUpdate,
-    });
-    return res.json({ success: true, form: mapFormSafe(updatedForm) });
-  } catch (error) {
-    console.error("Error submitting YSQ form:", error);
-    return res
-      .status(500)
-      .json({ error: "Failed to submit YSQ form", code: "SUBMIT_ERROR" });
-  }
-};
-
-export const submitSMIForm = async (
-  req: Request<
-    Record<string, string>,
-    unknown,
-    { token: string; results: Record<string, { average: number }> }
-  >,
-  res: Response
-) => {
-  const validation = validateRequestBodyFields(req, res, ["token", "results"]);
-  if (!validation.valid) return;
-
-  const { token, results } = req.body;
-
-  if (!results || typeof results !== "object") {
-    return res.status(400).json({
-      error: "Invalid or missing results object",
-      code: "MISSING_FIELDS",
-    });
-  }
-
-  try {
-    const form = await validateTokenOrFail(token, res);
-    if (!form) return;
-
-    const dataUpdate: Record<string, unknown> = { ...defaultUpdateFields() };
-
-    for (const resultKey in results) {
-      const avg = Number(results[resultKey]?.average);
-      if (isNaN(avg)) {
-        console.warn(
-          `Invalid average for key ${resultKey}:`,
-          results[resultKey]
-        );
-        continue;
-      }
-
-      let boundaryKey: string | undefined;
-      if (resultKey.startsWith("smi_") && smiBoundaries[resultKey]) {
-        boundaryKey = resultKey;
-      } else {
-        const normalized = normalizeLabel(resultKey);
-        boundaryKey = labelToBoundaryKey[normalized];
-      }
-
-      if (!boundaryKey || !smiBoundaries[boundaryKey]) {
-        console.warn(`No boundaries found for SMI key: ${resultKey}`);
-        continue;
-      }
-
-      dataUpdate[boundaryKey] = parseFloat(avg.toFixed(2));
-    }
-
-    const updatedForm = await prisma.form.update({
-      where: { token },
-      data: dataUpdate,
-    });
-    return res.json({ success: true, form: mapFormSafe(updatedForm) });
-  } catch (error) {
-    console.error("Error submitting SMI form:", error);
-    return res
-      .status(500)
-      .json({ error: "Failed to submit SMI form", code: "SUBMIT_ERROR" });
-  }
-};
+export const submitSMIForm = submitHandler("SMI", scoreSmi, (tx, formId, scores) =>
+  tx.smiResult.create({ data: { formId, ...scores } })
+);

@@ -1,11 +1,8 @@
 import api from "./api";
 import axios from "axios";
 import { getErrorDisplay } from "../utils/getErrorDisplay";
-import type { YSQSchemaCode } from "../../backend/data/ysqSchemaCodes";
 
-type Scores = Partial<{
-  [K in YSQSchemaCode as `ysq_${K}_answers`]: number[];
-}>;
+export type Answers = Record<string | number, number>;
 
 export async function sendFormToken(email: string, formType: string) {
   try {
@@ -82,97 +79,26 @@ export async function revokeFormToken(email: string, formType: string) {
   }
 }
 
-export async function submitBecksForm({
-  token,
-  result,
-}: {
-  token: string;
-  result: string;
-}) {
-  try {
-    const res = await api.post("/forms/submit/becks", { token, result });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
-      const code = err.response?.data?.code;
-      const message = getErrorDisplay(
-        err,
-        "Network error while submitting form."
-      );
-      return { ok: false, error: message, code };
-    }
-    return { ok: false, error: "Unexpected error occurred." };
-  }
-}
+export type SubmitAnswersResult = { ok: boolean; error?: string; code?: string };
 
-export async function submitBurnsForm({
-  token,
-  result,
-}: {
-  token: string;
-  result: string;
-}) {
-  try {
-    const res = await api.post("/forms/submit/burns", { token, result });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
-      const code = err.response?.data?.code;
-      const message = getErrorDisplay(
-        err,
-        "Network error while submitting form."
-      );
-      return { ok: false, error: message, code };
+const submitAnswers =
+  (path: string, networkError: string) =>
+  async ({ token, answers }: { token: string; answers: Answers }): Promise<SubmitAnswersResult> => {
+    try {
+      await api.post(path, { token, answers });
+      return { ok: true };
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        return { ok: false, error: getErrorDisplay(err, networkError), code: err.response?.data?.code };
+      }
+      return { ok: false, error: "Unexpected error occurred." };
     }
-    return { ok: false, error: "Unexpected error occurred." };
-  }
-}
+  };
 
-export async function submitYSQForm({
-  token,
-  scores,
-}: {
-  token: string;
-  scores: Scores;
-}) {
-  try {
-    const res = await api.post("/forms/submit/ysq", { token, scores });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
-      const code = err.response?.data?.code;
-      const message = getErrorDisplay(
-        err,
-        "Network error while submitting YSQ form."
-      );
-      return { ok: false, error: message, code };
-    }
-    return { ok: false, error: "Unexpected error occurred." };
-  }
-}
-
-export async function submitSMIForm({
-  token,
-  results,
-}: {
-  token: string;
-  results: Record<string, { average: number; label: string }>;
-}) {
-  try {
-    const res = await api.post("/forms/submit/smi", { token, results });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
-      const code = err.response?.data?.code;
-      const message = getErrorDisplay(
-        err,
-        "Network error while submitting SMI form."
-      );
-      return { ok: false, error: message, code };
-    }
-    return { ok: false, error: "Unexpected error occurred." };
-  }
-}
+export const submitBecksForm = submitAnswers("/forms/submit/becks", "Network error while submitting form.");
+export const submitBurnsForm = submitAnswers("/forms/submit/burns", "Network error while submitting form.");
+export const submitYSQForm = submitAnswers("/forms/submit/ysq", "Network error while submitting YSQ form.");
+export const submitSMIForm = submitAnswers("/forms/submit/smi", "Network error while submitting SMI form.");
 
 export async function updateClientInfo({
   token,

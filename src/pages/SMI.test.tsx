@@ -3,7 +3,6 @@ import { render, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import SMI from "../pages/SMI";
 import * as useSMIFormHook from "../hooks/useSMIForm";
-import * as SMIHelpers from "../utils/SMIHelpers";
 import * as SMIQuestions from "../components/SMIQuestions";
 import SMIItems from "../data/SMIItems";
 import * as API from "../api/formsFrontend";
@@ -162,7 +161,6 @@ describe("SMI Component", () => {
   });
 
   test("renders InvalidTokenModal when INVALID_TOKEN returned on submit", async () => {
-    vi.spyOn(SMIHelpers, "computeSMIScores").mockReturnValue({ foo: "bar" } as never);
     vi.spyOn(API, "submitSMIForm").mockResolvedValue({
       ok: false,
       code: "INVALID_TOKEN",
@@ -193,7 +191,6 @@ describe("SMI Component", () => {
   });
 
   test("calls onValidSubmit and handles success", async () => {
-    vi.spyOn(SMIHelpers, "computeSMIScores").mockReturnValue({ foo: "bar" } as never);
     const submitSMIForm = vi
       .spyOn(API, "submitSMIForm")
       .mockResolvedValue({ ok: true } as never);
@@ -211,7 +208,7 @@ describe("SMI Component", () => {
     await waitFor(() => {
       expect(submitSMIForm).toHaveBeenCalledWith({
         token: "dummy-token",
-        results: { foo: "bar" },
+        answers: baseSMIForm.answers,
       });
     });
   });
@@ -275,7 +272,6 @@ describe("SMI Component", () => {
       ...baseSMIForm,
       setFormError,
     });
-    vi.spyOn(SMIHelpers, "computeSMIScores").mockReturnValue({ foo: "bar" } as never);
 
     vi.spyOn(API, "submitSMIForm").mockResolvedValue({
       ok: false,

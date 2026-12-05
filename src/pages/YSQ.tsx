@@ -100,7 +100,6 @@ const YSQ = () => {
     submitYSQWithToken({
       token,
       answers,
-      schemas: YSQ_SCHEMAS,
       setFormError,
       setShowInvalidTokenModal,
       navigate,

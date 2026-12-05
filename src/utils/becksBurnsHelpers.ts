@@ -1,18 +1,14 @@
+import type { Answers, SubmitAnswersResult } from "../api/formsFrontend";
+
 export type SubmitPayload = {
   token: string;
-  result: string;
-};
-
-export type SubmitResponse = {
-  ok: boolean;
-  error?: string;
-  code?: string;
+  answers: Answers;
 };
 
 export type SubmitFormParams = {
   token?: string;
-  result: string;
-  submitFn: (payload: SubmitPayload) => Promise<SubmitResponse>;
+  answers: Answers;
+  submitFn: (payload: SubmitPayload) => Promise<SubmitAnswersResult>;
   setFormError: (msg: string) => void;
   setShowInvalidTokenModal: (show: boolean) => void;
   navigate: (path: string) => void;
@@ -20,7 +16,7 @@ export type SubmitFormParams = {
 
 export const submitFormWithToken = async ({
   token,
-  result,
+  answers,
   submitFn,
   setFormError,
   setShowInvalidTokenModal,
@@ -33,7 +29,7 @@ export const submitFormWithToken = async ({
 
   setFormError("");
 
-  const { ok, error, code } = await submitFn({ token, result });
+  const { ok, error, code } = await submitFn({ token, answers });
 
   if (!ok) {
     if (code === "INVALID_TOKEN") {

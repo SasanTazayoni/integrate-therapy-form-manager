@@ -1,5 +1,5 @@
 import { NavigateFunction } from "react-router-dom";
-import { submitYSQForm } from "../api/formsFrontend";
+import { submitYSQForm, type Answers } from "../api/formsFrontend";
 import { Item } from "../data/YSQCommon";
 
 export type HighlightLevel = "none" | "highlight" | "severe";
@@ -40,14 +40,12 @@ export const extractRating = (scoreString: string | null | undefined): string =>
 export const submitYSQWithToken = async ({
   token,
   answers,
-  schemas,
   setFormError,
   setShowInvalidTokenModal,
   navigate,
 }: {
   token?: string;
-  answers: Record<string, number>;
-  schemas: YSQSchema[];
+  answers: Answers;
   setFormError: (msg: string) => void;
   setShowInvalidTokenModal: (val: boolean) => void;
   navigate: NavigateFunction;
@@ -57,14 +55,7 @@ export const submitYSQWithToken = async ({
     return;
   }
 
-  const scores = schemas.reduce((acc, schema) => {
-    acc[`ysq_${schema.key}_answers`] = schema.data.map((item) =>
-      Number(answers[item.id] ?? 0)
-    );
-    return acc;
-  }, {} as Record<string, number[]>);
-
-  const { ok, error, code } = await submitYSQForm({ token, scores });
+  const { ok, error, code } = await submitYSQForm({ token, answers });
 
   if (!ok) {
     if (code === "INVALID_TOKEN") {

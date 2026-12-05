@@ -160,25 +160,25 @@ describe.each<FormEntry>([
   {
     fn: submitBecksForm as FormEntry["fn"],
     path: "/forms/submit/becks",
-    args: { token: "t", result: "r" },
+    args: { token: "t", answers: { 1: 2 } },
     name: "Becks",
   },
   {
     fn: submitBurnsForm as FormEntry["fn"],
     path: "/forms/submit/burns",
-    args: { token: "t", result: "r" },
+    args: { token: "t", answers: { 1: 2 } },
     name: "Burns",
   },
   {
     fn: submitYSQForm as FormEntry["fn"],
     path: "/forms/submit/ysq",
-    args: { token: "t", scores: { ysq_ed_answers: [1] } },
+    args: { token: "t", answers: { 1: 6 } },
     name: "YSQ",
   },
   {
     fn: submitSMIForm as FormEntry["fn"],
     path: "/forms/submit/smi",
-    args: { token: "t", results: { d: { average: 1, label: "L" } } },
+    args: { token: "t", answers: { 1: 3 } },
     name: "SMI",
   },
 ])("$name form submission", ({ fn, path, args }) => {
@@ -190,7 +190,7 @@ describe.each<FormEntry>([
 
     const res = await fn(args as never);
     expect(mockedApi.post).toHaveBeenCalledWith(path, args);
-    expect(res).toEqual({ ok: true, data: mockData });
+    expect(res).toEqual({ ok: true });
   });
 
   test("returns ok false with code and error on axios error", async () => {

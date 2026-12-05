@@ -30,15 +30,10 @@ const BECKS = () => {
     missingIds,
   } = useBecksForm();
 
-  const totalScore = Object.values(answers).reduce<number>(
-    (sum, val) => sum + val,
-    0
-  );
-
   const onValidSubmit = () =>
     submitFormWithToken({
       token,
-      result: totalScore.toString(),
+      answers,
       submitFn: submitBecksForm,
       setFormError,
       setShowInvalidTokenModal,
@@ -66,8 +61,6 @@ const BECKS = () => {
           />
         ))}
       </div>
-
-      <input type="hidden" name="result" value={totalScore} />
 
       <div className="min-h-[1.5rem] text-center mt-4">
         {formError && <p className="text-red-600 font-bold">{formError}</p>}

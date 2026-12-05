@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { type Form } from "@prisma/client";
-import { getLatestForm, mapFormSafe, defaultUpdateFields } from "./formHelpers";
+import { getLatestForm, mapFormSafe } from "./formHelpers";
 
 const formsMock = [
   {
@@ -60,17 +60,6 @@ describe("formHelpers", () => {
       const mappedNull = mapFormSafe(null);
       expect(mappedNull).toEqual({ formType: null, status: null, submittedAt: null });
       expect(mapFormSafe(undefined)).toEqual(mappedNull);
-    });
-  });
-
-  describe("defaultUpdateFields", () => {
-    test("returns fields with current date and defaults", () => {
-      const fields = defaultUpdateFields();
-      expect(fields).toHaveProperty("submitted_at");
-      expect(fields).toHaveProperty("is_active", false);
-      expect(fields).toHaveProperty("token_expires_at");
-      expect(fields.submitted_at).toBeInstanceOf(Date);
-      expect(fields.token_expires_at).toBeInstanceOf(Date);
     });
   });
 });

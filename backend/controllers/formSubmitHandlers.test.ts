@@ -1,417 +1,152 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
+import type { Request, Response } from "express";
 import prisma from "../prisma/client";
+import { getValidFormByToken } from "./formControllerHelpers/formTokenHelpers";
 import {
   submitBecksForm,
   submitBurnsForm,
   submitYSQForm,
   submitSMIForm,
 } from "./formSubmitHandlers";
-import { validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
-import { validateRequestBodyFields } from "../utils/validationUtils";
-import { mapFormSafe } from "../utils/formHelpers";
-import { normalizeLabel } from "../utils/SMIScoreUtilsBackend";
-import { labelToBoundaryKey } from "../data/SMIBoundariesBackend";
-import { BECKS_NORMAL_MAX } from "../utils/becksScoreUtils";
-import { BURNS_MILD_MAX } from "../utils/burnsScoreUtils";
-import type { Request, Response } from "express";
+import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
 
-vi.mock("../prisma/client");
-vi.mock("./formControllerHelpers/formTokenHelpers");
-vi.mock("../utils/formHelpers");
-vi.mock("../utils/validationUtils");
-vi.mock("../utils/SMIScoreUtilsBackend", () => ({
-  normalizeLabel: vi.fn(),
-  classifyScore: vi.fn(),
+vi.mock("../prisma/client", () => ({
+  default: { $transaction: vi.fn() },
 }));
-vi.mock("../data/SMIBoundariesBackend", async () => {
-  return {
-    smiBoundaries: {
-      smi_depression: [1, 1.59, 2.11, 2.95, 3.89, 6],
-    },
-    labelToBoundaryKey: {},
-  };
-});
 
-const mockPrisma = prisma as unknown as {
-  form: { update: Mock };
+vi.mock("./formControllerHelpers/formTokenHelpers", () => ({
+  getValidFormByToken: vi.fn(),
+}));
+
+const tx = {
+  form: { updateMany: vi.fn() },
+  bdiResult: { create: vi.fn() },
+  baiResult: { create: vi.fn() },
+  ysqResult: { create: vi.fn() },
+  smiResult: { create: vi.fn() },
 };
 
-describe("submitScoreForm (shared factory behaviour)", () => {
-  let req: Request;
-  let res: Response;
+const fill = (ids: string[], value: number) => Object.fromEntries(ids.map((id) => [id, value]));
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPrisma.form = { update: vi.fn() };
-    req = {
-      body: { token: "token123", result: String(BECKS_NORMAL_MAX) },
-    } as unknown as Request;
-    res = {
-      json: vi.fn(),
-      status: vi.fn().mockReturnThis(),
-    } as unknown as Response;
-    vi.mocked(validateRequestBodyFields).mockReturnValue({ valid: true });
-    vi.mocked(validateTokenOrFail).mockResolvedValue({
-      id: 1,
-      token: "token123",
-    } as never);
+const handlers = [
+  { name: "BECKS", handler: submitBecksForm, model: "bdiResult", answers: fill(BDI_ITEM_IDS, 2), expected: { bdi_score: 42 } },
+  { name: "BURNS", handler: submitBurnsForm, model: "baiResult", answers: fill(BAI_ITEM_IDS, 1), expected: { bai_score: 33 } },
+  {
+    name: "YSQ",
+    handler: submitYSQForm,
+    model: "ysqResult",
+    answers: fill(Object.values(YSQ_ITEM_IDS).flat(), 4),
+    expected: { ysq_ed_score: 36, ysq_ed_456: 36 },
+  },
+  {
+    name: "SMI",
+    handler: submitSMIForm,
+    model: "smiResult",
+    answers: fill(Object.values(SMI_ITEM_IDS).flat(), 5),
+    expected: { smi_vc_score: 5, smi_ha_score: 5 },
+  },
+] as const;
+
+const res = () =>
+  ({ status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() }) as unknown as Response & {
+    status: Mock;
+    json: Mock;
+  };
+const req = (body: unknown) => ({ body }) as unknown as Request;
+const validForm = (form_type: string) => ({ id: "form-1", form_type, client: { status: "active" } });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(prisma.$transaction).mockImplementation(((fn: (client: typeof tx) => unknown) => fn(tx)) as never);
+  tx.form.updateMany.mockResolvedValue({ count: 1 });
+});
+
+describe.each(handlers)("$name submission", ({ name, handler, model, answers, expected }) => {
+  test("scores the answers and saves the result with the form in one transaction", async () => {
+    vi.mocked(getValidFormByToken).mockResolvedValue(validForm(name) as never);
+    const response = res();
+    await handler(req({ token: "tok", answers }), response);
+
+    expect(tx.form.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "form-1",
+        status: "pending",
+        token_expires_at: { gte: expect.any(Date) },
+        client: { status: "active" },
+      },
+      data: { status: "submitted", submitted_at: expect.any(Date) },
+    });
+    expect(tx[model].create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ formId: "form-1", ...expected }),
+    });
+    expect(response.json).toHaveBeenCalledWith({ success: true });
   });
 
-  test("returns early if field validation fails", async () => {
-    vi.mocked(validateRequestBodyFields).mockReturnValue({ valid: false });
-    await submitBecksForm(req, res);
-    expect(mockPrisma.form.update).not.toHaveBeenCalled();
+  test("rejects a link for a different questionnaire", async () => {
+    vi.mocked(getValidFormByToken).mockResolvedValue(
+      validForm(name === "YSQ" ? "SMI" : "YSQ") as never
+    );
+    const response = res();
+    await handler(req({ token: "tok", answers }), response);
+
+    expect(response.status).toHaveBeenCalledWith(403);
+    expect(response.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
-  test("returns early if token validation returns null", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue(null as never);
-    await submitBecksForm(req, res);
-    expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as Mock).not.toHaveBeenCalled();
-  });
+  test("rejects incomplete answers without saving anything", async () => {
+    vi.mocked(getValidFormByToken).mockResolvedValue(validForm(name) as never);
+    const [firstId] = Object.keys(answers);
+    const incomplete = { ...answers };
+    delete incomplete[firstId as keyof typeof incomplete];
+    const response = res();
+    await handler(req({ token: "tok", answers: incomplete }), response);
 
-  test("returns 500 on unexpected error", async () => {
-    vi.mocked(validateTokenOrFail).mockRejectedValue(new Error("DB Error"));
-    await submitBecksForm(req, res);
-    expect(res.status as Mock).toHaveBeenCalledWith(500);
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      error: "Failed to submit form",
-      code: "SUBMIT_ERROR",
-    });
-  });
-
-  test("submitBecksForm writes bdi_score as Int", async () => {
-    mockPrisma.form.update.mockResolvedValue({ id: 1 });
-    vi.mocked(mapFormSafe).mockReturnValue({ id: 1 } as never);
-
-    await submitBecksForm(req, res);
-
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.objectContaining({ bdi_score: BECKS_NORMAL_MAX }),
-    });
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      success: true,
-      form: { id: 1 },
-    });
-  });
-
-  test("submitBurnsForm writes bai_score as Int", async () => {
-    req = {
-      body: { token: "token123", result: String(BURNS_MILD_MAX) },
-    } as unknown as Request;
-    mockPrisma.form.update.mockResolvedValue({ id: 1 });
-    vi.mocked(mapFormSafe).mockReturnValue({ id: 1 } as never);
-
-    await submitBurnsForm(req, res);
-
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.objectContaining({ bai_score: BURNS_MILD_MAX }),
-    });
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      success: true,
-      form: { id: 1 },
-    });
+    expect(response.status).toHaveBeenCalledWith(400);
+    expect(response.json).toHaveBeenCalledWith(expect.objectContaining({ code: "INVALID_ANSWERS" }));
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
 
-describe("submitYSQForm", () => {
-  let req: Request;
-  let res: Response;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPrisma.form = { update: vi.fn() };
-
-    req = {
-      body: {
-        token: "token123",
-        scores: { ysq_ed_answers: [1, 2, 3, 4, 5] },
-      },
-    } as unknown as Request;
-    res = {
-      json: vi.fn(),
-      status: vi.fn().mockReturnThis(),
-    } as unknown as Response;
-
-    vi.mocked(validateRequestBodyFields).mockReturnValue({ valid: true });
-    vi.mocked(validateTokenOrFail).mockResolvedValue({
-      id: 1,
-      token: "token123",
-    } as never);
+describe("shared submission behaviour", () => {
+  test.each([
+    ["no token", { answers: {} }],
+    ["no answers", { token: "tok" }],
+    ["a non-string token", { token: 123, answers: {} }],
+    ["no body", undefined],
+  ])("returns 400 for %s", async (_label, body) => {
+    const response = res();
+    await submitBecksForm(req(body), response);
+    expect(response.status).toHaveBeenCalledWith(400);
+    expect(response.json).toHaveBeenCalledWith({ error: "Missing required fields", code: "MISSING_FIELDS" });
   });
 
-  test("should successfully submit the YSQ form", async () => {
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitYSQForm(req, res);
-
-    expect(vi.mocked(validateTokenOrFail)).toHaveBeenCalledWith(
-      "token123",
-      res,
-    );
-
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.objectContaining({
-        ysq_ed_456: 9,
-        ysq_ed_score: 15,
-      }),
-    });
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      success: true,
-      form: { id: 1, token: "token123" },
-    });
+  test("returns 403 for an invalid, expired or used link", async () => {
+    vi.mocked(getValidFormByToken).mockResolvedValue(null);
+    const response = res();
+    await submitBecksForm(req({ token: "tok", answers: fill(BDI_ITEM_IDS, 0) }), response);
+    expect(response.status).toHaveBeenCalledWith(403);
   });
 
-  test("should return 400 if scores missing", async () => {
-    req.body = { token: "token123" };
+  test("returns 403 and saves no result if the form closed between checking and saving", async () => {
+    vi.mocked(getValidFormByToken).mockResolvedValue(validForm("BECKS") as never);
+    tx.form.updateMany.mockResolvedValue({ count: 0 });
+    const response = res();
+    await submitBecksForm(req({ token: "tok", answers: fill(BDI_ITEM_IDS, 0) }), response);
 
-    await submitYSQForm(req, res);
-
-    expect(res.status as Mock).toHaveBeenCalledWith(400);
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      error: "Missing required fields",
-      code: "MISSING_FIELDS",
-    });
+    expect(response.status).toHaveBeenCalledWith(403);
+    expect(response.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
+    expect(tx.bdiResult.create).not.toHaveBeenCalled();
   });
 
-  test("should return early if validation fails", async () => {
-    vi.mocked(validateRequestBodyFields).mockReturnValue({ valid: false });
+  test("returns 500 if saving fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(getValidFormByToken).mockResolvedValue(validForm("BECKS") as never);
+    tx.bdiResult.create.mockRejectedValueOnce(new Error("DB error"));
+    const response = res();
+    await submitBecksForm(req({ token: "tok", answers: fill(BDI_ITEM_IDS, 0) }), response);
 
-    await submitYSQForm(req, res);
-
-    expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as Mock).not.toHaveBeenCalled();
-  });
-
-  test("should return early if token validation returns null", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue(null as never);
-
-    await submitYSQForm(req, res);
-
-    expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as Mock).not.toHaveBeenCalled();
-  });
-
-  test("should handle errors thrown during submission", async () => {
-    mockPrisma.form.update.mockRejectedValue(new Error("DB Error"));
-
-    await submitYSQForm(req, res);
-
-    expect(res.status as Mock).toHaveBeenCalledWith(500);
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      error: "Failed to submit YSQ form",
-      code: "SUBMIT_ERROR",
-    });
-  });
-
-  test("should handle non-numeric answers and multiple schemas", async () => {
-    req.body.scores = {
-      ysq_ed_answers: [1, "2", null, undefined, "abc"],
-      ysq_ab_answers: [4, 5, 6],
-    };
-
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitYSQForm(req, res);
-
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.objectContaining({
-        ysq_ed_score: 3,
-        ysq_ed_456: 0,
-        ysq_ab_score: 15,
-        ysq_ab_456: 15,
-      }),
-    });
-
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      success: true,
-      form: { id: 1, token: "token123" },
-    });
-  });
-});
-
-describe("submitSMIForm", () => {
-  let req: Request;
-  let res: Response;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPrisma.form = { update: vi.fn() };
-
-    req = {
-      body: {
-        token: "token123",
-        results: {
-          smi_depression: { average: 12.34 },
-        },
-      },
-    } as unknown as Request;
-    res = {
-      json: vi.fn(),
-      status: vi.fn().mockReturnThis(),
-    } as unknown as Response;
-
-    vi.mocked(validateRequestBodyFields).mockReturnValue({ valid: true });
-    vi.mocked(validateTokenOrFail).mockResolvedValue({
-      id: 1,
-      token: "token123",
-    } as never);
-  });
-
-  test("should successfully submit SMI form storing raw Float", async () => {
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitSMIForm(req, res);
-
-    expect(vi.mocked(validateTokenOrFail)).toHaveBeenCalledWith(
-      "token123",
-      res,
-    );
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.objectContaining({
-        smi_depression: 12.34,
-      }),
-    });
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      success: true,
-      form: { id: 1, token: "token123" },
-    });
-  });
-
-  test("should return 400 if results missing", async () => {
-    req.body = { token: "token123" };
-
-    await submitSMIForm(req, res);
-
-    expect(res.status as Mock).toHaveBeenCalledWith(400);
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      error: "Invalid or missing results object",
-      code: "MISSING_FIELDS",
-    });
-  });
-
-  test("should return early if validation fails", async () => {
-    vi.mocked(validateRequestBodyFields).mockReturnValue({ valid: false });
-
-    await submitSMIForm(req, res);
-
-    expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as Mock).not.toHaveBeenCalled();
-  });
-
-  test("should return early if token validation fails", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue(null as never);
-
-    await submitSMIForm(req, res);
-
-    expect(mockPrisma.form.update).not.toHaveBeenCalled();
-    expect(res.json as Mock).not.toHaveBeenCalled();
-  });
-
-  test("should skip invalid averages (NaN)", async () => {
-    req.body.results = { smi_depression: { average: "oops" } };
-
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitSMIForm(req, res);
-
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.not.objectContaining({ smi_depression: expect.anything() }),
-    });
-  });
-
-  test("should handle errors during submission", async () => {
-    mockPrisma.form.update.mockRejectedValue(new Error("DB Error"));
-
-    await submitSMIForm(req, res);
-
-    expect(res.status as Mock).toHaveBeenCalledWith(500);
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      error: "Failed to submit SMI form",
-      code: "SUBMIT_ERROR",
-    });
-  });
-
-  test("should skip keys that normalize but have no boundaries", async () => {
-    req.body.results = { Anxiety: { average: 10 } };
-
-    vi.mocked(normalizeLabel).mockReturnValue("anxiety");
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitSMIForm(req, res);
-
-    expect(vi.mocked(normalizeLabel)).toHaveBeenCalledWith("Anxiety");
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.not.objectContaining({ smi_anxiety: expect.anything() }),
-    });
-  });
-
-  test("should succeed with empty results object and call update with no smi fields", async () => {
-    req.body.results = {};
-
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitSMIForm(req, res);
-
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.not.objectContaining({ smi_depression: expect.anything() }),
-    });
-    expect(res.json as Mock).toHaveBeenCalledWith({
-      success: true,
-      form: { id: 1, token: "token123" },
-    });
-  });
-
-  test("should skip if normalized key maps to missing smiBoundaries entry", async () => {
-    req.body.results = { Stress: { average: 8 } };
-
-    vi.mocked(normalizeLabel).mockReturnValue("stress");
-    labelToBoundaryKey.stress = "smi_stress";
-
-    mockPrisma.form.update.mockResolvedValue({ id: 1, token: "token123" });
-    vi.mocked(mapFormSafe).mockReturnValue({
-      id: 1,
-      token: "token123",
-    } as unknown as ReturnType<typeof mapFormSafe>);
-
-    await submitSMIForm(req, res);
-
-    expect(vi.mocked(normalizeLabel)).toHaveBeenCalledWith("Stress");
-    expect(mockPrisma.form.update).toHaveBeenCalledWith({
-      where: { token: "token123" },
-      data: expect.not.objectContaining({ smi_stress: expect.anything() }),
-    });
+    expect(response.status).toHaveBeenCalledWith(500);
+    expect(response.json).toHaveBeenCalledWith({ error: "Failed to submit form", code: "SUBMIT_ERROR" });
   });
 });
