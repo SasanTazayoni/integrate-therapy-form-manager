@@ -57,7 +57,7 @@ enum AuditEventType {
 // ---------- Core ----------
 
 model Client {
-  id             String       @id @default(uuid())
+  id             String       @id @default(uuid()) @db.Uuid
   email          String       @unique
   name           String?
   dob            DateTime?    @db.Date
@@ -72,9 +72,9 @@ model Client {
 }
 
 model Form {
-  id               String     @id @default(uuid())
+  id               String     @id @default(uuid()) @db.Uuid
   client           Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  clientId         String
+  clientId         String     @db.Uuid
   form_type        FormType
   status           FormStatus @default(pending)
   /// SHA-256 (hex) of the token in the client's form link. The token itself is
@@ -102,7 +102,7 @@ model Form {
 
 /// Beck Depression Inventory: 21 items scored 0-3.
 model BdiResult {
-  formId    String   @id
+  formId    String   @id @db.Uuid
   form_type FormType @default(BECKS)
   form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   bdi_score Int
@@ -112,7 +112,7 @@ model BdiResult {
 
 /// Burns Anxiety Inventory: 33 items scored 0-3.
 model BaiResult {
-  formId    String   @id
+  formId    String   @id @db.Uuid
   form_type FormType @default(BURNS)
   form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   bai_score Int
@@ -123,7 +123,7 @@ model BaiResult {
 /// Young Schema Questionnaire: 18 schemas, items scored 1-6.
 /// *_score = sum of all answers; *_456 = sum of answers that are 4, 5 or 6.
 model YsqResult {
-  formId       String   @id
+  formId       String   @id @db.Uuid
   form_type    FormType @default(YSQ)
   form         Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   ysq_ed_score Int
@@ -168,7 +168,7 @@ model YsqResult {
 
 /// Schema Mode Inventory: 14 modes, each the average of its items (scored 1-6).
 model SmiResult {
-  formId        String   @id
+  formId        String   @id @db.Uuid
   form_type     FormType @default(SMI)
   form          Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
   smi_vc_score  Float
@@ -195,10 +195,10 @@ model SmiResult {
 /// or scores) and no foreign keys, so events survive the deletion of the client
 /// or form they refer to.
 model AuditEvent {
-  id          String         @id @default(uuid())
+  id          String         @id @default(uuid()) @db.Uuid
   event       AuditEventType
-  client_id   String?
-  form_id     String?
+  client_id   String?        @db.Uuid
+  form_id     String?        @db.Uuid
   form_type   FormType?
   occurred_at DateTime       @default(now()) @db.Timestamptz(3)
 
