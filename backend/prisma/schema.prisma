@@ -11,6 +11,7 @@ datasource db {
 //   - one pending form per client and form type (partial unique index)
 //   - Form.token_hash must be a 64-character hex SHA-256, so a raw token can't be stored by mistake
 //   - Form.status consistent with submitted_at / revoked_at
+//   - Form timestamps in a possible order: submitted between sent and expiry, revoked after sent
 //   - Client.status consistent with inactivated_at
 //   - each result table only accepts its own form type
 //   - score range checks derived from each questionnaire's item count and answer scale
