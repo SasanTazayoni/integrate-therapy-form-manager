@@ -14,6 +14,7 @@ datasource db {
 //   - Form timestamps in a possible order: submitted between sent and expiry, revoked after sent
 //   - Client.status consistent with inactivated_at
 //   - Client.email stored lower-case with no leading or trailing whitespace
+//   - Client.name 1-100 characters and not blank; Client.dob on or after 1900-01-01
 //   - each result table only accepts its own form type
 //   - score range checks derived from each questionnaire's item count and answer scale
 
