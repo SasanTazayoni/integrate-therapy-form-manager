@@ -28,7 +28,7 @@ type MockResponse = {
 };
 
 describe("getValidFormByToken", () => {
-  const mockForm = { id: 1, token: "abc123", client: {} };
+  const mockForm = { id: 1, token: "abc123", client: { status: "active" } };
 
   test("returns null if token is falsy", async () => {
     const result = await getValidFormByToken("");
@@ -54,10 +54,20 @@ describe("getValidFormByToken", () => {
     const result = await getValidFormByToken("abc123");
     expect(result).toBe(mockForm);
   });
+
+  test("returns null if the client has been deactivated", async () => {
+    mockPrisma.form.findUnique.mockResolvedValue({
+      ...mockForm,
+      client: { status: "inactive" },
+    });
+    vi.mocked(isFormTokenUsable).mockReturnValue(true);
+    const result = await getValidFormByToken("abc123");
+    expect(result).toBeNull();
+  });
 });
 
 describe("validateTokenOrFail", () => {
-  const mockForm = { id: 1, token: "abc123", client: {} };
+  const mockForm = { id: 1, token: "abc123", client: { status: "active" } };
   const mockRes: MockResponse = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn(),
@@ -76,6 +86,17 @@ describe("validateTokenOrFail", () => {
       error: "Token is invalid or expired",
       code: "INVALID_TOKEN",
     });
+  });
+
+  test("returns null and sends 403 if the client has been deactivated", async () => {
+    mockPrisma.form.findUnique.mockResolvedValue({
+      ...mockForm,
+      client: { status: "inactive" },
+    });
+    vi.mocked(isFormTokenUsable).mockReturnValue(true);
+    const result = await validateTokenOrFail("abc123", mockRes as unknown as Response);
+    expect(result).toBeNull();
+    expect(mockRes.status).toHaveBeenCalledWith(403);
   });
 
   test("returns the form if token is valid", async () => {
