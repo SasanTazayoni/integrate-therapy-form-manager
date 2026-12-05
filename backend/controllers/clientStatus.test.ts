@@ -57,8 +57,8 @@ describe("deactivateClient", () => {
 
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(tx.form.updateMany).toHaveBeenCalledWith({
-      where: { clientId: "client-1", is_active: true },
-      data: { is_active: false, revoked_at: expect.any(Date) },
+      where: { clientId: "client-1", status: "pending" },
+      data: { status: "revoked", revoked_at: expect.any(Date) },
     });
 
     const inactivatedAt = tx.client.update.mock.calls[0][0].data.inactivated_at;

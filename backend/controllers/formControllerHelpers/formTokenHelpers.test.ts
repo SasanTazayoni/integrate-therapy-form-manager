@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { getValidFormByToken, validateTokenOrFail } from "./formTokenHelpers";
 import prisma from "../../prisma/client";
 import { isFormTokenUsable } from "../../utils/formUtils";
+import { hashToken } from "../../utils/tokens";
 import type { Response } from "express";
 
 vi.mock("../../prisma/client", () => {
@@ -33,6 +34,15 @@ describe("getValidFormByToken", () => {
   test("returns null if token is falsy", async () => {
     const result = await getValidFormByToken("");
     expect(result).toBeNull();
+  });
+
+  test("looks the form up by the token's hash, never the raw token", async () => {
+    mockPrisma.form.findUnique.mockResolvedValue(null);
+    await getValidFormByToken("abc123");
+    expect(mockPrisma.form.findUnique).toHaveBeenCalledWith({
+      where: { token_hash: hashToken("abc123") },
+      include: { client: true },
+    });
   });
 
   test("returns null if prisma returns null", async () => {

@@ -1,6 +1,5 @@
 import prisma from "../prisma/client";
-import type { Client as PrismaClientType } from "@prisma/client";
-import { CLIENT_STATUS } from "../data/clientStatus";
+import { ClientStatus, FormStatus, type Client as PrismaClientType } from "@prisma/client";
 
 export type DeactivateClientResult =
   | { ok: true; data: PrismaClientType }
@@ -11,22 +10,19 @@ export async function deactivateClient(
 ): Promise<DeactivateClientResult> {
   try {
     const now = new Date();
-    const deleteInactiveDate = new Date(now);
-    deleteInactiveDate.setFullYear(deleteInactiveDate.getFullYear() + 1);
 
     const client = await prisma.$transaction(async (tx) => {
       const updatedClient = await tx.client.update({
         where: { email },
         data: {
-          status: CLIENT_STATUS.INACTIVE,
+          status: ClientStatus.inactive,
           inactivated_at: now,
-          delete_inactive: deleteInactiveDate,
         },
       });
 
       await tx.form.updateMany({
-        where: { clientId: updatedClient.id, is_active: true },
-        data: { is_active: false, revoked_at: now },
+        where: { clientId: updatedClient.id, status: FormStatus.pending },
+        data: { status: FormStatus.revoked, revoked_at: now },
       });
 
       return updatedClient;
@@ -50,9 +46,8 @@ export async function activateClient(
     const client = await prisma.client.update({
       where: { email },
       data: {
-        status: CLIENT_STATUS.ACTIVE,
+        status: ClientStatus.active,
         inactivated_at: null,
-        delete_inactive: null,
       },
     });
 

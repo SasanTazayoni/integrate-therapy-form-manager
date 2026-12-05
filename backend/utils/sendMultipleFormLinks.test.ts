@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
-import type { Form } from "@prisma/client";
 import { sendMultipleFormLinks } from "./sendMultipleFormLinks";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
 
@@ -36,15 +35,15 @@ describe("sendMultipleFormLinks", () => {
   });
 
   test("sends an email with multiple forms", async () => {
-    const forms = [
-      { form_type: "YSQ", token: "token1" },
-      { form_type: "SMI", token: "token2" },
-    ] as unknown as Form[];
+    const links = [
+      { formType: "YSQ" as const, token: "token1" },
+      { formType: "SMI" as const, token: "token2" },
+    ];
 
     await sendMultipleFormLinks({
       email: "test@example.com",
       clientName: "Alice",
-      forms,
+      links,
     });
 
     expect(sendMock).toHaveBeenCalledTimes(1);
@@ -61,7 +60,7 @@ describe("sendMultipleFormLinks", () => {
   });
 
   test("throws Email delivery failed if Resend returns an error", async () => {
-    const forms = [{ form_type: "YSQ", token: "token1" }] as unknown as Form[];
+    const links = [{ formType: "YSQ" as const, token: "token1" }];
     sendMock.mockResolvedValueOnce({
       data: null,
       error: { message: "API key is invalid", name: "validation_error", statusCode: 401 },
@@ -71,41 +70,41 @@ describe("sendMultipleFormLinks", () => {
       sendMultipleFormLinks({
         email: "fail@example.com",
         clientName: "Bob",
-        forms,
+        links,
       })
     ).rejects.toThrow("Email delivery failed");
   });
 
   test("preserves original Resend error as cause", async () => {
     const resendError = { message: "API key is invalid", name: "validation_error", statusCode: 401 };
-    const forms = [{ form_type: "SMI", token: "token2" }] as unknown as Form[];
+    const links = [{ formType: "SMI" as const, token: "token2" }];
     sendMock.mockResolvedValueOnce({ data: null, error: resendError });
 
     const err = await sendMultipleFormLinks({
       email: "fail@example.com",
       clientName: "Carol",
-      forms,
+      links,
     }).catch((e) => e);
 
     expect(err.message).toBe("Email delivery failed");
     expect(err.cause).toBe(resendError);
   });
 
-  test("does nothing if forms array is empty", async () => {
+  test("does nothing if there are no links", async () => {
     await sendMultipleFormLinks({
       email: "test@example.com",
-      forms: [],
+      links: [],
     });
 
     expect(sendMock).not.toHaveBeenCalled();
   });
 
   test("uses 'Sir/Madam' if clientName is undefined", async () => {
-    const forms = [{ form_type: "YSQ", token: "token1" }] as unknown as Form[];
+    const links = [{ formType: "YSQ" as const, token: "token1" }];
 
     await sendMultipleFormLinks({
       email: "test@example.com",
-      forms,
+      links,
     });
 
     const callArgs = sendMock.mock.calls[0][0];
@@ -113,12 +112,12 @@ describe("sendMultipleFormLinks", () => {
   });
 
   test("HTML-encodes clientName in email body", async () => {
-    const forms = [{ form_type: "YSQ", token: "token1" }] as unknown as Form[];
+    const links = [{ formType: "YSQ" as const, token: "token1" }];
 
     await sendMultipleFormLinks({
       email: "test@example.com",
       clientName: '<script>alert("xss")</script>',
-      forms,
+      links,
     });
 
     const callArgs = sendMock.mock.calls[0][0];

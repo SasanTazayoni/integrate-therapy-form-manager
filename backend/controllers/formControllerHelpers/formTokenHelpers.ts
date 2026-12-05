@@ -1,13 +1,14 @@
+import { ClientStatus } from "@prisma/client";
 import prisma from "../../prisma/client";
 import { isFormTokenUsable } from "../../utils/formUtils";
-import { CLIENT_STATUS } from "../../data/clientStatus";
+import { hashToken } from "../../utils/tokens";
 import { Response } from "express";
 
 export async function getValidFormByToken(token: string) {
   if (!token) return null;
 
   const form = await prisma.form.findUnique({
-    where: { token },
+    where: { token_hash: hashToken(token) },
     include: { client: true },
   });
 
@@ -15,7 +16,7 @@ export async function getValidFormByToken(token: string) {
 
   if (!isFormTokenUsable(form)) return null;
 
-  if (form.client.status !== CLIENT_STATUS.ACTIVE) return null;
+  if (form.client.status !== ClientStatus.active) return null;
 
   return form;
 }

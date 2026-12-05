@@ -1,22 +1,21 @@
 import { Resend } from "resend";
 import { getEnvVar } from "./requiredEnv";
 import { getFrontendBaseUrl } from "./getFrontendBaseUrl";
-import { Form } from "@prisma/client";
-import { FORM_TITLES } from "../data/formTypes";
+import { FORM_TITLES, type FormType } from "../data/formTypes";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
 
 export type SendMultipleFormLinksParams = {
   email: string;
   clientName?: string;
-  forms: Form[];
+  links: { formType: FormType; token: string }[];
 };
 
 export async function sendMultipleFormLinks({
   email,
   clientName,
-  forms,
+  links,
 }: SendMultipleFormLinksParams): Promise<void> {
-  if (forms.length === 0) return;
+  if (links.length === 0) return;
 
   const baseUrl = getFrontendBaseUrl();
   const resend = new Resend(getEnvVar("RESEND_API_KEY"));
@@ -24,12 +23,10 @@ export async function sendMultipleFormLinks({
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   const nameToUse = escapeHtml(clientName ?? "Sir/Madam");
-  const htmlLinks = forms
+  const htmlLinks = links
     .map(
-      (f) =>
-        `<p><strong>${FORM_TITLES[f.form_type as keyof typeof FORM_TITLES]}</strong>: <a href="${baseUrl}/${
-          f.form_type
-        }/${f.token}">Click here to complete</a></p>`
+      ({ formType, token }) =>
+        `<p><strong>${FORM_TITLES[formType]}</strong>: <a href="${baseUrl}/${formType}/${token}">Click here to complete</a></p>`
     )
     .join("");
 

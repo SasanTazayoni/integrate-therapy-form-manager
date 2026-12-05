@@ -1,17 +1,15 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
-import { Form, Prisma } from "@prisma/client";
+import { ClientStatus, FormStatus } from "@prisma/client";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
-import { generateToken, computeExpiry } from "../utils/tokens";
 import { findClientByEmail } from "../utils/clientUtils";
-import { deactivateInvalidActiveForms } from "../utils/formUtils";
 import { parseDateStrict } from "../utils/dates";
 import { getValidFormByToken, validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
+import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";
 import { mapFormSafe } from "../utils/formHelpers";
 import { sendMultipleFormLinks } from "../utils/sendMultipleFormLinks";
 import { normalizeEmail } from "../utils/normalizeEmail";
-import { CLIENT_STATUS } from "../data/clientStatus";
 
 const INACTIVE_CLIENT_ERROR =
   "This client is inactive. Activate them before sending forms.";
@@ -30,69 +28,24 @@ export const sendForm = async (
   try {
     const client = await findClientByEmail(email);
     if (!client) return res.status(404).json({ error: "Client not found" });
-    if (client.status !== CLIENT_STATUS.ACTIVE) {
+    if (client.status !== ClientStatus.active) {
       return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
     }
 
-    await deactivateInvalidActiveForms(client.id, formType);
-
-    const existingForm = await prisma.form.findFirst({
-      where: { clientId: client.id, form_type: formType, is_active: true },
-    });
-
-    if (existingForm) {
-      return res
-        .status(400)
-        .json({ error: "Active token already exists for this form" });
-    }
-
-    const token = generateToken();
-    const now = new Date();
-    const expiresAt = computeExpiry(now);
-
-    const form = await prisma.form.create({
-      data: {
-        token,
-        clientId: client.id,
-        form_type: formType,
-        token_sent_at: now,
-        token_expires_at: expiresAt,
-        is_active: true,
-        submitted_at: null,
-      },
-    });
-
-    await sendFormLink({
-      to: client.email,
-      token,
-      formType,
-      clientName: client.name ?? undefined,
-    });
+    const [form] = await createAndSendForms(client.id, [formType], ([link]) =>
+      sendFormLink({
+        to: client.email,
+        token: link.token,
+        formType,
+        clientName: client.name ?? undefined,
+      })
+    );
 
     return res
       .status(201)
       .json({ message: "Form sent via email", form: mapFormSafe(form) });
   } catch (error) {
-    if (error instanceof Error && error.message === "Email delivery failed") {
-      console.error("Email delivery failed:", error.cause);
-      return res.status(502).json({
-        error:
-          "The form was created but the email could not be delivered. Check the client's email address.",
-      });
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError ||
-      error instanceof Prisma.PrismaClientInitializationError
-    ) {
-      console.error("Database error in sendForm:", error);
-      return res.status(503).json({
-        error: "Service temporarily unavailable. Please try again in a moment.",
-      });
-    }
-    console.error("Unexpected error in sendForm:", error);
-    return res.status(500).json({
-      error: "Something went wrong. If this keeps happening please contact support.",
-    });
+    return sendFormsErrorResponse(error, res, "sendForm");
   }
 };
 
@@ -103,105 +56,46 @@ export const sendMultipleForms = async (
   const { email } = req.body;
   if (!email) return res.status(400).json({ error: "Email required" });
 
-  const createdForms: Form[] = [];
-
   try {
     const client = await findClientByEmail(email);
     if (!client) return res.status(404).json({ error: "Client not found" });
-    if (client.status !== CLIENT_STATUS.ACTIVE) {
+    if (client.status !== ClientStatus.active) {
       return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
     }
 
-    const now = new Date();
-
-    await prisma.form.updateMany({
+    const blocking = await prisma.form.findMany({
       where: {
         clientId: client.id,
-        form_type: { in: [...FORM_TYPES] },
-        is_active: true,
         OR: [
-          { token_expires_at: { lt: now } },
-          { submitted_at: { not: null } },
+          { status: FormStatus.pending, token_expires_at: { gte: new Date() } },
+          { status: FormStatus.submitted, form_type: { not: "SMI" } },
         ],
       },
-      data: { is_active: false },
+      select: { form_type: true },
     });
+    const blockedTypes = new Set(blocking.map((form) => form.form_type));
+    const typesToSend = FORM_TYPES.filter((type) => !blockedTypes.has(type));
 
-    const existingForms = await prisma.form.findMany({
-      where: { clientId: client.id },
-    });
-
-    for (const formType of FORM_TYPES) {
-      const existingActiveForm = existingForms.find(
-        (f) => f.form_type === formType && f.is_active
-      );
-      const submittedForm = existingForms.find(
-        (f) => f.form_type === formType && f.submitted_at !== null
-      );
-
-      if (existingActiveForm || (submittedForm && formType !== "SMI")) continue;
-
-      const token = generateToken();
-      const expiresAt = computeExpiry(now);
-
-      const form = await prisma.form.create({
-        data: {
-          token,
-          clientId: client.id,
-          form_type: formType,
-          token_sent_at: now,
-          token_expires_at: expiresAt,
-          is_active: true,
-          submitted_at: null,
-        },
-      });
-
-      createdForms.push(form);
-    }
-
-    if (createdForms.length === 0) {
+    if (typesToSend.length === 0) {
       return res.status(409).json({
-        message:
-          "No forms to send. Active tokens or submitted forms already exist.",
+        error: "No forms to send. Active tokens or submitted forms already exist.",
       });
     }
 
-    await sendMultipleFormLinks({
-      email: client.email,
-      clientName: client.name ?? undefined,
-      forms: createdForms,
-    });
+    const forms = await createAndSendForms(client.id, typesToSend, (links) =>
+      sendMultipleFormLinks({
+        email: client.email,
+        clientName: client.name ?? undefined,
+        links,
+      })
+    );
 
     return res.status(201).json({
       message: "Forms sent via email",
-      sentForms: createdForms.map(mapFormSafe),
+      sentForms: forms.map(mapFormSafe),
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "Email delivery failed") {
-      if (createdForms.length > 0) {
-        await prisma.form.deleteMany({
-          where: { id: { in: createdForms.map((form) => form.id) } },
-        });
-      }
-      console.error("Email delivery failed:", error.cause);
-      return res.status(502).json({
-        error:
-          "The email could not be delivered and the form tokens have been cancelled. Please check the client's email address and try again.",
-      });
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError ||
-      error instanceof Prisma.PrismaClientInitializationError
-    ) {
-      console.error("Database error in sendMultipleForms:", error);
-      return res.status(503).json({
-        error: "Service temporarily unavailable. Please try again in a moment.",
-      });
-    }
-    console.error("Unexpected error in sendMultipleForms:", error);
-    return res.status(500).json({
-      error: "Something went wrong. If this keeps happening please contact support.",
-    });
+    return sendFormsErrorResponse(error, res, "sendMultipleForms");
   }
 };
 
@@ -255,13 +149,14 @@ export const revokeFormToken = async (
     const client = await findClientByEmail(email);
     if (!client) return res.status(404).json({ error: "Client not found" });
 
+    const now = new Date();
     const result = await prisma.form.updateMany({
       where: {
         clientId: client.id,
         form_type: formType,
-        is_active: true,
+        status: FormStatus.pending,
       },
-      data: { is_active: false, revoked_at: new Date() },
+      data: { status: FormStatus.revoked, revoked_at: now },
     });
 
     if (result.count === 0) {
@@ -270,19 +165,9 @@ export const revokeFormToken = async (
         .json({ error: "No active form tokens found to revoke" });
     }
 
-    const revokedForm = await prisma.form.findFirst({
-      where: {
-        clientId: client.id,
-        form_type: formType,
-        is_active: false,
-        revoked_at: { not: null },
-      },
-      orderBy: { revoked_at: "desc" },
-    });
-
     return res.json({
       message: "Form token(s) revoked successfully",
-      revokedAt: revokedForm?.revoked_at ?? null,
+      revokedAt: now,
     });
   } catch (error) {
     console.error("Error revoking form token:", error);

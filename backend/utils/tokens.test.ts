@@ -1,7 +1,20 @@
 import { describe, test, expect } from "vitest";
-import { generateToken, computeExpiry, TOKEN_TTL_DAYS } from "./tokens";
+import { generateToken, hashToken, computeExpiry, TOKEN_TTL_DAYS } from "./tokens";
 
 describe("tokenUtils", () => {
+  test("hashToken returns the SHA-256 hex digest", () => {
+    expect(hashToken("abc")).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+  });
+
+  test("hashToken is deterministic and differs between tokens", () => {
+    const token = generateToken();
+    expect(hashToken(token)).toBe(hashToken(token));
+    expect(hashToken(token)).not.toBe(hashToken(generateToken()));
+    expect(hashToken(token)).toMatch(/^[0-9a-f]{64}$/);
+  });
+
   test("generateToken returns a valid UUID v4", () => {
     const token = generateToken();
 

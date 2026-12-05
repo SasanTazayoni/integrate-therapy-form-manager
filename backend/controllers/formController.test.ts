@@ -13,8 +13,9 @@ import {
   updateClientInfo,
   getAllSubmittedSMIForms,
 } from "../controllers/formController";
-import { FORM_TYPES } from "../data/formTypes";
+import { FORM_TYPES, type FormType } from "../data/formTypes";
 import { sendMultipleFormLinks } from "../utils/sendMultipleFormLinks";
+import { createAndSendForms, type FormLink } from "../controllers/formControllerHelpers/sendForms";
 
 type SendFormReq = Parameters<typeof sendForm>[0];
 type SendFormRes = Parameters<typeof sendForm>[1];
@@ -47,10 +48,10 @@ vi.mock("../prisma/client", () => ({
   },
 }));
 
-vi.mock("../utils/tokens", () => ({
-  generateToken: vi.fn(() => "mocked-token"),
-  computeExpiry: vi.fn(() => new Date("2099-01-01T00:00:00Z")),
-}));
+vi.mock("../controllers/formControllerHelpers/sendForms", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../controllers/formControllerHelpers/sendForms")>();
+  return { ...actual, createAndSendForms: vi.fn() };
+});
 
 vi.mock("../utils/formHelpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../utils/formHelpers")>();
@@ -63,10 +64,6 @@ vi.mock("../utils/sendFormLink", () => ({
 
 vi.mock("../utils/clientUtils", () => ({
   findClientByEmail: vi.fn(),
-}));
-
-vi.mock("../utils/formUtils", () => ({
-  deactivateInvalidActiveForms: vi.fn(),
 }));
 
 vi.mock("../utils/dates", () => ({
@@ -97,16 +94,15 @@ const mockPrisma = prisma as unknown as {
 beforeEach(() => {
   vi.clearAllMocks();
 
-  mockPrisma.form.create.mockResolvedValue({
-    id: "new-form",
-    token: "mocked-token",
-    clientId: "1",
-    form_type: FORM_TYPES[0],
-    token_sent_at: new Date(),
-    token_expires_at: new Date("2099-01-01T00:00:00Z"),
-    is_active: true,
-    submitted_at: null,
-  } as unknown as Form);
+  vi.mocked(createAndSendForms).mockImplementation(
+    async (_clientId: string, formTypes: FormType[], sendEmail: (links: FormLink[]) => Promise<void>) => {
+      await sendEmail(formTypes.map((formType) => ({ formType, token: `token-${formType}` })));
+      return formTypes.map(
+        (formType) =>
+          ({ id: `form-${formType}`, form_type: formType, status: "pending", submitted_at: null }) as unknown as Form
+      );
+    }
+  );
 
   vi.mocked(findClientByEmail).mockResolvedValue({
     id: "1",
@@ -126,35 +122,30 @@ describe("formController", () => {
     vi.clearAllMocks();
   });
 
+  const sendFormRes = () =>
+    ({ status: vi.fn().mockReturnThis(), json: vi.fn() }) as unknown as SendFormRes & {
+      status: Mock;
+      json: Mock;
+    };
+  const sendFormReq = (email: string, formType: string) =>
+    ({ body: { email }, params: { formType } }) as unknown as SendFormReq;
+
   test("sendForm returns 400 if input invalid", async () => {
-    const req = {
-      body: { email: "" },
-      params: { formType: "invalid" },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
+    const res = sendFormRes();
+    await sendForm(sendFormReq("", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ error: "Invalid input" });
+
+    const res2 = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), res2);
+    expect(res2.status).toHaveBeenCalledWith(400);
+    expect(createAndSendForms).not.toHaveBeenCalled();
   });
 
   test("sendForm returns 404 if client not found", async () => {
     vi.mocked(findClientByEmail).mockResolvedValue(null);
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
   });
@@ -166,236 +157,91 @@ describe("formController", () => {
       name: "John",
       status: "inactive",
     } as unknown as Client);
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(409);
     expect(res.json).toHaveBeenCalledWith({
       error: "This client is inactive. Activate them before sending forms.",
     });
-    expect(mockPrisma.form.create).not.toHaveBeenCalled();
+    expect(createAndSendForms).not.toHaveBeenCalled();
     expect(sendFormLink).not.toHaveBeenCalled();
   });
 
-  test("sendForm returns 400 if active token exists", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John", status: "active" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
-    mockPrisma.form.findFirst.mockResolvedValue({ id: "existing" } as unknown as Form);
+  test("sendForm creates the form and emails its link", async () => {
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "YSQ"), res);
 
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Active token already exists for this form",
+    expect(createAndSendForms).toHaveBeenCalledWith("1", ["YSQ"], expect.any(Function));
+    expect(sendFormLink).toHaveBeenCalledWith({
+      to: "test@test.com",
+      token: "token-YSQ",
+      formType: "YSQ",
+      clientName: "John",
     });
-  });
-
-  test("should handle unexpected errors and return 500", async () => {
-    vi.mocked(findClientByEmail).mockRejectedValue(new Error("DB error"));
-
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      error:
-        "Something went wrong. If this keeps happening please contact support.",
-    });
-  });
-
-  test("sendForm returns 502 if email delivery fails", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John", status: "active" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
-    mockPrisma.form.create.mockResolvedValue({
-      id: "new-form",
-      token: "mocked-token",
-    } as unknown as Form);
-
-    vi.mocked(sendFormLink).mockRejectedValueOnce(
-      new Error("Email delivery failed"),
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(502);
-    expect(res.json).toHaveBeenCalledWith({
-      error:
-        "The form was created but the email could not be delivered. Check the client's email address.",
-    });
-  });
-
-  test("sendForm returns 503 if a Prisma error occurs", async () => {
-    vi.mocked(findClientByEmail).mockRejectedValue(
-      new Prisma.PrismaClientInitializationError("Connection failed", "5.0.0"),
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(503);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Service temporarily unavailable. Please try again in a moment.",
-    });
-  });
-
-  test("sendForm successfully creates a new form and sends email", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John", status: "active" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
-    mockPrisma.form.create.mockResolvedValue({
-      id: "new-form",
-      token: "mocked-token",
-      clientId: mockClient.id,
-      form_type: FORM_TYPES[0],
-      token_sent_at: new Date(),
-      token_expires_at: new Date("2099-01-01T00:00:00Z"),
-      is_active: true,
-      submitted_at: null,
-    } as unknown as Form);
-
-
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
-    expect(mockPrisma.form.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          token: "mocked-token",
-          clientId: mockClient.id,
-          form_type: FORM_TYPES[0],
-          is_active: true,
-          submitted_at: null,
-        }),
-      }),
-    );
-
-    expect(sendFormLink).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: mockClient.email,
-        token: "mocked-token",
-        formType: FORM_TYPES[0],
-        clientName: mockClient.name,
-      }),
-    );
-
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: "Form sent via email",
-        form: {
-          token: "mocked-token",
-          formType: FORM_TYPES[0],
-          submittedAt: null,
-          isActive: true,
-        },
-      }),
-    );
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Form sent via email",
+      form: { formType: "YSQ", status: "pending", submittedAt: null },
+    });
   });
 
   test("sendForm sets clientName to undefined if client.name is null", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: null, status: "active" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
+    vi.mocked(findClientByEmail).mockResolvedValue({
+      id: "1",
+      email: "test@test.com",
+      name: null,
+      status: "active",
+    } as unknown as Client);
+    await sendForm(sendFormReq("test@test.com", "YSQ"), sendFormRes());
+    expect(sendFormLink).toHaveBeenCalledWith(expect.objectContaining({ clientName: undefined }));
+  });
+
+  test("sendForm returns 409 if a pending form already exists", async () => {
+    vi.mocked(createAndSendForms).mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "6",
+      })
     );
-    mockPrisma.form.create.mockResolvedValue({
-      id: "new-form",
-      token: "mocked-token",
-      clientId: mockClient.id,
-      form_type: FORM_TYPES[0],
-      token_sent_at: new Date(),
-      token_expires_at: new Date("2099-01-01T00:00:00Z"),
-      is_active: true,
-      submitted_at: null,
-    } as unknown as Form);
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "YSQ"), res);
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({ error: "Active token already exists for this form" });
+  });
 
-
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as SendFormReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendFormRes;
-
-    await sendForm(req, res);
-
-    expect(sendFormLink).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: mockClient.email,
-        token: "mocked-token",
-        formType: FORM_TYPES[0],
-        clientName: undefined,
-      }),
+  test("sendForm returns 502 if email delivery fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(createAndSendForms).mockRejectedValue(
+      new Error("Email delivery failed", { cause: "Resend down" })
     );
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "YSQ"), res);
+    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.json).toHaveBeenCalledWith({
+      error:
+        "The email could not be delivered, so no form was sent. Check the client's email address and try again.",
+    });
+  });
 
-    expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: "Form sent via email",
-        form: {
-          token: "mocked-token",
-          formType: FORM_TYPES[0],
-          submittedAt: null,
-          isActive: true,
-        },
-      }),
+  test("sendForm returns 503 if the database is unavailable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(createAndSendForms).mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Can't reach database", {
+        code: "P1001",
+        clientVersion: "6",
+      })
     );
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "YSQ"), res);
+    expect(res.status).toHaveBeenCalledWith(503);
+  });
+
+  test("sendForm returns 500 on an unexpected error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(findClientByEmail).mockRejectedValue(new Error("boom"));
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "YSQ"), res);
+    expect(res.status).toHaveBeenCalledWith(500);
   });
 
   test("validateToken returns 400 if missing token", async () => {
@@ -489,112 +335,60 @@ describe("formController", () => {
     });
   });
 
+  const revokeRes = () =>
+    ({ status: vi.fn().mockReturnThis(), json: vi.fn() }) as unknown as RevokeTokenRes & {
+      status: Mock;
+      json: Mock;
+    };
+  const revokeReq = (email: string, formType: string) =>
+    ({ body: { email }, params: { formType } }) as unknown as RevokeTokenReq;
+
   test("revokeFormToken returns 400 if input invalid", async () => {
-    const req = {
-      body: { email: "" },
-      params: { formType: "invalid" },
-    } as unknown as RevokeTokenReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as RevokeTokenRes;
-    await revokeFormToken(req, res);
+    const res = revokeRes();
+    await revokeFormToken(revokeReq("", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: "Invalid input" });
   });
 
   test("revokeFormToken returns 404 if client not found", async () => {
     vi.mocked(findClientByEmail).mockResolvedValue(null);
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as RevokeTokenReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as RevokeTokenRes;
-    await revokeFormToken(req, res);
+    const res = revokeRes();
+    await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
     expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
   });
 
-  test("revokeFormToken returns 404 if no active forms", async () => {
-    vi.mocked(findClientByEmail).mockResolvedValue({
-      id: "1",
-    } as unknown as Client);
+  test("revokeFormToken returns 404 if there is no pending form", async () => {
     mockPrisma.form.updateMany.mockResolvedValue({ count: 0 });
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as RevokeTokenReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as RevokeTokenRes;
-    await revokeFormToken(req, res);
+    const res = revokeRes();
+    await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
     expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ error: "No active form tokens found to revoke" });
   });
 
-  test("revokeFormToken revokes forms successfully", async () => {
-    const revokedAt = new Date();
-    const mockClient = { id: "1" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
+  test("revokeFormToken revokes pending forms and returns the revoke time", async () => {
     mockPrisma.form.updateMany.mockResolvedValue({ count: 1 });
-    mockPrisma.form.findFirst.mockResolvedValue({
-      revoked_at: revokedAt,
-    } as unknown as Form);
+    const res = revokeRes();
+    await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
 
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as RevokeTokenReq;
-    const res = { json: vi.fn() } as unknown as RevokeTokenRes;
-    await revokeFormToken(req, res);
+    expect(mockPrisma.form.updateMany).toHaveBeenCalledWith({
+      where: { clientId: "1", form_type: "YSQ", status: "pending" },
+      data: { status: "revoked", revoked_at: expect.any(Date) },
+    });
+    const revokedAt = mockPrisma.form.updateMany.mock.calls[0][0].data.revoked_at;
     expect(res.json).toHaveBeenCalledWith({
       message: "Form token(s) revoked successfully",
       revokedAt,
     });
   });
 
-  test("revokeFormToken sets revokedAt to null if no revoked form is found", async () => {
-    const mockClient = { id: "1" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
-    mockPrisma.form.updateMany.mockResolvedValue({ count: 1 });
-    mockPrisma.form.findFirst.mockResolvedValue(null);
-
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as RevokeTokenReq;
-    const res = { json: vi.fn() } as unknown as RevokeTokenRes;
-
-    await revokeFormToken(req, res);
-
-    expect(res.json).toHaveBeenCalledWith({
-      message: "Form token(s) revoked successfully",
-      revokedAt: null,
-    });
-  });
-
   test("revokeFormToken handles server error", async () => {
-    vi.mocked(findClientByEmail).mockRejectedValue(new Error("DB error"));
-    const req = {
-      body: { email: "test@test.com" },
-      params: { formType: FORM_TYPES[0] },
-    } as unknown as RevokeTokenReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as RevokeTokenRes;
-
-    await revokeFormToken(req, res);
-
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.form.updateMany.mockRejectedValue(new Error("DB error"));
+    const res = revokeRes();
+    await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Failed to revoke form token",
-    });
+    expect(res.json).toHaveBeenCalledWith({ error: "Failed to revoke form token" });
   });
 
   test("updateClientInfo returns 400 if missing fields", async () => {
@@ -694,32 +488,25 @@ describe("formController", () => {
     });
   });
 
+  const multiRes = () =>
+    ({ status: vi.fn().mockReturnThis(), json: vi.fn() }) as unknown as SendMultipleFormsRes & {
+      status: Mock;
+      json: Mock;
+    };
+  const multiReq = (email?: string) =>
+    ({ body: email === undefined ? {} : { email } }) as unknown as SendMultipleFormsReq;
+
   test("sendMultipleForms returns 400 if email is missing", async () => {
-    const req = { body: {} } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
+    const res = multiRes();
+    await sendMultipleForms(multiReq(), res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ error: "Email required" });
   });
 
   test("sendMultipleForms returns 404 if client not found", async () => {
     vi.mocked(findClientByEmail).mockResolvedValue(null);
-
-    const req = {
-      body: { email: "notfound@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
+    const res = multiRes();
+    await sendMultipleForms(multiReq("notfound@test.com"), res);
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
   });
@@ -731,246 +518,120 @@ describe("formController", () => {
       name: "John",
       status: "inactive",
     } as unknown as Client);
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
     expect(res.status).toHaveBeenCalledWith(409);
     expect(res.json).toHaveBeenCalledWith({
       error: "This client is inactive. Activate them before sending forms.",
     });
-    expect(mockPrisma.form.updateMany).not.toHaveBeenCalled();
-    expect(mockPrisma.form.create).not.toHaveBeenCalled();
-    expect(sendMultipleFormLinks).not.toHaveBeenCalled();
+    expect(createAndSendForms).not.toHaveBeenCalled();
   });
 
-  test("sendMultipleForms returns 409 if no forms to send", async () => {
-    mockPrisma.form.findMany.mockResolvedValue(
-      FORM_TYPES.map((form_type) => ({ form_type, is_active: true, submitted_at: null })) as unknown as Form[]
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(409);
-    expect(res.json).toHaveBeenCalledWith({
-      message:
-        "No forms to send. Active tokens or submitted forms already exist.",
+  test("sendMultipleForms only counts usable pending forms and non-SMI submissions as blocking", async () => {
+    await sendMultipleForms(multiReq("test@test.com"), multiRes());
+    expect(mockPrisma.form.findMany).toHaveBeenCalledWith({
+      where: {
+        clientId: "1",
+        OR: [
+          { status: "pending", token_expires_at: { gte: expect.any(Date) } },
+          { status: "submitted", form_type: { not: "SMI" } },
+        ],
+      },
+      select: { form_type: true },
     });
   });
 
-  test("sendMultipleForms creates forms and calls sendMultipleFormLinks", async () => {
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
+  test("sendMultipleForms sends every form type when nothing is blocking", async () => {
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
 
-    await sendMultipleForms(req, res);
-
-    expect(mockPrisma.form.create).toHaveBeenCalledTimes(FORM_TYPES.length);
-    expect(sendMultipleFormLinks).toHaveBeenCalledWith(
-      expect.objectContaining({
-        email: "test@test.com",
-        clientName: "John",
-        forms: expect.any(Array),
-      }),
-    );
-
+    expect(createAndSendForms).toHaveBeenCalledWith("1", [...FORM_TYPES], expect.any(Function));
+    expect(sendMultipleFormLinks).toHaveBeenCalledWith({
+      email: "test@test.com",
+      clientName: "John",
+      links: FORM_TYPES.map((formType) => ({ formType, token: `token-${formType}` })),
+    });
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: "Forms sent via email",
-        sentForms: expect.any(Array),
-      }),
-    );
-  });
-
-  test("sendMultipleForms handles unexpected errors and returns 500", async () => {
-    vi.mocked(findClientByEmail).mockRejectedValue(new Error("DB error"));
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({
-      error:
-        "Something went wrong. If this keeps happening please contact support.",
+      message: "Forms sent via email",
+      sentForms: FORM_TYPES.map((formType) => ({
+        formType,
+        status: "pending",
+        submittedAt: null,
+      })),
     });
   });
 
-  test("sendMultipleForms returns 502 if email delivery fails", async () => {
-    vi.mocked(sendMultipleFormLinks).mockRejectedValueOnce(
-      new Error("Email delivery failed"),
+  test("sendMultipleForms skips form types that are blocked", async () => {
+    mockPrisma.form.findMany.mockResolvedValue([{ form_type: "YSQ" }, { form_type: "BECKS" }]);
+    await sendMultipleForms(multiReq("test@test.com"), multiRes());
+    expect(createAndSendForms).toHaveBeenCalledWith(
+      "1",
+      FORM_TYPES.filter((type) => type !== "YSQ" && type !== "BECKS"),
+      expect.any(Function)
     );
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(mockPrisma.form.deleteMany).toHaveBeenCalledWith({
-      where: { id: { in: expect.any(Array) } },
-    });
-    expect(res.status).toHaveBeenCalledWith(502);
-    expect(res.json).toHaveBeenCalledWith({
-      error:
-        "The email could not be delivered and the form tokens have been cancelled. Please check the client's email address and try again.",
-    });
   });
 
-  test("sendMultipleForms returns 503 if a Prisma error occurs", async () => {
-    vi.mocked(findClientByEmail).mockRejectedValue(
-      new Prisma.PrismaClientInitializationError("Connection failed", "5.0.0"),
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(503);
-    expect(res.json).toHaveBeenCalledWith({
-      error: "Service temporarily unavailable. Please try again in a moment.",
-    });
-  });
-
-  test("skips creating form if existing active form exists", async () => {
-    mockPrisma.form.findMany.mockResolvedValue(
-      FORM_TYPES.map((form_type) => ({ form_type, is_active: true, submitted_at: null })) as unknown as Form[]
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(mockPrisma.form.create).toHaveBeenCalledTimes(0);
+  test("sendMultipleForms returns 409 if every form type is blocked", async () => {
+    mockPrisma.form.findMany.mockResolvedValue(FORM_TYPES.map((form_type) => ({ form_type })));
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
     expect(res.status).toHaveBeenCalledWith(409);
-  });
-
-  test("skips creating form if submitted form exists and formType !== SMI", async () => {
-    mockPrisma.form.findMany.mockResolvedValue([
-      { form_type: "YSQ", is_active: false, submitted_at: new Date() },
-    ] as unknown as Form[]);
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(mockPrisma.form.create).toHaveBeenCalledTimes(FORM_TYPES.length - 1);
-  });
-
-  test("creates SMI form even if a submitted form exists", async () => {
-    mockPrisma.form.findMany.mockResolvedValue([
-      { form_type: "SMI", is_active: false, submitted_at: new Date() },
-    ] as unknown as Form[]);
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(mockPrisma.form.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ form_type: "SMI" }),
-      }),
-    );
-  });
-
-  test("sendMultipleForms passes clientName when client has a name", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: "John Doe", status: "active" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
-    expect(sendMultipleFormLinks).toHaveBeenCalledWith(
-      expect.objectContaining({
-        clientName: "John Doe",
-      }),
-    );
+    expect(res.json).toHaveBeenCalledWith({
+      error: "No forms to send. Active tokens or submitted forms already exist.",
+    });
+    expect(createAndSendForms).not.toHaveBeenCalled();
   });
 
   test("sendMultipleForms sets clientName to undefined when client.name is null", async () => {
-    const mockClient = { id: "1", email: "test@test.com", name: null, status: "active" };
-    vi.mocked(findClientByEmail).mockResolvedValue(
-      mockClient as unknown as Client,
-    );
-
-    const req = {
-      body: { email: "test@test.com" },
-    } as unknown as SendMultipleFormsReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as SendMultipleFormsRes;
-
-    await sendMultipleForms(req, res);
-
+    vi.mocked(findClientByEmail).mockResolvedValue({
+      id: "1",
+      email: "test@test.com",
+      name: null,
+      status: "active",
+    } as unknown as Client);
+    await sendMultipleForms(multiReq("test@test.com"), multiRes());
     expect(sendMultipleFormLinks).toHaveBeenCalledWith(
-      expect.objectContaining({
-        clientName: undefined,
-      }),
+      expect.objectContaining({ clientName: undefined })
     );
+  });
+
+  test("sendMultipleForms returns 502 if email delivery fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(createAndSendForms).mockRejectedValue(new Error("Email delivery failed"));
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
+    expect(res.status).toHaveBeenCalledWith(502);
+  });
+
+  test("sendMultipleForms returns 409 if a pending form was created concurrently", async () => {
+    vi.mocked(createAndSendForms).mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "6",
+      })
+    );
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
+    expect(res.status).toHaveBeenCalledWith(409);
+  });
+
+  test("sendMultipleForms returns 503 if the database is unavailable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.form.findMany.mockRejectedValue(
+      new Prisma.PrismaClientInitializationError("Can't reach database", "6")
+    );
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
+    expect(res.status).toHaveBeenCalledWith(503);
+  });
+
+  test("sendMultipleForms returns 500 on an unexpected error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(findClientByEmail).mockRejectedValue(new Error("boom"));
+    const res = multiRes();
+    await sendMultipleForms(multiReq("test@test.com"), res);
+    expect(res.status).toHaveBeenCalledWith(500);
   });
 
   test("returns 400 if email query is missing", async () => {

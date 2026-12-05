@@ -1,36 +1,12 @@
-import prisma from "../prisma/client";
-import { FormType } from "../data/formTypes";
+import { FormStatus } from "@prisma/client";
 
 export function isTokenExpired(expiresAt: Date, now = new Date()) {
-  return new Date(expiresAt) < now;
+  return expiresAt < now;
 }
 
-export function isFormTokenUsable(form: {
-  is_active: boolean;
-  token_expires_at: Date;
-  submitted_at: Date | null;
-}) {
-  return (
-    form.is_active &&
-    !form.submitted_at &&
-    !isTokenExpired(form.token_expires_at)
-  );
-}
-
-export async function deactivateInvalidActiveForms(
-  clientId: string,
-  formType: FormType
+export function isFormTokenUsable(
+  form: { status: FormStatus; token_expires_at: Date },
+  now = new Date()
 ) {
-  return prisma.form.updateMany({
-    where: {
-      clientId,
-      form_type: formType,
-      is_active: true,
-      OR: [
-        { token_expires_at: { lt: new Date() } },
-        { submitted_at: { not: null } },
-      ],
-    },
-    data: { is_active: false },
-  });
+  return form.status === FormStatus.pending && !isTokenExpired(form.token_expires_at, now);
 }
