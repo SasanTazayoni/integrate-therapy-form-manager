@@ -14,8 +14,6 @@ export async function deactivateClient(
     const deleteInactiveDate = new Date(now);
     deleteInactiveDate.setFullYear(deleteInactiveDate.getFullYear() + 1);
 
-    // Deactivate the client and revoke their outstanding form links together,
-    // so an inactive client can never be left with a working link.
     const client = await prisma.$transaction(async (tx) => {
       const updatedClient = await tx.client.update({
         where: { email },

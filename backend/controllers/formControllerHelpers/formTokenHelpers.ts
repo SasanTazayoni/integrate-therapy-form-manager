@@ -15,7 +15,6 @@ export async function getValidFormByToken(token: string) {
 
   if (!isFormTokenUsable(form)) return null;
 
-  // Links stop working as soon as a client is deactivated.
   if (form.client.status !== CLIENT_STATUS.ACTIVE) return null;
 
   return form;
