@@ -13,6 +13,7 @@ datasource db {
 //   - Form.status consistent with submitted_at / revoked_at
 //   - Form timestamps in a possible order: submitted between sent and expiry, revoked after sent
 //   - Client.status consistent with inactivated_at
+//   - Client.email stored lower-case with no leading or trailing whitespace
 //   - each result table only accepts its own form type
 //   - score range checks derived from each questionnaire's item count and answer scale
 
