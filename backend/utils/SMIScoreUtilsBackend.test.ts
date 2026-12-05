@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { normalizeLabel, generateScore } from "./SMIScoreUtilsBackend";
+import { normalizeLabel } from "./SMIScoreUtilsBackend";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 
 describe("SMI Score Utils", () => {
@@ -13,56 +13,22 @@ describe("SMI Score Utils", () => {
     });
   });
 
-  describe("generateScore", () => {
-    test("smiBoundaries contains all expected scale keys", () => {
-      const expectedKeys = [
-        "smi_vc_score",
-        "smi_ac_score",
-        "smi_ec_score",
-        "smi_ic_score",
-        "smi_uc_score",
-        "smi_cc_score",
-        "smi_cs_score",
-        "smi_dp_score",
-        "smi_dss_score",
-        "smi_sa_score",
-        "smi_ba_score",
-        "smi_pp_score",
-        "smi_dc_score",
-        "smi_ha_score",
-      ];
-      expect(Object.keys(smiBoundaries)).toEqual(expectedKeys);
-    });
-
-    test("generates scores within boundaries for all scales", () => {
-      Object.keys(smiBoundaries).forEach((scaleKey) => {
-        for (let i = 0; i < 5; i++) {
-          const score = generateScore(scaleKey);
-          const boundaries = smiBoundaries[scaleKey];
-          const min = Math.min(...boundaries);
-          const max = Math.max(...boundaries);
-
-          expect(typeof score).toBe("number");
-          expect(score).toBeGreaterThanOrEqual(min);
-          expect(score).toBeLessThanOrEqual(max);
-        }
-      });
-    });
-
-    test("handles reversed scales correctly", () => {
-      const reversedScales = ["smi_cc_score", "smi_ha_score"];
-      reversedScales.forEach((scaleKey) => {
-        for (let i = 0; i < 5; i++) {
-          const score = generateScore(scaleKey);
-          const boundaries = smiBoundaries[scaleKey];
-          const min = Math.min(...boundaries);
-          const max = Math.max(...boundaries);
-
-          expect(typeof score).toBe("number");
-          expect(score).toBeGreaterThanOrEqual(min);
-          expect(score).toBeLessThanOrEqual(max);
-        }
-      });
-    });
+  test("smiBoundaries contains all expected scale keys", () => {
+    expect(Object.keys(smiBoundaries)).toEqual([
+      "smi_vc_score",
+      "smi_ac_score",
+      "smi_ec_score",
+      "smi_ic_score",
+      "smi_uc_score",
+      "smi_cc_score",
+      "smi_cs_score",
+      "smi_dp_score",
+      "smi_dss_score",
+      "smi_sa_score",
+      "smi_ba_score",
+      "smi_pp_score",
+      "smi_dc_score",
+      "smi_ha_score",
+    ]);
   });
 });

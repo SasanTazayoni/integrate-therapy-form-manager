@@ -12,6 +12,9 @@
     "test": "vitest --coverage",
     "send:test-email": "tsx scripts/testEmail.ts"
   },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
