@@ -5,7 +5,7 @@ import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
 import { findClientByEmail } from "../utils/clientUtils";
-import { parseDateStrict } from "../utils/dates";
+import { parseDateOfBirth } from "../utils/dates";
 import { getValidFormByToken, validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
 import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";
 import { mapFormSafe } from "../utils/formHelpers";
@@ -177,40 +177,38 @@ export const revokeFormToken = async (
 };
 
 export const updateClientInfo = async (req: Request, res: Response) => {
-  const { token, name, dob } = req.body;
+  const { token, name, dob } = req.body ?? {};
 
-  if (!token || !name || !dob) {
-    return res.status(400).json({ message: "Missing required fields" });
+  if (typeof token !== "string" || !token) {
+    return res.status(400).json({ error: "Missing required fields" });
   }
 
-  if (name.length > 100) {
-    return res.status(400).json({ message: "Name is too long" });
+  const trimmedName = typeof name === "string" ? name.trim() : "";
+  if (!trimmedName) {
+    return res.status(400).json({ error: "Please enter your full name" });
+  }
+  if (trimmedName.length > 100) {
+    return res.status(400).json({ error: "Name must be 100 characters or fewer" });
+  }
+
+  const parsedDob = parseDateOfBirth(dob);
+  if (!parsedDob) {
+    return res.status(400).json({ error: "Please enter a valid date of birth" });
   }
 
   try {
     const form = await validateTokenOrFail(token, res);
     if (!form) return;
 
-    if (!form.client) {
-      return res.status(404).json({ message: "Form or client not found" });
-    }
-
-    const parsedDob = parseDateStrict(dob);
-    if (!parsedDob) {
-      return res.status(400).json({ message: "Invalid date of birth" });
-    }
-
     await prisma.client.update({
       where: { id: form.client.id },
-      data: { name, dob: parsedDob },
+      data: { name: trimmedName, dob: parsedDob },
     });
 
     return res.json({ success: true });
   } catch (error) {
     console.error("Error updating client info:", error);
-    return res
-      .status(500)
-      .json({ message: "Server error updating client info" });
+    return res.status(500).json({ error: "Server error updating client info" });
   }
 };
 

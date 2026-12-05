@@ -1,67 +1,76 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../../prisma/client";
-import { deleteClientByEmail } from "../../controllers/clientDeletion";
-import { deleteInactiveClientsOlderThanOneYear } from "./deleteInactiveClients";
+import { deleteInactiveClientsOlderThanOneYear, retentionCutoff } from "./deleteInactiveClients";
 
 vi.mock("../../prisma/client", () => ({
-  default: {
-    client: {
-      findMany: vi.fn(),
-    },
-  },
+  default: { $transaction: vi.fn() },
 }));
 
-vi.mock("../../controllers/clientDeletion", () => ({
-  deleteClientByEmail: vi.fn(),
-}));
-
-const mockPrisma = prisma as unknown as {
-  client: { findMany: Mock };
+const tx = {
+  client: { findMany: vi.fn(), deleteMany: vi.fn() },
 };
+
+const mockPrisma = prisma as unknown as { $transaction: Mock };
+const now = new Date("2026-12-05T12:00:00Z");
+const expectedWhere = {
+  status: "inactive",
+  inactivated_at: { lte: new Date("2025-12-05T12:00:00Z") },
+};
+
+describe("retentionCutoff", () => {
+  it("is exactly one year before now", () => {
+    expect(retentionCutoff(now)).toEqual(new Date("2025-12-05T12:00:00Z"));
+  });
+});
 
 describe("deleteInactiveClientsOlderThanOneYear", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.$transaction.mockImplementation((fn: (client: typeof tx) => unknown) => fn(tx));
   });
 
-  it("should delete all expired inactive clients", async () => {
-    const mockClients = [
-      { email: "a@example.com" },
-      { email: "b@example.com" },
-    ];
+  it("finds clients inactive for over a year and deletes them in one statement", async () => {
+    tx.client.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+    tx.client.deleteMany.mockResolvedValue({ count: 2 });
 
-    mockPrisma.client.findMany.mockResolvedValue(mockClients);
+    const deleted = await deleteInactiveClientsOlderThanOneYear(now);
 
-    await deleteInactiveClientsOlderThanOneYear();
-
-    expect(mockPrisma.client.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          status: "inactive",
-        }),
-      })
-    );
-
-    expect(vi.mocked(deleteClientByEmail)).toHaveBeenCalledTimes(mockClients.length);
-    expect(vi.mocked(deleteClientByEmail)).toHaveBeenCalledWith("a@example.com");
-    expect(vi.mocked(deleteClientByEmail)).toHaveBeenCalledWith("b@example.com");
+    expect(tx.client.findMany).toHaveBeenCalledWith({ where: expectedWhere, select: { id: true } });
+    expect(tx.client.deleteMany).toHaveBeenCalledTimes(1);
+    expect(tx.client.deleteMany).toHaveBeenCalledWith({
+      where: { ...expectedWhere, id: { in: ["a", "b"] } },
+    });
+    expect(deleted).toBe(2);
   });
 
-  it("should handle errors from deleteClientByEmail gracefully", async () => {
-    const mockClients = [{ email: "a@example.com" }];
-    mockPrisma.client.findMany.mockResolvedValue(mockClients);
-    vi.mocked(deleteClientByEmail).mockRejectedValue(new Error("delete failed"));
+  it("does not delete anything when no client is due", async () => {
+    tx.client.findMany.mockResolvedValue([]);
 
-    await deleteInactiveClientsOlderThanOneYear();
+    const deleted = await deleteInactiveClientsOlderThanOneYear(now);
 
-    expect(vi.mocked(deleteClientByEmail)).toHaveBeenCalledWith("a@example.com");
+    expect(tx.client.deleteMany).not.toHaveBeenCalled();
+    expect(deleted).toBe(0);
   });
 
-  it("should handle errors from prisma.findMany gracefully", async () => {
-    mockPrisma.client.findMany.mockRejectedValue(new Error("DB error"));
+  it("logs a count, never client emails", async () => {
+    tx.client.findMany.mockResolvedValue([{ id: "a" }]);
+    tx.client.deleteMany.mockResolvedValue({ count: 1 });
 
-    await deleteInactiveClientsOlderThanOneYear();
+    await deleteInactiveClientsOlderThanOneYear(now);
 
-    expect(vi.mocked(deleteClientByEmail)).not.toHaveBeenCalled();
+    const logged = vi.mocked(console.log).mock.calls.flat().join(" ");
+    expect(logged).toContain("Deleted 1 inactive client(s)");
+    expect(logged).not.toMatch(/@/);
+  });
+
+  it("returns 0 and logs the error if the database fails", async () => {
+    mockPrisma.$transaction.mockRejectedValue(new Error("DB error"));
+
+    const deleted = await deleteInactiveClientsOlderThanOneYear(now);
+
+    expect(deleted).toBe(0);
+    expect(console.error).toHaveBeenCalledWith("[cleanup] Failed to delete inactive clients:", expect.any(Error));
   });
 });

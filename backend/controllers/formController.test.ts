@@ -3,7 +3,6 @@ import { Prisma, type Client, type Form } from "@prisma/client";
 import prisma from "../prisma/client";
 import { sendFormLink } from "../utils/sendFormLink";
 import { findClientByEmail } from "../utils/clientUtils";
-import { parseDateStrict } from "../utils/dates";
 import { getValidFormByToken, validateTokenOrFail } from "../controllers/formControllerHelpers/formTokenHelpers";
 import {
   sendForm,
@@ -64,10 +63,6 @@ vi.mock("../utils/sendFormLink", () => ({
 
 vi.mock("../utils/clientUtils", () => ({
   findClientByEmail: vi.fn(),
-}));
-
-vi.mock("../utils/dates", () => ({
-  parseDateStrict: vi.fn((d: string) => new Date(d)),
 }));
 
 vi.mock("../controllers/formControllerHelpers/formTokenHelpers", () => ({
@@ -391,101 +386,59 @@ describe("formController", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "Failed to revoke form token" });
   });
 
-  test("updateClientInfo returns 400 if missing fields", async () => {
-    const req = { body: {} } as unknown as UpdateClientInfoReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as UpdateClientInfoRes;
-    await updateClientInfo(req, res);
-    expect(res.status).toHaveBeenCalledWith(400);
-  });
+  const infoRes = () =>
+    ({ status: vi.fn().mockReturnThis(), json: vi.fn() }) as unknown as UpdateClientInfoRes & {
+      status: Mock;
+      json: Mock;
+    };
+  const infoReq = (body: unknown) => ({ body }) as unknown as UpdateClientInfoReq;
 
-  test("updateClientInfo returns 400 if name exceeds 100 characters", async () => {
-    const req = {
-      body: { token: "t", name: "a".repeat(101), dob: "2000-01-01" },
-    } as unknown as UpdateClientInfoReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as UpdateClientInfoRes;
-    await updateClientInfo(req, res);
+  test.each([
+    ["no body", undefined, "Missing required fields"],
+    ["no token", { name: "John", dob: "2000-01-01" }, "Missing required fields"],
+    ["no name", { token: "t", dob: "2000-01-01" }, "Please enter your full name"],
+    ["a blank name", { token: "t", name: "   ", dob: "2000-01-01" }, "Please enter your full name"],
+    ["a non-string name", { token: "t", name: ["John"], dob: "2000-01-01" }, "Please enter your full name"],
+    ["a name over 100 characters", { token: "t", name: "a".repeat(101), dob: "2000-01-01" }, "Name must be 100 characters or fewer"],
+    ["no date of birth", { token: "t", name: "John" }, "Please enter a valid date of birth"],
+    ["a future date of birth", { token: "t", name: "John", dob: "2999-01-01" }, "Please enter a valid date of birth"],
+    ["a date of birth before 1900", { token: "t", name: "John", dob: "1899-12-31" }, "Please enter a valid date of birth"],
+    ["an impossible date", { token: "t", name: "John", dob: "2001-02-30" }, "Please enter a valid date of birth"],
+  ])("updateClientInfo rejects %s with a message the patient sees", async (_label, body, error) => {
+    const res = infoRes();
+    await updateClientInfo(infoReq(body), res);
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ message: "Name is too long" });
+    expect(res.json).toHaveBeenCalledWith({ error });
+    expect(validateTokenOrFail).not.toHaveBeenCalled();
+    expect(mockPrisma.client.update).not.toHaveBeenCalled();
   });
 
   test("updateClientInfo skips update when token is invalid or expired", async () => {
     vi.mocked(validateTokenOrFail).mockResolvedValue(null);
-    const req = {
-      body: { token: "t", name: "John", dob: "2000-01-01" },
-    } as unknown as UpdateClientInfoReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as UpdateClientInfoRes;
-    await updateClientInfo(req, res);
+    await updateClientInfo(infoReq({ token: "t", name: "John", dob: "2000-01-01" }), infoRes());
     expect(mockPrisma.client.update).not.toHaveBeenCalled();
   });
 
-  test("updateClientInfo returns 404 if client not found on form", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue({ client: null } as unknown as ValidForm);
-    const req = {
-      body: { token: "t", name: "John", dob: "2000-01-01" },
-    } as unknown as UpdateClientInfoReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as UpdateClientInfoRes;
-    await updateClientInfo(req, res);
-    expect(res.status).toHaveBeenCalledWith(404);
-  });
+  test("updateClientInfo saves the trimmed name and the date of birth as a date", async () => {
+    vi.mocked(validateTokenOrFail).mockResolvedValue({ client: { id: "1" } } as unknown as ValidForm);
+    const res = infoRes();
+    await updateClientInfo(infoReq({ token: "t", name: "  John Smith  ", dob: "2000-01-31" }), res);
 
-  test("updateClientInfo returns 400 if dob invalid", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue({
-      client: { id: "1" },
-    } as unknown as ValidForm);
-    vi.mocked(parseDateStrict).mockReturnValue(null);
-    const req = {
-      body: { token: "t", name: "John", dob: "invalid" },
-    } as unknown as UpdateClientInfoReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as UpdateClientInfoRes;
-    await updateClientInfo(req, res);
-    expect(res.status).toHaveBeenCalledWith(400);
-  });
-
-  test("updateClientInfo updates client successfully", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue({
-      client: { id: "1" },
-    } as unknown as ValidForm);
-    vi.mocked(parseDateStrict).mockReturnValue(new Date("2000-01-01"));
-    const req = {
-      body: { token: "t", name: "John", dob: "2000-01-01" },
-    } as unknown as UpdateClientInfoReq;
-    const res = { json: vi.fn() } as unknown as UpdateClientInfoRes;
-    await updateClientInfo(req, res);
-    expect(mockPrisma.client.update).toHaveBeenCalled();
+    expect(mockPrisma.client.update).toHaveBeenCalledWith({
+      where: { id: "1" },
+      data: { name: "John Smith", dob: new Date("2000-01-31T00:00:00.000Z") },
+    });
     expect(res.json).toHaveBeenCalledWith({ success: true });
   });
 
   test("updateClientInfo handles server error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(validateTokenOrFail).mockRejectedValue(new Error("DB error"));
-    const req = {
-      body: { token: "t", name: "John", dob: "2000-01-01" },
-    } as unknown as UpdateClientInfoReq;
-    const res = {
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn(),
-    } as unknown as UpdateClientInfoRes;
-
-    await updateClientInfo(req, res);
+    const res = infoRes();
+    await updateClientInfo(infoReq({ token: "t", name: "John", dob: "2000-01-01" }), res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      message: "Server error updating client info",
-    });
+    expect(res.json).toHaveBeenCalledWith({ error: "Server error updating client info" });
   });
 
   const multiRes = () =>

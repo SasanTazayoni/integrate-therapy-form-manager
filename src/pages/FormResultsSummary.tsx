@@ -1,5 +1,5 @@
 import SMISummaryModal from "../components/modals/SMISummaryModal";
-import { formatDate } from "../utils/formatDate";
+import { formatDateOnly } from "../utils/formatDate";
 import ScoreCard from "../components/BecksBurnsScoreCard";
 import SMIModesTable from "../tables/SMIModesTable";
 import YSQSchemasTable from "../tables/YSQSchemasTable";
@@ -83,7 +83,7 @@ const FormResultsSummary = () => {
           <div>
             <strong>Date of Birth:</strong>{" "}
             {clientFormsStatus?.clientDob
-              ? formatDate(clientFormsStatus.clientDob)
+              ? formatDateOnly(clientFormsStatus.clientDob)
               : ""}
           </div>
         </div>

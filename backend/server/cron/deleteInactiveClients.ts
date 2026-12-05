@@ -1,30 +1,32 @@
+import { ClientStatus } from "@prisma/client";
 import prisma from "../../prisma/client";
-import { deleteClientByEmail } from "../../controllers/clientDeletion";
-import { CLIENT_STATUS } from "../../data/clientStatus";
 
-export async function deleteInactiveClientsOlderThanOneYear(): Promise<void> {
+export const RETENTION_YEARS = 1;
+
+export function retentionCutoff(now = new Date()): Date {
+  const cutoff = new Date(now);
+  cutoff.setFullYear(cutoff.getFullYear() - RETENTION_YEARS);
+  return cutoff;
+}
+
+export async function deleteInactiveClientsOlderThanOneYear(now = new Date()): Promise<number> {
   try {
-    const now = new Date();
+    const expired = { status: ClientStatus.inactive, inactivated_at: { lte: retentionCutoff(now) } };
 
-    const expiredClients = await prisma.client.findMany({
-      where: {
-        status: CLIENT_STATUS.INACTIVE,
-        delete_inactive: { lte: now },
-      },
-      select: { email: true },
+    const deleted = await prisma.$transaction(async (tx) => {
+      const clients = await tx.client.findMany({ where: expired, select: { id: true } });
+      if (clients.length === 0) return 0;
+
+      const { count } = await tx.client.deleteMany({
+        where: { ...expired, id: { in: clients.map((client) => client.id) } },
+      });
+      return count;
     });
 
-    for (const client of expiredClients) {
-      try {
-        await deleteClientByEmail(client.email);
-      } catch (error) {
-        console.error(
-          `[cleanup] Failed to delete client ${client.email}:`,
-          error
-        );
-      }
-    }
+    console.log(`[cleanup] Deleted ${deleted} inactive client(s)`);
+    return deleted;
   } catch (err) {
-    console.error("[cleanup] Failed to scan for inactive clients:", err);
+    console.error("[cleanup] Failed to delete inactive clients:", err);
+    return 0;
   }
 }

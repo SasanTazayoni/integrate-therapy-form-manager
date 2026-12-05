@@ -1,5 +1,5 @@
-import { describe, test, expect } from "vitest";
-import { formatDate } from "./formatDate";
+import { describe, test, expect, vi } from "vitest";
+import { formatDate, formatDateOnly } from "./formatDate";
 
 describe("formatDate", () => {
   test("returns empty string if input is undefined", () => {
@@ -43,5 +43,23 @@ describe("formatDate", () => {
       day: "numeric",
     });
     expect(formatDate(iso)).toBe(expected);
+  });
+});
+
+describe("formatDateOnly", () => {
+  test("returns empty string for missing or invalid input", () => {
+    expect(formatDateOnly()).toBe("");
+    expect(formatDateOnly("")).toBe("");
+    expect(formatDateOnly("not-a-date")).toBe("");
+  });
+
+  test("formats a stored date of birth in UTC so it never shifts to the day before", () => {
+    const spy = vi.spyOn(Date.prototype, "toLocaleDateString");
+    const result = formatDateOnly("1990-05-10T00:00:00.000Z");
+
+    expect(spy).toHaveBeenCalledWith(undefined, expect.objectContaining({ timeZone: "UTC" }));
+    expect(result).toMatch(/10/);
+    expect(result).toMatch(/1990/);
+    spy.mockRestore();
   });
 });

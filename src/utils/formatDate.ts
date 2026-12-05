@@ -1,10 +1,13 @@
-export const formatDate = (value?: string | Date | null): string => {
-  if (!value) return "";
+const DISPLAY: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric" };
+
+const toDate = (value?: string | Date | null): Date | null => {
+  if (!value) return null;
   const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  return Number.isNaN(d.getTime()) ? null : d;
 };
+
+export const formatDate = (value?: string | Date | null): string =>
+  toDate(value)?.toLocaleDateString(undefined, DISPLAY) ?? "";
+
+export const formatDateOnly = (value?: string | Date | null): string =>
+  toDate(value)?.toLocaleDateString(undefined, { ...DISPLAY, timeZone: "UTC" }) ?? "";
