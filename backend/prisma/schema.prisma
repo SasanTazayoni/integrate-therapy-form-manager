@@ -7,103 +7,198 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Client {
-  id               String    @id @default(uuid())
-  email            String    @unique
-  name             String?
-  dob              DateTime?
-  status           String    @default("active")
-  inactivated_at   DateTime?
-  delete_inactive  DateTime?
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
-  forms            Form[]
-  formTokens       FormToken[]
+// Database rules Prisma cannot express are added as raw SQL in the init migration:
+//   - one pending form per client and form type (partial unique index)
+//   - Form.token_hash must be a 64-character hex SHA-256, so a raw token can't be stored by mistake
+//   - Form.status consistent with submitted_at / revoked_at
+//   - Client.status consistent with inactivated_at
+//   - each result table only accepts its own form type
+//   - score range checks derived from each questionnaire's item count and answer scale
 
-  @@index([status, delete_inactive])
+// ---------- Enums ----------
+
+enum ClientStatus {
+  active
+  inactive
+}
+
+enum FormType {
+  YSQ
+  SMI
+  BECKS
+  BURNS
+}
+
+// "Expired" is not stored while a form is pending: a pending form whose
+// token_expires_at has passed is treated as expired when read. A form is set to
+// "expired" only when a replacement is issued, freeing the one-pending-form slot.
+enum FormStatus {
+  pending
+  submitted
+  revoked
+  expired
+}
+
+enum AuditEventType {
+  client_created
+  client_info_updated
+  client_deactivated
+  client_activated
+  client_deleted
+  client_auto_deleted
+  form_sent
+  form_revoked
+  form_submitted
+}
+
+// ---------- Core ----------
+
+model Client {
+  id             String       @id @default(uuid())
+  email          String       @unique
+  name           String?
+  dob            DateTime?    @db.Date
+  status         ClientStatus @default(active)
+  inactivated_at DateTime?    @db.Timestamptz(3)
+  created_at     DateTime     @default(now()) @db.Timestamptz(3)
+  updated_at     DateTime     @updatedAt @db.Timestamptz(3)
+  forms          Form[]
+
+  // Retention: inactive clients are deleted once inactivated_at is over a year old.
+  @@index([status, inactivated_at])
 }
 
 model Form {
-  id               String    @id @default(uuid())
-  client           Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  id               String     @id @default(uuid())
+  client           Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
   clientId         String
-  form_type        String
-  token            String    @unique
-  token_sent_at    DateTime
-  token_expires_at DateTime
-  is_active        Boolean   @default(true)
-  submitted_at     DateTime?
-  revoked_at       DateTime?
-  bdi_score        Int?
-  bai_score        Int?
-  ysq_ed_score     Int?
-  ysq_ab_score     Int?
-  ysq_ma_score     Int?
-  ysq_si_score     Int?
-  ysq_ds_score     Int?
-  ysq_fa_score     Int?
-  ysq_di_score     Int?
-  ysq_vu_score     Int?
-  ysq_eu_score     Int?
-  ysq_sb_score     Int?
-  ysq_ss_score     Int?
-  ysq_ei_score     Int?
-  ysq_us_score     Int?
-  ysq_et_score     Int?
-  ysq_is_score     Int?
-  ysq_as_score     Int?
-  ysq_np_score     Int?
-  ysq_pu_score     Int?
-  ysq_ed_456       Int?
-  ysq_ab_456       Int?
-  ysq_ma_456       Int?
-  ysq_si_456       Int?
-  ysq_ds_456       Int?
-  ysq_fa_456       Int?
-  ysq_di_456       Int?
-  ysq_vu_456       Int?
-  ysq_eu_456       Int?
-  ysq_sb_456       Int?
-  ysq_ss_456       Int?
-  ysq_ei_456       Int?
-  ysq_us_456       Int?
-  ysq_et_456       Int?
-  ysq_is_456       Int?
-  ysq_as_456       Int?
-  ysq_np_456       Int?
-  ysq_pu_456       Int?
-  smi_dp_score     Float?
-  smi_dss_score    Float?
-  smi_ba_score     Float?
-  smi_sa_score     Float?
-  smi_cs_score     Float?
-  smi_ic_score     Float?
-  smi_uc_score     Float?
-  smi_cc_score     Float?
-  smi_vc_score     Float?
-  smi_dc_score     Float?
-  smi_pp_score     Float?
-  smi_ac_score     Float?
-  smi_ec_score     Float?
-  smi_ha_score     Float?
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
+  form_type        FormType
+  status           FormStatus @default(pending)
+  /// SHA-256 (hex) of the token in the client's form link. The token itself is
+  /// only ever in the email, so a copy of the database cannot open any form.
+  token_hash       String     @unique
+  token_sent_at    DateTime   @db.Timestamptz(3)
+  token_expires_at DateTime   @db.Timestamptz(3)
+  submitted_at     DateTime?  @db.Timestamptz(3)
+  revoked_at       DateTime?  @db.Timestamptz(3)
+  created_at       DateTime   @default(now()) @db.Timestamptz(3)
+  updated_at       DateTime   @updatedAt @db.Timestamptz(3)
 
-  @@index([clientId])
+  bdiResult BdiResult?
+  baiResult BaiResult?
+  ysqResult YsqResult?
+  smiResult SmiResult?
+
+  // Target for the result tables' composite foreign keys, so a result row can
+  // only ever be attached to a form of the matching type.
+  @@unique([id, form_type])
+  @@index([clientId, form_type])
 }
 
-model FormToken {
-  id               String    @id @default(uuid())
-  client           Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  clientId         String
-  form_type        String
-  token            String    @unique
-  token_sent_at    DateTime
-  token_expires_at DateTime
-  is_active        Boolean   @default(true)
-  revoked_at       DateTime?
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
+// ---------- Results (one row per submitted form; scores only, no answers) ----------
 
-  @@index([clientId])
+/// Beck Depression Inventory: 21 items scored 0-3.
+model BdiResult {
+  formId    String   @id
+  form_type FormType @default(BECKS)
+  form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  bdi_score Int
+
+  @@unique([formId, form_type])
+}
+
+/// Burns Anxiety Inventory: 33 items scored 0-3.
+model BaiResult {
+  formId    String   @id
+  form_type FormType @default(BURNS)
+  form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  bai_score Int
+
+  @@unique([formId, form_type])
+}
+
+/// Young Schema Questionnaire: 18 schemas, items scored 1-6.
+/// *_score = sum of all answers; *_456 = sum of answers that are 4, 5 or 6.
+model YsqResult {
+  formId       String   @id
+  form_type    FormType @default(YSQ)
+  form         Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  ysq_ed_score Int
+  ysq_ed_456   Int
+  ysq_ab_score Int
+  ysq_ab_456   Int
+  ysq_ma_score Int
+  ysq_ma_456   Int
+  ysq_si_score Int
+  ysq_si_456   Int
+  ysq_ds_score Int
+  ysq_ds_456   Int
+  ysq_fa_score Int
+  ysq_fa_456   Int
+  ysq_di_score Int
+  ysq_di_456   Int
+  ysq_vu_score Int
+  ysq_vu_456   Int
+  ysq_eu_score Int
+  ysq_eu_456   Int
+  ysq_sb_score Int
+  ysq_sb_456   Int
+  ysq_ss_score Int
+  ysq_ss_456   Int
+  ysq_ei_score Int
+  ysq_ei_456   Int
+  ysq_us_score Int
+  ysq_us_456   Int
+  ysq_et_score Int
+  ysq_et_456   Int
+  ysq_is_score Int
+  ysq_is_456   Int
+  ysq_as_score Int
+  ysq_as_456   Int
+  ysq_np_score Int
+  ysq_np_456   Int
+  ysq_pu_score Int
+  ysq_pu_456   Int
+
+  @@unique([formId, form_type])
+}
+
+/// Schema Mode Inventory: 14 modes, each the average of its items (scored 1-6).
+model SmiResult {
+  formId        String   @id
+  form_type     FormType @default(SMI)
+  form          Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  smi_vc_score  Float
+  smi_ac_score  Float
+  smi_ec_score  Float
+  smi_ic_score  Float
+  smi_uc_score  Float
+  smi_cc_score  Float
+  smi_cs_score  Float
+  smi_dp_score  Float
+  smi_dss_score Float
+  smi_sa_score  Float
+  smi_ba_score  Float
+  smi_pp_score  Float
+  smi_dc_score  Float
+  smi_ha_score  Float
+
+  @@unique([formId, form_type])
+}
+
+// ---------- Audit ----------
+
+/// Append-only event log. Deliberately holds no personal data (no names, emails
+/// or scores) and no foreign keys, so events survive the deletion of the client
+/// or form they refer to.
+model AuditEvent {
+  id          String         @id @default(uuid())
+  event       AuditEventType
+  client_id   String?
+  form_id     String?
+  form_type   FormType?
+  occurred_at DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([client_id])
+  @@index([occurred_at])
 }
