@@ -253,7 +253,7 @@ describe("clientsController", () => {
       await deactivateClientHandler(req, res as unknown as Response);
 
       expect(res.json).toHaveBeenCalledWith({
-        message: "Client x@test.com deactivated",
+        message: "Client deactivated",
         client: { id: "123" },
       });
     });
@@ -303,7 +303,7 @@ describe("clientsController", () => {
       await activateClientHandler(req, res as unknown as Response);
 
       expect(res.json).toHaveBeenCalledWith({
-        message: "Client x@test.com activated",
+        message: "Client activated",
         client: { id: "123" },
       });
     });

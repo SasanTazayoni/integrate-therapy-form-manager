@@ -60,6 +60,19 @@ describe("getFrontendBaseUrl", () => {
     }
   });
 
+  test("throws in production if FRONTEND_BASE_URL is not a valid URL, instead of falling back to localhost", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("FRONTEND_BASE_URL", "not-a-valid-url");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      expect(() => getFrontendBaseUrl()).toThrow("FRONTEND_BASE_URL is not a valid URL");
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test("throws in production if FRONTEND_BASE_URL is not set", () => {
     const originalNodeEnv = process.env.NODE_ENV;
     const originalFrontendUrl = process.env.FRONTEND_BASE_URL;

@@ -1,9 +1,7 @@
 import "./env";
+import "./startupChecks";
 import app from "./index";
 import "./server/cron/cronSetup";
-import { getFrontendBaseUrl } from "./utils/getFrontendBaseUrl";
-
-getFrontendBaseUrl();
 
 const PORT = process.env.PORT || 3001;
 

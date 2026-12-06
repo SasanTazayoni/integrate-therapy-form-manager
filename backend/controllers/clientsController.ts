@@ -78,7 +78,7 @@ export const deactivateClientHandler = async (req: Request, res: Response) => {
     if (!result.ok) {
       return res.status(500).json({ error: result.data.error });
     }
-    return res.json({ message: `Client ${email} deactivated`, client: result.data });
+    return res.json({ message: "Client deactivated", client: result.data });
   } catch (error: unknown) {
     console.error("Error deactivating client:", error);
     return res.status(500).json({ error: "Failed to deactivate client" });
@@ -95,7 +95,7 @@ export const activateClientHandler = async (req: Request, res: Response) => {
     if (!result.ok) {
       return res.status(500).json({ error: result.data.error });
     }
-    return res.json({ message: `Client ${email} activated`, client: result.data });
+    return res.json({ message: "Client activated", client: result.data });
   } catch (error: unknown) {
     console.error("Error activating client:", error);
     return res.status(500).json({ error: "Failed to activate client" });

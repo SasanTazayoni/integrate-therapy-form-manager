@@ -18,6 +18,9 @@ export function getFrontendBaseUrl(): string {
 
     return `${url.protocol}//${url.host}`;
   } catch {
+    if (!isDevelopment) {
+      throw new Error("FRONTEND_BASE_URL is not a valid URL. Set it to your deployed frontend URL.");
+    }
     console.warn(
       `Invalid FRONTEND_BASE_URL: ${raw}, using fallback ${LOCALHOST_FALLBACK}`
     );
