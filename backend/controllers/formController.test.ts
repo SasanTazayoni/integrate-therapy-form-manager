@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
 import prisma from "../prisma/client";
 import { sendFormLink } from "../utils/sendFormLink";
-import { findClientByEmail } from "../utils/clientUtils";
+import { findClientByEmail } from "./clientsRepository";
 import { getValidFormByToken, validateTokenOrFail } from "../controllers/formControllerHelpers/formTokenHelpers";
 import {
   sendForm,
@@ -64,7 +64,7 @@ vi.mock("../utils/sendFormLink", () => ({
   sendFormLink: vi.fn(),
 }));
 
-vi.mock("../utils/clientUtils", () => ({
+vi.mock("./clientsRepository", () => ({
   findClientByEmail: vi.fn(),
 }));
 

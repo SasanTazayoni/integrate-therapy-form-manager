@@ -92,6 +92,20 @@ describe("deactivateClient", () => {
   });
 });
 
+describe("email normalisation", () => {
+  test.each([
+    ["deactivateClient", deactivateClient],
+    ["activateClient", activateClient],
+  ])("%s finds the client by its normalised email, whatever the caller passes", async (_name, action) => {
+    tx.client.update.mockResolvedValue({ id: "client-1", email });
+    tx.form.updateManyAndReturn.mockResolvedValue([]);
+
+    await action("  Test@Example.COM ");
+
+    expect(tx.client.update).toHaveBeenCalledWith(expect.objectContaining({ where: { email } }));
+  });
+});
+
 describe("activateClient", () => {
   test("marks the client active and records client_activated in the same transaction", async () => {
     const mockClient = { id: "client-1", email, status: "active" };

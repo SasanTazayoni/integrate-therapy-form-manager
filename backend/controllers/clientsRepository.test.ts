@@ -41,6 +41,17 @@ describe("clientsRepository", () => {
     expect(result).toEqual(mockClient);
   });
 
+  test("findClientByEmail normalises the email itself, whatever the caller passes", async () => {
+    mockPrisma.client.findUnique = vi.fn().mockResolvedValue(null);
+
+    const result = await findClientByEmail("  Test@Example.COM ");
+
+    expect(mockPrisma.client.findUnique).toHaveBeenCalledWith({
+      where: { email: "test@example.com" },
+    });
+    expect(result).toBeNull();
+  });
+
   describe("getClientDashboardData", () => {
     const statusFields = {
       status: true,

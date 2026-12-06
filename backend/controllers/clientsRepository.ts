@@ -2,12 +2,13 @@ import prisma from "../prisma/client";
 import { AuditEventType, Client } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 import { FORM_TYPES, type FormType } from "../data/formTypes";
+import { normalizeEmail } from "../utils/normalizeEmail";
 
 export const findClientByEmail = async (
   email: string
 ): Promise<Client | null> => {
   return prisma.client.findUnique({
-    where: { email },
+    where: { email: normalizeEmail(email) },
   });
 };
 

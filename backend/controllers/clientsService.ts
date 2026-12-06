@@ -45,8 +45,7 @@ export const getClientFormsStatus = async (
   error?: string;
 }> => {
   if (!emailRaw) return { clientExists: false, error: "Email is required" };
-  const email = normalizeEmail(emailRaw);
-  const client = await findClientByEmail(email);
+  const client = await findClientByEmail(emailRaw);
   if (!client) return { clientExists: false, error: "Client not found" };
 
   const { latestForms, latestResults } = await getClientDashboardData(client.id);

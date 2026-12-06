@@ -1,8 +1,9 @@
 import prisma from "../prisma/client";
+import { findClientByEmail } from "./clientsRepository";
 
 export const deleteClientByEmail = async (email: string) => {
   try {
-    const client = await prisma.client.findUnique({ where: { email } });
+    const client = await findClientByEmail(email);
     if (!client) {
       throw new Error("Client not found");
     }

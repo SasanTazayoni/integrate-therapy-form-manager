@@ -5,7 +5,7 @@ import { recordAudit } from "../utils/audit";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
-import { findClientByEmail } from "../utils/clientUtils";
+import { findClientByEmail } from "./clientsRepository";
 import { parseDateOfBirth } from "../utils/dates";
 import { getValidFormByToken, validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
 import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";

@@ -6,6 +6,7 @@ import {
   type Client as PrismaClientType,
 } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
+import { normalizeEmail } from "../utils/normalizeEmail";
 
 export type DeactivateClientResult =
   | { ok: true; data: PrismaClientType }
@@ -19,7 +20,7 @@ export async function deactivateClient(
 
     const client = await prisma.$transaction(async (tx) => {
       const updatedClient = await tx.client.update({
-        where: { email },
+        where: { email: normalizeEmail(email) },
         data: {
           status: ClientStatus.inactive,
           inactivated_at: now,
@@ -62,7 +63,7 @@ export async function activateClient(
   try {
     const client = await prisma.$transaction(async (tx) => {
       const updatedClient = await tx.client.update({
-        where: { email },
+        where: { email: normalizeEmail(email) },
         data: {
           status: ClientStatus.active,
           inactivated_at: null,
