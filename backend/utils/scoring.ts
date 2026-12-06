@@ -19,7 +19,10 @@ export function readAnswers(raw: unknown, itemIds: string[], min: number, max: n
   return answers;
 }
 
-const sum = (answers: Answers, ids: string[]) => ids.reduce((total, id) => total + answers[id], 0);
+const valuesFor = (answers: Answers, ids: string[]): number[] => ids.map((id) => answers[id]!);
+
+const sum = (answers: Answers, ids: string[]) =>
+  valuesFor(answers, ids).reduce((total, value) => total + value, 0);
 
 export function scoreBdi(raw: unknown) {
   const answers = readAnswers(raw, BDI_ITEM_IDS, 0, 3);
@@ -40,8 +43,7 @@ export function scoreYsq(raw: unknown): YsqScores | null {
   const scores: Record<string, number> = {};
   for (const [code, ids] of Object.entries(YSQ_ITEM_IDS)) {
     scores[`ysq_${code}_score`] = sum(answers, ids);
-    scores[`ysq_${code}_456`] = ids
-      .map((id) => answers[id])
+    scores[`ysq_${code}_456`] = valuesFor(answers, ids)
       .filter((value) => value >= 4)
       .reduce((total, value) => total + value, 0);
   }

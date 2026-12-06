@@ -53,7 +53,7 @@ const BURNS = () => {
       <div className="questionnaire">
         {BURNS_ITEMS.map((item, index) => {
           const isFirstOfCategory =
-            index === 0 || BURNS_ITEMS[index - 1].category !== item.category;
+            BURNS_ITEMS[index - 1]?.category !== item.category;
 
           return (
             <div key={item.id} className="mb-2 md:mb-6 sm:mb-4">

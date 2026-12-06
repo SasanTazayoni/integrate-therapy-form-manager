@@ -23,7 +23,7 @@ export const getHighlightLevel = (rating: string): HighlightLevel => {
 };
 
 export const normalizeCode = (code: string): string =>
-  code.split("/")[0].toLowerCase();
+  code.replace(/\/.*$/, "").toLowerCase();
 
 export const extractNumber = (scoreString: string | null | undefined): string => {
   if (!scoreString) return "";
@@ -33,8 +33,8 @@ export const extractNumber = (scoreString: string | null | undefined): string =>
 
 export const extractRating = (scoreString: string | null | undefined): string => {
   if (!scoreString) return "";
-  const match = scoreString.match(/-(.+)$/);
-  return match ? match[1] : "";
+  const dash = scoreString.indexOf("-");
+  return dash === -1 ? "" : scoreString.slice(dash + 1);
 };
 
 export const submitYSQWithToken = async ({

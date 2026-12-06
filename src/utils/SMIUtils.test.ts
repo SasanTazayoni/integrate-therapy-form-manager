@@ -32,10 +32,10 @@ describe("classifyBoundaryAndAlignment", () => {
   });
 
   test("classifies a score inside a boundary range (ascending boundaries)", () => {
-    const categoryKey = Object.keys(smiBoundaries)[0];
-    const boundaries = smiBoundaries[categoryKey];
-    const lo = Math.min(boundaries[0], boundaries[1]);
-    const hi = Math.max(boundaries[0], boundaries[1]);
+    const categoryKey = Object.keys(smiBoundaries)[0]!;
+    const boundaries = smiBoundaries[categoryKey]!;
+    const lo = Math.min(boundaries[0]!, boundaries[1]!);
+    const hi = Math.max(boundaries[0]!, boundaries[1]!);
     const mid = (lo + hi) / 2;
 
     const resultMid = classifyBoundaryAndAlignment(`${mid}`, categoryKey);
@@ -49,8 +49,8 @@ describe("classifyBoundaryAndAlignment", () => {
   });
 
   test("returns null if score not in any boundary range", () => {
-    const categoryKey = Object.keys(smiBoundaries)[0];
-    const boundaries = smiBoundaries[categoryKey];
+    const categoryKey = Object.keys(smiBoundaries)[0]!;
+    const boundaries = smiBoundaries[categoryKey]!;
     const score = Math.max(...boundaries) + 100;
     expect(classifyBoundaryAndAlignment(`${score}`, categoryKey)).toEqual({
       column: null,
@@ -59,7 +59,7 @@ describe("classifyBoundaryAndAlignment", () => {
   });
 
   test("works for descending boundaries", () => {
-    const categoryKey = Object.keys(smiBoundaries)[0];
+    const categoryKey = Object.keys(smiBoundaries)[0]!;
     const boundaries = [100, 50, 0];
     smiBoundaries[categoryKey] = boundaries;
 

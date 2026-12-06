@@ -15,7 +15,8 @@ export const getCellData = (
   smiScores: Record<string, string | null>
 ) => {
   const key = categoryKeyMap[mode];
-  if (!key) return null;
+  const boundaries = key ? smiBoundaries[key] : undefined;
+  if (!key || !boundaries) return null;
 
   const rawScoreValue = smiScores?.[key];
   if (!rawScoreValue) return null;
@@ -23,7 +24,7 @@ export const getCellData = (
   const score = parseFloat(rawScoreValue);
   if (Number.isNaN(score)) return null;
 
-  const rating = classifyScore(score, smiBoundaries[key]);
+  const rating = classifyScore(score, boundaries);
   const highlightLevel = getHighlightLevel(rating);
 
   return { score, rating, display: `${score} (${rating})`, highlightLevel };

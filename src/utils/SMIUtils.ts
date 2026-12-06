@@ -3,55 +3,42 @@ import { classifyScore } from "../../backend/utils/classifyScore";
 
 export { classifyScore };
 
+const COLUMNS = [
+  "Very Low - Average",
+  "Average - Moderate",
+  "Moderate - High",
+  "High - Very High",
+  "Very High - Severe",
+];
+
+const NO_RESULT: BoundaryResult = { column: null, alignment: null };
+
 export function classifyBoundaryAndAlignment(
   scoreStr: string | null | undefined,
   categoryKey?: string
 ): BoundaryResult {
-  if (!scoreStr || !categoryKey) return { column: null, alignment: null };
+  if (!scoreStr || !categoryKey) return NO_RESULT;
 
-  const score = parseFloat(scoreStr.split("-")[0]);
-  if (Number.isNaN(score)) return { column: null, alignment: null };
+  const score = parseFloat(scoreStr);
+  if (Number.isNaN(score)) return NO_RESULT;
 
   const boundaries = smiBoundaries[categoryKey];
-  if (!boundaries) return { column: null, alignment: null };
+  if (!boundaries) return NO_RESULT;
 
-  const columns = [
-    "Very Low - Average",
-    "Average - Moderate",
-    "Moderate - High",
-    "High - Very High",
-    "Very High - Severe",
-  ];
+  for (const [index, start] of boundaries.entries()) {
+    const end = boundaries[index + 1];
+    const column = COLUMNS[index];
+    if (end === undefined || column === undefined) break;
+    if (score < Math.min(start, end) || score > Math.max(start, end)) continue;
 
-  const isAscending = boundaries[0] < boundaries[boundaries.length - 1];
+    const dStart = Math.abs(score - start);
+    const dEnd = Math.abs(score - end);
+    const dMid = Math.abs(score - (start + end) / 2);
 
-  let band = -1;
-  for (let i = 0; i < boundaries.length - 1; i++) {
-    const a = boundaries[i];
-    const b = boundaries[i + 1];
-    const lo = Math.min(a, b);
-    const hi = Math.max(a, b);
-    if (score >= lo && score <= hi) {
-      band = i;
-      break;
-    }
+    const alignment =
+      dMid <= Math.min(dStart, dEnd) ? "center" : dStart < dEnd ? "left" : "right";
+    return { column, alignment };
   }
-  if (band === -1) return { column: null, alignment: null };
 
-  const a = boundaries[band];
-  const b = boundaries[band + 1];
-  const column = columns[band];
-  const leftVal = isAscending ? Math.min(a, b) : Math.max(a, b);
-  const rightVal = isAscending ? Math.max(a, b) : Math.min(a, b);
-  const mid = (a + b) / 2;
-
-  const dLeft = Math.abs(score - leftVal);
-  const dRight = Math.abs(score - rightVal);
-  const dMid = Math.abs(score - mid);
-
-  let alignment: "left" | "center" | "right";
-  if (dMid <= Math.min(dLeft, dRight)) alignment = "center";
-  else alignment = dLeft < dRight ? "left" : "right";
-
-  return { column, alignment };
+  return NO_RESULT;
 }

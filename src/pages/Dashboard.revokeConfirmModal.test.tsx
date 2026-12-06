@@ -495,9 +495,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
       const lastCall =
         setClientFormsStatus.mock.calls[
           setClientFormsStatus.mock.calls.length - 1
-        ][0] as { forms: Record<string, { revokedAt: string | null; activeToken: boolean }> };
-      expect(lastCall.forms.YSQ.revokedAt).toBeNull();
-      expect(lastCall.forms.YSQ.activeToken).toBe(false);
+        ]![0] as { forms: Record<string, { revokedAt: string | null; activeToken: boolean }> };
+      expect(lastCall.forms.YSQ!.revokedAt).toBeNull();
+      expect(lastCall.forms.YSQ!.activeToken).toBe(false);
     });
   });
 

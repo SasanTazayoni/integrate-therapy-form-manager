@@ -35,7 +35,7 @@ export async function seed(now = new Date()) {
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
   const pickOne = <T>(options: T[], what: string): T => {
     if (options.length === 0) throw new Error(`Seed: no answers can produce ${what}`);
-    return options[Math.floor(random() * options.length)];
+    return options[Math.floor(random() * options.length)]!;
   };
   const shuffle = <T>(items: T[]) => [...items].sort(() => random() - 0.5);
   const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
@@ -45,12 +45,13 @@ export async function seed(now = new Date()) {
     let remaining = total - min * ids.length;
     while (remaining > 0) {
       const i = Math.floor(random() * ids.length);
-      if (values[i] < max) {
-        values[i]++;
+      const current = values[i]!;
+      if (current < max) {
+        values[i] = current + 1;
         remaining--;
       }
     }
-    return Object.fromEntries(ids.map((id, i) => [id, values[i]]));
+    return Object.fromEntries(ids.map((id, i) => [id, values[i]!]));
   };
 
   const totalAnswers = (ids: string[], max: number, rated: (total: number) => string, rating: string): Answers => {
@@ -82,9 +83,11 @@ export async function seed(now = new Date()) {
     );
 
   const smiModeAnswers = (key: SmiKey, ids: string[], rating: SmiRating): Answers => {
+    const boundaries = smiBoundaries[key];
+    if (!boundaries) throw new Error(`Seed: no SMI boundaries for ${key}`);
     const total = pickOne(
       range(ids.length, ids.length * 6).filter(
-        (t) => classifyScore(Number((t / ids.length).toFixed(2)), smiBoundaries[key]) === rating
+        (t) => classifyScore(Number((t / ids.length).toFixed(2)), boundaries) === rating
       ),
       `SMI ${key} ${rating}`
     );

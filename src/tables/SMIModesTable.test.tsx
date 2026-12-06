@@ -27,7 +27,7 @@ describe("SMIModesTable", () => {
     vi.spyOn(SMIHelpers, "getCellData").mockImplementation((cell) => {
       const val = smiScores[cell];
       if (!val) return null;
-      const [num, rating] = val.split("-");
+      const [num = "", rating = ""] = val.split("-");
       return {
         display: num,
         rating,
@@ -77,7 +77,7 @@ describe("SMIModesTable", () => {
       />
     );
 
-    const td = getAllByText("Detached Protector")[0].closest("td");
+    const td = getAllByText("Detached Protector")[0]!.closest("td");
     expect(td).toHaveClass("bg-yellow-200");
     expect(td).not.toHaveClass("border-yellow-400");
   });
@@ -92,7 +92,7 @@ describe("SMIModesTable", () => {
       />
     );
 
-    const td = getAllByText("Self-Aggrandizer")[0].closest("td");
+    const td = getAllByText("Self-Aggrandizer")[0]!.closest("td");
     expect(td).toHaveClass("bg-red-300");
     expect(td).not.toHaveClass("border-red-500");
   });
@@ -108,7 +108,7 @@ describe("SMIModesTable", () => {
     );
 
     const fileTextButtons = container.querySelectorAll("svg");
-    if (fileTextButtons.length > 0) fireEvent.click(fileTextButtons[0]);
+    if (fileTextButtons.length > 0) fireEvent.click(fileTextButtons[0]!);
 
     expect(mockOpenModal).toHaveBeenCalled();
   });
@@ -174,10 +174,10 @@ describe("SMIModesTable", () => {
     );
 
     const vulnerableChildCell =
-      getAllByText("Vulnerable Child")[0].parentElement;
+      getAllByText("Vulnerable Child")[0]!.parentElement;
     expect(vulnerableChildCell).toHaveTextContent("—");
 
-    const healthyAdultCell = getAllByText("Healthy Adult *")[0].parentElement;
+    const healthyAdultCell = getAllByText("Healthy Adult *")[0]!.parentElement;
     expect(healthyAdultCell).toHaveTextContent("—");
   });
 

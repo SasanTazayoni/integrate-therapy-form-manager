@@ -257,7 +257,7 @@ describe("YSQ Component", () => {
 
     await waitFor(() => {
       expect(mockSubmit).toHaveBeenCalledTimes(1);
-      const args = mockSubmit.mock.calls[0][0];
+      const args = mockSubmit.mock.calls[0]![0];
       expect(args.token).toBe("dummy-token");
       expect(args.answers).toEqual({ 1: 1, 2: 2 });
       expect(args.setFormError).toBe(mockSetFormError);
@@ -268,8 +268,8 @@ describe("YSQ Component", () => {
 
   test("sets showError correctly for each question based on missingIds", () => {
     const missingIds = [
-      YSQEmotionalDeprivation[0].id,
-      YSQEmotionalDeprivation[1].id,
+      YSQEmotionalDeprivation[0]!.id,
+      YSQEmotionalDeprivation[1]!.id,
     ];
 
     const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
@@ -340,7 +340,7 @@ describe("YSQ Component", () => {
 
   test("calls handleChange when a question value changes", () => {
     const handleChange = vi.fn();
-    const questionItem = YSQEmotionalDeprivation[0];
+    const questionItem = YSQEmotionalDeprivation[0]!;
 
     vi.spyOn(useYSQFormHook, "default").mockReturnValue({
       ...baseYSQForm,
@@ -410,7 +410,7 @@ describe("YSQ Component", () => {
     );
 
     fireEvent.keyDown(
-      getByTestId(`question-${YSQEmotionalDeprivation[0].id}`),
+      getByTestId(`question-${YSQEmotionalDeprivation[0]!.id}`),
       { key: "ArrowDown" },
     );
 
@@ -460,7 +460,7 @@ describe("YSQ Component", () => {
     );
 
     fireEvent.keyDown(
-      getByTestId(`question-${YSQEmotionalDeprivation[0].id}`),
+      getByTestId(`question-${YSQEmotionalDeprivation[0]!.id}`),
       { key: "ArrowDown" },
     );
 
@@ -506,7 +506,7 @@ describe("YSQ Component", () => {
     );
 
     fireEvent.keyDown(
-      getByTestId(`question-${YSQEmotionalDeprivation[1].id}`),
+      getByTestId(`question-${YSQEmotionalDeprivation[1]!.id}`),
       { key: "ArrowUp" },
     );
 

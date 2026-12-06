@@ -118,8 +118,8 @@ describe("YSQSchemasTable", () => {
     expect(mockOnHeaderClick).toHaveBeenCalledWith("raw");
     expect(mockOnHeaderClick).toHaveBeenCalledWith("456");
     expect(mockOnHeaderRightClick).toHaveBeenCalledTimes(2);
-    expect(mockOnHeaderRightClick.mock.calls[0][1]).toBe("raw");
-    expect(mockOnHeaderRightClick.mock.calls[1][1]).toBe("456");
+    expect(mockOnHeaderRightClick.mock.calls[0]![1]).toBe("raw");
+    expect(mockOnHeaderRightClick.mock.calls[1]![1]).toBe("456");
 
     const maxHeader = getByText("Max");
     const ratingHeader = getByText("Rating");

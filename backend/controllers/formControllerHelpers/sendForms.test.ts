@@ -51,14 +51,14 @@ describe("createAndSendForms", () => {
     const sendEmail = vi.fn<(links: FormLink[]) => Promise<void>>().mockResolvedValue();
     await createAndSendForms("client-1", ["YSQ", "BECKS"], sendEmail);
 
-    const links = sendEmail.mock.calls[0][0];
+    const links = sendEmail.mock.calls[0]![0];
     expect(links.map((link) => link.formType)).toEqual(["YSQ", "BECKS"]);
 
     const stored = tx.form.create.mock.calls.map(([args]) => args.data);
     stored.forEach((data, i) => {
       expect(data).not.toHaveProperty("token");
-      expect(data.token_hash).toBe(hashToken(links[i].token));
-      expect(data.token_hash).not.toBe(links[i].token);
+      expect(data.token_hash).toBe(hashToken(links[i]!.token));
+      expect(data.token_hash).not.toBe(links[i]!.token);
     });
   });
 

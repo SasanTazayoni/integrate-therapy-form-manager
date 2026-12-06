@@ -47,7 +47,7 @@ describe("sendMultipleFormLinks", () => {
     });
 
     expect(sendMock).toHaveBeenCalledTimes(1);
-    const callArgs = sendMock.mock.calls[0][0];
+    const callArgs = sendMock.mock.calls[0]![0];
     expect(callArgs.to).toBe("test@example.com");
     expect(callArgs.from).toBe("from@test.com");
     expect(callArgs.subject).toContain("Your forms from Integrate Therapy");
@@ -107,7 +107,7 @@ describe("sendMultipleFormLinks", () => {
       links,
     });
 
-    const callArgs = sendMock.mock.calls[0][0];
+    const callArgs = sendMock.mock.calls[0]![0];
     expect(callArgs.html).toContain("Dear Sir/Madam");
   });
 
@@ -120,7 +120,7 @@ describe("sendMultipleFormLinks", () => {
       links,
     });
 
-    const callArgs = sendMock.mock.calls[0][0];
+    const callArgs = sendMock.mock.calls[0]![0];
     expect(callArgs.html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;");
     expect(callArgs.html).not.toContain("<script>");
   });

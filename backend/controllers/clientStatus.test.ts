@@ -49,8 +49,8 @@ describe("deactivateClient", () => {
       data: { status: "revoked", revoked_at: expect.any(Date) },
       select: { id: true, form_type: true },
     });
-    const inactivatedAt = tx.client.update.mock.calls[0][0].data.inactivated_at;
-    const revokedAt = tx.form.updateManyAndReturn.mock.calls[0][0].data.revoked_at;
+    const inactivatedAt = tx.client.update.mock.calls[0]![0].data.inactivated_at;
+    const revokedAt = tx.form.updateManyAndReturn.mock.calls[0]![0].data.revoked_at;
     expect(revokedAt).toBe(inactivatedAt);
   });
 

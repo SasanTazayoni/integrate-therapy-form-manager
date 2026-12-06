@@ -383,7 +383,7 @@ describe("formController", () => {
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "form_revoked", client_id: "1", form_id: "form-7", form_type: "YSQ" }],
     });
-    const revokedAt = mockPrisma.form.updateManyAndReturn.mock.calls[0][0].data.revoked_at;
+    const revokedAt = mockPrisma.form.updateManyAndReturn.mock.calls[0]![0].data.revoked_at;
     expect(res.json).toHaveBeenCalledWith({
       message: "Form token(s) revoked successfully",
       revokedAt,

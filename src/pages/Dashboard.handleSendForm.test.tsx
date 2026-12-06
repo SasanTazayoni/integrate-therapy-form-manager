@@ -257,9 +257,9 @@ describe("Dashboard - handleSendForm", () => {
       );
       const setClientFormsStatusCalls = setClientFormsStatusMocked.mock.calls;
       const lastCall =
-        setClientFormsStatusCalls[setClientFormsStatusCalls.length - 1];
+        setClientFormsStatusCalls[setClientFormsStatusCalls.length - 1]!;
       const updatedStatus = lastCall[0] as { forms: Record<string, { activeToken: boolean }> };
-      expect(updatedStatus.forms[FORM_TYPE_LOCAL].activeToken).toBe(false);
+      expect(updatedStatus.forms[FORM_TYPE_LOCAL]!.activeToken).toBe(false);
     });
   });
 

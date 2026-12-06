@@ -32,7 +32,7 @@ describe("Button component", () => {
     const rippleSpy = vi.spyOn(rippleModule, "initializeRippleEffect");
     render(<Button>Ripple Test</Button>);
     expect(rippleSpy).toHaveBeenCalledTimes(1);
-    expect(rippleSpy.mock.calls[0][0]).toBeInstanceOf(HTMLButtonElement);
+    expect(rippleSpy.mock.calls[0]![0]).toBeInstanceOf(HTMLButtonElement);
     rippleSpy.mockRestore();
   });
 

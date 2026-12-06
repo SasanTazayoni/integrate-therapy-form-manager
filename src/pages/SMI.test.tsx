@@ -340,7 +340,7 @@ describe("SMI Component", () => {
 
     const inputs = getAllByRole("spinbutton");
     expect(inputs.length).toBeGreaterThan(0);
-    const firstInput = inputs[0];
+    const firstInput = inputs[0]!;
     fireEvent.change(firstInput, { target: { value: "3" } });
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(handleChange).toHaveBeenCalledWith(expect.anything(), 3);
@@ -382,7 +382,7 @@ describe("SMI Component", () => {
       </MemoryRouter>
     );
 
-    const firstInput = getByTestId(`question-${SMIItems[0].id}`);
+    const firstInput = getByTestId(`question-${SMIItems[0]!.id}`);
     fireEvent.keyDown(firstInput, { key: "ArrowDown" });
 
     const secondRef = questionRefs[1];
@@ -431,7 +431,7 @@ describe("SMI Component", () => {
       </MemoryRouter>
     );
 
-    fireEvent.keyDown(getByTestId(`question-${SMIItems[0].id}`), { key: "ArrowDown" });
+    fireEvent.keyDown(getByTestId(`question-${SMIItems[0]!.id}`), { key: "ArrowDown" });
 
     expect(questionRefs[0]!.focus).not.toHaveBeenCalled();
     expect(questionRefs[1]!.focus).toHaveBeenCalledTimes(1);
@@ -475,7 +475,7 @@ describe("SMI Component", () => {
       </MemoryRouter>
     );
 
-    const secondInput = getByTestId(`question-${SMIItems[1].id}`);
+    const secondInput = getByTestId(`question-${SMIItems[1]!.id}`);
     fireEvent.keyDown(secondInput, { key: "ArrowUp" });
 
     const firstRef = questionRefs[0];

@@ -52,7 +52,7 @@ describe("formHelpers", () => {
       expect(mapped).toEqual({
         formType: "YSQ",
         status: "submitted",
-        submittedAt: formsMock[0].submitted_at,
+        submittedAt: formsMock[0]!.submitted_at,
       });
     });
 

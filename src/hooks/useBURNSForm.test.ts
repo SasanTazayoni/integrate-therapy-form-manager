@@ -20,7 +20,7 @@ describe("useBurnsForm", () => {
   test("valid values are 0–3 — accepts 0, rejects 4", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { result } = renderHook(() => useBurnsForm());
-    const id = BURNS_ITEMS[0].id;
+    const id = BURNS_ITEMS[0]!.id;
 
     act(() => result.current.handleChange(id, 0));
     expect(result.current.answers[id]).toBe(0);

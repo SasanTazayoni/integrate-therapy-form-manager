@@ -20,7 +20,7 @@ describe("useSMIForm", () => {
   test("valid values are 1–6 — accepts 1, rejects 0", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { result } = renderHook(() => useSMIForm());
-    const id = SMIItems[0].id;
+    const id = SMIItems[0]!.id;
 
     act(() => result.current.handleChange(id, 1));
     expect(result.current.answers[id]).toBe(1);

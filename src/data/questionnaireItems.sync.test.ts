@@ -42,7 +42,7 @@ describe("backend scoring definitions match the questions the client answers", (
   });
 
   test("SMI: every question scored under its own mode, answered 1-6", () => {
-    const frontend = groupIds(SMIItems, (item) => labelToBoundaryKey[normalizeLabel(item.category)]);
+    const frontend = groupIds(SMIItems, (item) => String(labelToBoundaryKey[normalizeLabel(item.category)]));
     expect(frontend).not.toHaveProperty("undefined");
     expect(sortGroups(SMI_ITEM_IDS)).toEqual(sortGroups(frontend));
     expect(optionValues(SMIItems)).toEqual([1, 2, 3, 4, 5, 6]);

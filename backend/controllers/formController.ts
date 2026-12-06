@@ -37,7 +37,7 @@ export const sendForm = async (
     const [form] = await createAndSendForms(client.id, [formType], ([link]) =>
       sendFormLink({
         to: client.email,
-        token: link.token,
+        token: link!.token,
         formType,
         clientName: client.name ?? undefined,
       })

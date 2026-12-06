@@ -17,8 +17,8 @@ const columns = [
 
 function getCellClass(
   columnName: string,
-  column: string | null,
-  alignment: "left" | "center" | "right" | null
+  column: string | null | undefined,
+  alignment: "left" | "center" | "right" | null | undefined
 ) {
   if (columnName !== column)
     return "px-2 py-2 border-l border-gray-400 text-center";
