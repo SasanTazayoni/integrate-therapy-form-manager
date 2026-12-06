@@ -1,3 +1,4 @@
+import PageTitle from "../components/PageTitle";
 import SMISummaryModal from "../components/modals/SMISummaryModal";
 import { formatDateOnly } from "../utils/formatDate";
 import ScoreCard from "../components/BecksBurnsScoreCard";
@@ -49,6 +50,7 @@ const FormResultsSummary = () => {
 
   return (
     <ProtectedAccess>
+      <PageTitle title="Summary sheet" />
       <div className="outer-container bg-[var(--color-block--white)] text-[var(--color-link)] font-sans">
         <div className="flex items-center justify-between p-2 no-print">
           <Button

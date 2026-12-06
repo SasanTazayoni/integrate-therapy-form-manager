@@ -10,6 +10,7 @@ import { FORM_TITLES, type FormType } from "../constants/formTypes";
 import setErrorTimers from "../utils/startErrorFadeTimers";
 import { questionnaireFormReducer } from "../utils/questionnaireFormReducer";
 import { Loader2 } from "lucide-react";
+import PageTitle from "./PageTitle";
 
 const DEFAULT_INVALID_MSG =
   "This form is not available. Please contact your therapist to receive a new form.";
@@ -151,6 +152,8 @@ export default function QuestionnaireForm({
     };
   }, []);
 
+  const pageTitle = <PageTitle title={FORM_TITLES[questionnaire]} />;
+
   if (state.status === "loading") {
     return (
       <div
@@ -158,6 +161,7 @@ export default function QuestionnaireForm({
         role="status"
         aria-busy="true"
       >
+        {pageTitle}
         <span className="sr-only">Loading form…</span>
         <Loader2 className="animate-spin text-blue-600" size={120} aria-hidden="true" />
       </div>
@@ -165,11 +169,17 @@ export default function QuestionnaireForm({
   }
 
   if (state.status === "error") {
-    return <InvalidTokenModal />;
+    return (
+      <>
+        {pageTitle}
+        <InvalidTokenModal />
+      </>
+    );
   }
 
   return (
     <div className="relative min-h-screen">
+      {pageTitle}
       <div className={showModal ? "blurred" : ""}>
         <div className="outer-container">
           <div className="flex flex-col items-center justify-center mb-4 text-center">

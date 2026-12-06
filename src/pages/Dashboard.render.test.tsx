@@ -60,6 +60,7 @@ describe("Dashboard - render checks", () => {
       </MemoryRouter>
     );
     expect(getByTestId("dashboard-title")).toBeInTheDocument();
+    expect(document.title).toBe("Dashboard | Integrate Therapy");
   });
 
   test("renders the email input field", () => {

@@ -153,6 +153,7 @@ describe("FormResultsSummary", () => {
     window.print = vi.fn();
     const { getByRole } = render(<FormResultsSummary />);
     const printButton = getByRole("button", { name: /Print page/i });
+    expect(document.title).toBe("Summary sheet | Integrate Therapy");
     expect(printButton).toHaveAccessibleDescription("Tip: If multiple pages, try scaling to 60%");
     fireEvent.click(printButton);
     expect(window.print).toHaveBeenCalled();

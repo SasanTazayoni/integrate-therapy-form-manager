@@ -1,5 +1,6 @@
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import Modal from "../components/Modal";
+import PageTitle from "./PageTitle";
 
 function isErrorDataObject(data: unknown): data is { message: string } {
   return (
@@ -33,6 +34,7 @@ export default function RouteError() {
       ariaLabelledBy="route-error-title"
       ariaDescribedBy="route-error-desc"
     >
+      <PageTitle title={title} />
       <h2 id="route-error-title" className="text-xl font-bold mb-4">
         {title}
       </h2>

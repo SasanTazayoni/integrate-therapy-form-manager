@@ -27,6 +27,7 @@ import type { ClientFormsStatus } from "../types/formStatusTypes";
 import { useClientContext } from "../context/ClientContext";
 import ClientActions from "../components/ClientActions";
 import LockButton from "../components/LockButton";
+import PageTitle from "../components/PageTitle";
 
 const initialFormActionLoading: Record<FormType, boolean> = {
   YSQ: false,
@@ -372,6 +373,7 @@ export default function Dashboard() {
 
   return (
     <ProtectedAccess>
+      <PageTitle title="Dashboard" />
       <LockButton />
       <div className="p-4 pt-6 max-w-xl mx-auto">
         <div className="flex items-center justify-center gap-3">

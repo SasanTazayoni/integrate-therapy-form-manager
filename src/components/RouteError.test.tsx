@@ -32,6 +32,7 @@ describe("RouteError", () => {
     vi.mocked(useRouteError).mockReturnValue(new Error("Boom"));
     const { getByText } = render(<RouteError />);
     expect(getByText("Something went wrong")).toBeInTheDocument();
+    expect(document.title).toBe("Something went wrong | Integrate Therapy");
     expect(
       getByText("An unexpected error occurred. Please try again.")
     ).toBeInTheDocument();

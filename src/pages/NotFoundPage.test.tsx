@@ -10,6 +10,7 @@ describe("NotFoundPage", () => {
   test("renders without crashing", () => {
     const { getByTestId } = render(<NotFoundPage />);
     expect(getByTestId("not-found-modal")).toBeInTheDocument();
+    expect(document.title).toBe("Page not found | Integrate Therapy");
   });
 
   test("renders hidden 404 heading for accessibility", () => {

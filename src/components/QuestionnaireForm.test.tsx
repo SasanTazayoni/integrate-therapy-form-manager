@@ -94,6 +94,26 @@ describe("QuestionnaireForm component", () => {
     expect(reducer(initialState, action)).toEqual(expectedState);
   });
 
+  test("names the browser tab after the questionnaire", () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <QuestionnaireForm questionnaire="SMI" token="dummy-token">
+              <div>Child Content</div>
+            </QuestionnaireForm>
+          ),
+        },
+      ],
+      { initialEntries: ["/"] }
+    );
+
+    render(<RouterProvider router={router} />);
+
+    expect(document.title).toBe("Schema Mode Inventory (SMI) | Integrate Therapy");
+  });
+
   test("shows loader when state is loading", () => {
     const router = createMemoryRouter(
       [
