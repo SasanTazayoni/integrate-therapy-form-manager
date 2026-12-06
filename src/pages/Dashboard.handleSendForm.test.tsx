@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import {
@@ -9,7 +10,7 @@ import {
   afterAll,
   beforeEach,
 } from "vitest";
-import { render, fireEvent, waitFor } from "@testing-library/react";
+import { render, fireEvent, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Dashboard from "./Dashboard";
@@ -62,7 +63,7 @@ describe("Dashboard - handleSendForm", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: setEmailMock,
@@ -71,11 +72,11 @@ describe("Dashboard - handleSendForm", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
   });
 
   test("button does nothing if clientFormsStatus is missing", async () => {
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "test@example.com",
       clientFormsStatus: null,
       setEmail: setEmailMock,
@@ -84,7 +85,7 @@ describe("Dashboard - handleSendForm", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { findByTestId } = render(
       <MemoryRouter>
@@ -98,7 +99,7 @@ describe("Dashboard - handleSendForm", () => {
   });
 
   test("button does nothing if confirmedEmail is missing", async () => {
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: { [FORM_TYPE]: {} as never } as never },
       setEmail: setEmailMock,
@@ -107,7 +108,7 @@ describe("Dashboard - handleSendForm", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { findByTestId } = render(
       <MemoryRouter>
@@ -141,7 +142,7 @@ describe("Dashboard - handleSendForm", () => {
 
     vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: {} as never });
 
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: setEmailMock,
@@ -150,7 +151,7 @@ describe("Dashboard - handleSendForm", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -213,16 +214,17 @@ describe("Dashboard - handleSendForm", () => {
       data: { error: errorMessage },
     });
 
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    const setClientFormsStatusSpy = vi.fn();
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: vi.fn(),
-      setClientFormsStatus: vi.fn(),
+      setClientFormsStatus: setClientFormsStatusSpy,
       successMessage: "",
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -252,10 +254,7 @@ describe("Dashboard - handleSendForm", () => {
 
       const errorMessageEl = getByTestId("error-message");
       expect(errorMessageEl).toHaveTextContent(errorMessage);
-      const setClientFormsStatusMocked = vi.mocked(
-        vi.mocked(ClientContextModule.useClientContext)().setClientFormsStatus
-      );
-      const setClientFormsStatusCalls = setClientFormsStatusMocked.mock.calls;
+      const setClientFormsStatusCalls = setClientFormsStatusSpy.mock.calls;
       const lastCall =
         setClientFormsStatusCalls[setClientFormsStatusCalls.length - 1]!;
       const updatedStatus = lastCall[0] as { forms: Record<string, { activeToken: boolean }> };
@@ -320,7 +319,7 @@ describe("Dashboard - handleSendForm", () => {
     vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: {} as never });
 
     const setClientFormsStatusLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: vi.fn(),
@@ -329,7 +328,7 @@ describe("Dashboard - handleSendForm", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId, queryByTestId } = render(
       <MemoryRouter>
@@ -348,5 +347,54 @@ describe("Dashboard - handleSendForm", () => {
     expect(setClientFormsStatusLocal).not.toHaveBeenCalledWith(
       expect.objectContaining({ error: "Refresh failed" })
     );
+  });
+
+  test("does not crash when the email is changed while a send is still in progress and then fails", async () => {
+    const statusSpy = vi.fn();
+    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
+      ok: true,
+      data: {
+        exists: true,
+        clientStatus: "active" as const,
+        inactive: false,
+        formsCompleted: 0,
+        forms: { [FORM_TYPE]: { submitted: false, activeToken: false } } as never,
+      },
+    });
+    let failSend!: () => void;
+    vi.mocked(formsApi.sendFormToken).mockReturnValue(
+      new Promise((resolve) => {
+        failSend = () => resolve({ ok: false, data: { error: "Email delivery failed" } } as never);
+      })
+    );
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
+      email: "",
+      clientFormsStatus: null,
+      setEmail: vi.fn(),
+      setClientFormsStatus: statusSpy,
+      successMessage: "",
+      setSuccessMessage: vi.fn(),
+      error: "",
+      setError: vi.fn(),
+    }));
+
+    const { getByTestId } = render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    );
+    fireEvent.change(getByTestId("email-input"), { target: { value: "test@example.com" } });
+    fireEvent.click(getByTestId("check-button"));
+    fireEvent.click(await waitFor(() => getByTestId(`send-${FORM_TYPE}-button`)));
+
+    fireEvent.change(getByTestId("email-input"), { target: { value: "someone-else@example.com" } });
+    expect(statusSpy).toHaveBeenLastCalledWith(null);
+
+    await act(async () => {
+      failSend();
+    });
+
+    expect(getByTestId("error-message")).toHaveTextContent("Email delivery failed");
+    expect(getByTestId("email-input")).toHaveValue("someone-else@example.com");
   });
 });

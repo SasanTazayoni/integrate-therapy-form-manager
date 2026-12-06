@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import {
@@ -42,7 +43,7 @@ describe("Dashboard - handleConfirmAddClient", () => {
   const setClientFormsStatusMock = vi.fn();
 
   beforeEach(() => {
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
       clientFormsStatus: null,
@@ -51,7 +52,7 @@ describe("Dashboard - handleConfirmAddClient", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
     vi.clearAllMocks();
   });
 

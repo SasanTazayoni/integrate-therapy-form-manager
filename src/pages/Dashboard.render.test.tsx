@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import {
@@ -41,7 +42,7 @@ afterAll(() => {
 
 describe("Dashboard - render checks", () => {
   beforeEach(() => {
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: vi.fn(),
       clientFormsStatus: null,
@@ -50,7 +51,7 @@ describe("Dashboard - render checks", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
   });
 
   test("renders the dashboard title", () => {

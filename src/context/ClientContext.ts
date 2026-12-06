@@ -1,15 +1,15 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 import type { ClientFormsStatus } from "../types/formStatusTypes";
 
 export type ClientContextType = {
   email: string;
-  setEmail: (email: string) => void;
+  setEmail: Dispatch<SetStateAction<string>>;
   clientFormsStatus: ClientFormsStatus | null;
-  setClientFormsStatus: (status: ClientFormsStatus | null) => void;
+  setClientFormsStatus: Dispatch<SetStateAction<ClientFormsStatus | null>>;
   successMessage: string;
-  setSuccessMessage: (msg: string) => void;
+  setSuccessMessage: Dispatch<SetStateAction<string>>;
   error: string;
-  setError: (msg: string) => void;
+  setError: Dispatch<SetStateAction<string>>;
 };
 
 export const ClientContext = createContext<ClientContextType | undefined>(

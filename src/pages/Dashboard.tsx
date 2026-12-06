@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import ProtectedAccess from "../components/ProtectedAccess";
 import EmailInput from "../components/EmailInput";
@@ -23,10 +23,10 @@ import truncateEmail from "../utils/truncateEmail";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { FORM_TYPES } from "../constants/formTypes";
 import type { FormType } from "../constants/formTypes";
-import type { ClientFormsStatus } from "../types/formStatusTypes";
 import { useClientContext } from "../context/ClientContext";
 import ClientActions from "../components/ClientActions";
 import LockButton from "../components/LockButton";
+import { updateFormStatus } from "../utils/updateFormStatus";
 import PageTitle from "../components/PageTitle";
 
 const initialFormActionLoading: Record<FormType, boolean> = {
@@ -39,18 +39,11 @@ const initialFormActionLoading: Record<FormType, boolean> = {
 export default function Dashboard() {
   const navigate = useNavigate();
 
-  const {
-    email: contextEmail,
-    setEmail: setContextEmail,
-    clientFormsStatus: contextClientFormsStatus,
-    setClientFormsStatus: setContextClientFormsStatus,
-  } = useClientContext();
+  const { email, setEmail, clientFormsStatus, setClientFormsStatus } =
+    useClientContext();
 
-  const [email, setEmail] = useState(contextEmail || "");
   const [successMessage, setSuccessMessage] = useState("");
   const [error, setError] = useState("");
-  const [clientFormsStatus, setClientFormsStatus] =
-    useState<ClientFormsStatus | null>(contextClientFormsStatus || null);
 
   const [formActionLoading, setFormActionLoading] = useState(
     initialFormActionLoading
@@ -66,16 +59,10 @@ export default function Dashboard() {
   const isInactive = clientFormsStatus?.inactive ?? false;
   const isFormActionInProgress = Object.values(formActionLoading).some(Boolean);
 
-  const initialContextEmailRef = useRef(contextEmail);
-
-  useEffect(
-    () => setContextClientFormsStatus(clientFormsStatus),
-    [clientFormsStatus, setContextClientFormsStatus]
-  );
+  const initialContextEmailRef = useRef(email);
 
   const handleEmailChange = (value: string) => {
     setEmail(value);
-    setContextEmail(value);
     setError("");
     setShowAddClientPrompt(false);
     setClientFormsStatus(null);
@@ -93,7 +80,7 @@ export default function Dashboard() {
     await handleCheckProgress();
   };
 
-  const handleCheckProgress = useCallback(async () => {
+  const handleCheckProgress = async () => {
     const normalizedEmail = normalizeEmail(email);
     if (!normalizedEmail) return setError("Input cannot be empty");
 
@@ -126,7 +113,7 @@ export default function Dashboard() {
     }
 
     setLoading(false);
-  }, [email, confirmedEmail]);
+  };
 
   const handleCheckProgressRef = useRef(handleCheckProgress);
   handleCheckProgressRef.current = handleCheckProgress;
@@ -147,87 +134,69 @@ export default function Dashboard() {
     setConfirmedEmail(null);
   };
 
-  const handleSendForm = useCallback(
-    async (formType: FormType) => {
-      if (!clientFormsStatus || !confirmedEmail) return;
+  const handleSendForm = async (formType: FormType) => {
+    if (!clientFormsStatus || !confirmedEmail) return;
 
-      const normalizedEmail = normalizeEmail(confirmedEmail);
-      if (formActionLoading[formType]) return;
+    const normalizedEmail = normalizeEmail(confirmedEmail);
+    if (formActionLoading[formType]) return;
 
-      setFormActionLoading((prev) => ({ ...prev, [formType]: true }));
-      setClientFormsStatus((prev) => ({
-        ...prev!,
-        forms: {
-          ...prev!.forms,
-          [formType]: { ...prev!.forms[formType], activeToken: true },
-        },
-      }));
+    setFormActionLoading((prev) => ({ ...prev, [formType]: true }));
+    setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
 
-      const { ok, data } = await sendFormToken(normalizedEmail, formType);
+    const { ok, data } = await sendFormToken(normalizedEmail, formType);
+
+    if (!ok) {
+      setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
+      setError(data.error || `Failed to send ${formType} form`);
+    } else {
+      const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
+        normalizedEmail
+      );
+      if (fetchOk) setClientFormsStatus(updatedStatus);
+    }
+
+    setFormActionLoading((prev) => ({ ...prev, [formType]: false }));
+  };
+
+  const handleSendAllForms = async (formTypes: FormType[]) => {
+    if (!clientFormsStatus || !confirmedEmail) return;
+
+    const normalizedEmail = normalizeEmail(confirmedEmail);
+
+    setFormActionLoading((prev) => {
+      const updated = { ...prev };
+      formTypes.forEach((type) => (updated[type] = true));
+      return updated;
+    });
+
+    try {
+      const { ok, data } = await sendMultipleFormTokens(normalizedEmail);
 
       if (!ok) {
-        setClientFormsStatus((prev) => ({
-          ...prev!,
-          forms: {
-            ...prev!.forms,
-            [formType]: { ...prev!.forms[formType], activeToken: false },
-          },
-        }));
-        setError(data.error || `Failed to send ${formType} form`);
-      } else {
-        const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
-          normalizedEmail
-        );
-        if (fetchOk) setClientFormsStatus(updatedStatus);
+        setError(data.error || "Failed to send multiple forms");
+        setSuccessMessage("");
+        return;
       }
 
-      setFormActionLoading((prev) => ({ ...prev, [formType]: false }));
-    },
-    [clientFormsStatus, confirmedEmail, formActionLoading]
-  );
+      const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
+        normalizedEmail
+      );
+      if (fetchOk) setClientFormsStatus(updatedStatus);
 
-  const handleSendAllForms = useCallback(
-    async (formTypes: FormType[]) => {
-      if (!clientFormsStatus || !confirmedEmail) return;
-
-      const normalizedEmail = normalizeEmail(confirmedEmail);
-
+      setSuccessMessage("All eligible forms have been sent successfully");
+      setError("");
+    } catch (err) {
+      console.error("Error sending all forms:", err);
+      setError("Unexpected error occurred while sending all forms");
+      setSuccessMessage("");
+    } finally {
       setFormActionLoading((prev) => {
         const updated = { ...prev };
-        formTypes.forEach((type) => (updated[type] = true));
+        formTypes.forEach((type) => (updated[type] = false));
         return updated;
       });
-
-      try {
-        const { ok, data } = await sendMultipleFormTokens(normalizedEmail);
-
-        if (!ok) {
-          setError(data.error || "Failed to send multiple forms");
-          setSuccessMessage("");
-          return;
-        }
-
-        const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
-          normalizedEmail
-        );
-        if (fetchOk) setClientFormsStatus(updatedStatus);
-
-        setSuccessMessage("All eligible forms have been sent successfully");
-        setError("");
-      } catch (err) {
-        console.error("Error sending all forms:", err);
-        setError("Unexpected error occurred while sending all forms");
-        setSuccessMessage("");
-      } finally {
-        setFormActionLoading((prev) => {
-          const updated = { ...prev };
-          formTypes.forEach((type) => (updated[type] = false));
-          return updated;
-        });
-      }
-    },
-    [clientFormsStatus, confirmedEmail]
-  );
+    }
+  };
 
   const openRevokeModal = (formType: FormType) => {
     setRevokeFormType(formType);
@@ -243,55 +212,32 @@ export default function Dashboard() {
     setClosingRevokeModal(false);
   };
 
-  const handleConfirmRevoke = async () => {
-    await handleRevokeForm(revokeFormType!);
+  const handleConfirmRevoke = async (formType: FormType) => {
+    await handleRevokeForm(formType);
     closeRevokeModal();
   };
 
-  const handleRevokeForm = useCallback(
-    async (formType: FormType) => {
-      if (!confirmedEmail || formActionLoading[formType]) return;
+  const handleRevokeForm = async (formType: FormType) => {
+    if (!clientFormsStatus || !confirmedEmail || formActionLoading[formType]) return;
 
-      const normalizedEmail = normalizeEmail(confirmedEmail);
+    const normalizedEmail = normalizeEmail(confirmedEmail);
 
-      setFormActionLoading((prev) => ({ ...prev, [formType]: true }));
-      setClientFormsStatus((prev) => ({
-        ...prev!,
-        forms: {
-          ...prev!.forms,
-          [formType]: { ...prev!.forms[formType], activeToken: false },
-        },
-      }));
+    setFormActionLoading((prev) => ({ ...prev, [formType]: true }));
+    setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
 
-      const { ok, data } = await revokeFormToken(normalizedEmail, formType);
+    const { ok, data } = await revokeFormToken(normalizedEmail, formType);
 
-      if (!ok) {
-        setClientFormsStatus((prev) => ({
-          ...prev!,
-          forms: {
-            ...prev!.forms,
-            [formType]: { ...prev!.forms[formType], activeToken: true },
-          },
-        }));
-        setError(data.error || `Failed to revoke ${formType} form`);
-      } else {
-        setClientFormsStatus((prev) => ({
-          ...prev!,
-          forms: {
-            ...prev!.forms,
-            [formType]: {
-              ...prev!.forms[formType],
-              activeToken: false,
-              revokedAt: data.revokedAt ?? null,
-            },
-          },
-        }));
-      }
+    if (!ok) {
+      setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
+      setError(data.error || `Failed to revoke ${formType} form`);
+    } else {
+      setClientFormsStatus(
+        updateFormStatus(formType, { activeToken: false, revokedAt: data.revokedAt ?? null })
+      );
+    }
 
-      setFormActionLoading((prev) => ({ ...prev, [formType]: false }));
-    },
-    [confirmedEmail, formActionLoading]
-  );
+    setFormActionLoading((prev) => ({ ...prev, [formType]: false }));
+  };
 
   const handleDeleteClient = async () => {
     if (loading) return;
@@ -305,9 +251,8 @@ export default function Dashboard() {
         setSuccessMessage("");
         return;
       }
-      setSuccessMessage(`Client ${confirmedEmail} deleted successfully`);
-      setError("");
       handleClear();
+      setSuccessMessage(`Client ${confirmedEmail} deleted successfully`);
     } finally {
       setLoading(false);
     }
@@ -463,7 +408,7 @@ export default function Dashboard() {
       {showRevokeModal && revokeFormType && (
         <RevokeConfirmModal
           closing={closingRevokeModal}
-          onConfirm={handleConfirmRevoke}
+          onConfirm={() => handleConfirmRevoke(revokeFormType)}
           onCancel={closeRevokeModal}
           onCloseFinished={handleCloseFinished}
         />

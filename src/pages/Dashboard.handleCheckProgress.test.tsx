@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import {
@@ -51,7 +52,7 @@ describe("Dashboard - handleCheckProgress", () => {
   const setClientFormsStatusMock = vi.fn();
 
   beforeEach(() => {
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
       clientFormsStatus: null,
@@ -60,7 +61,7 @@ describe("Dashboard - handleCheckProgress", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
   });
 
   afterEach(() => {
@@ -167,7 +168,7 @@ describe("Dashboard - handleCheckProgress", () => {
     const setClientFormsStatusMock = vi.fn();
     const setEmailMock = vi.fn();
 
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
       clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: {} as never },
@@ -176,7 +177,7 @@ describe("Dashboard - handleCheckProgress", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
@@ -236,7 +237,7 @@ describe("Dashboard - handleCheckProgress", () => {
     const setClientFormsStatusMock = vi.fn();
     const setEmailMock = vi.fn();
 
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
       clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: {} as never },
@@ -245,7 +246,7 @@ describe("Dashboard - handleCheckProgress", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const firstClientStatus = {
       exists: true,

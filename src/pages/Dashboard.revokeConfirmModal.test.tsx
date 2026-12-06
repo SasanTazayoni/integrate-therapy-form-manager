@@ -1,3 +1,4 @@
+import TestClientProvider from "../testUtils/TestClientProvider";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import { render, fireEvent, waitFor } from "@testing-library/react";
@@ -12,7 +13,6 @@ import {
   beforeEach,
 } from "vitest";
 import Dashboard from "./Dashboard";
-import { ClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import * as formsApi from "../api/formsFrontend";
@@ -136,9 +136,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
   test("modal does NOT appear when revokeFormType is null", () => {
     const { queryByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -153,9 +153,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId, queryByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -181,9 +181,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId, queryByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -229,9 +229,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -274,7 +274,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider
+        <TestClientProvider
           value={{
             email: mockEmail,
             setEmail: vi.fn(),
@@ -287,7 +287,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
           }}
         >
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -332,7 +332,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider
+        <TestClientProvider
           value={{
             email: mockEmail,
             setEmail: vi.fn(),
@@ -345,7 +345,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
           }}
         >
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -390,7 +390,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId, findByText } = render(
       <MemoryRouter>
-        <ClientContext.Provider
+        <TestClientProvider
           value={{
             email: mockEmail,
             setEmail: vi.fn(),
@@ -403,7 +403,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
           }}
         >
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -455,7 +455,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider
+        <TestClientProvider
           value={{
             email: mockEmail,
             setEmail: vi.fn(),
@@ -468,7 +468,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
           }}
         >
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -504,9 +504,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
   test("does not call revokeFormToken again if already loading", async () => {
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 

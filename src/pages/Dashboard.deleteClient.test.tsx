@@ -1,9 +1,9 @@
+import TestClientProvider from "../testUtils/TestClientProvider";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import Dashboard from "./Dashboard";
-import { ClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 
@@ -62,9 +62,9 @@ describe("Dashboard - delete client flow", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -85,6 +85,42 @@ describe("Dashboard - delete client flow", () => {
     );
   });
 
+  test("after a successful deletion, clears the dashboard and shows a confirmation", async () => {
+    vi.spyOn(clientsApi, "fetchClientStatus").mockResolvedValue({
+      ok: true,
+      data: mockClientFormsStatus,
+    });
+    vi.spyOn(clientsApi, "deleteClient").mockResolvedValue({
+      ok: true,
+      data: { message: "Deleted successfully" },
+    });
+
+    const { getByTestId, findByTestId, queryByTestId } = render(
+      <MemoryRouter>
+        <TestClientProvider value={contextValue}>
+          <Dashboard />
+        </TestClientProvider>
+      </MemoryRouter>
+    );
+
+    fireEvent.change(getByTestId("email-input"), { target: { value: "test@example.com" } });
+    fireEvent.click(getByTestId("check-button"));
+    await findByTestId("modal-button-remove");
+    await waitFor(() =>
+      expect(getByTestId("success-message")).toHaveTextContent("Retrieved data successfully")
+    );
+
+    fireEvent.click(getByTestId("modal-button-remove"));
+
+    await waitFor(() =>
+      expect(getByTestId("success-message")).toHaveTextContent(
+        "Client test@example.com deleted successfully"
+      )
+    );
+    expect(getByTestId("email-input")).toHaveValue("");
+    expect(queryByTestId("error-message")).toBeNull();
+  });
+
   test("shows error if deleteClient API fails", async () => {
     vi.spyOn(clientsApi, "fetchClientStatus").mockResolvedValue({
       ok: true,
@@ -98,9 +134,9 @@ describe("Dashboard - delete client flow", () => {
 
     const { getByTestId, findByText } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -130,9 +166,9 @@ describe("Dashboard - delete client flow", () => {
 
     const { getByTestId, findByText } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -156,9 +192,9 @@ describe("Dashboard - delete client flow", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -189,9 +225,9 @@ describe("Dashboard - delete client flow", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 

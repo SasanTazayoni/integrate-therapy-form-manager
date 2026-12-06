@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import {
@@ -63,7 +64,7 @@ describe("Dashboard - handleSendAllForms", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
       clientFormsStatus: null,
@@ -72,7 +73,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: setSuccessMessageMock,
       error: "",
       setError: setErrorMock,
-    });
+    }));
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: true, data: {} as never });
   });
 
@@ -90,7 +91,7 @@ describe("Dashboard - handleSendAllForms", () => {
   });
 
   test("send all button does nothing if clientFormsStatus is missing", async () => {
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "test@example.com",
       setEmail: setEmailMock,
       clientFormsStatus: null,
@@ -99,7 +100,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: setSuccessMessageMock,
       error: "",
       setError: setErrorMock,
-    });
+    }));
 
     const { findByText } = render(
       <MemoryRouter>
@@ -139,7 +140,7 @@ describe("Dashboard - handleSendAllForms", () => {
 
     const setEmailMockLocal = vi.fn();
     const setClientFormsStatusMockLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
@@ -148,7 +149,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -214,7 +215,7 @@ describe("Dashboard - handleSendAllForms", () => {
 
     const setEmailMockLocal = vi.fn();
     const setClientFormsStatusMockLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
@@ -223,7 +224,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -284,7 +285,7 @@ describe("Dashboard - handleSendAllForms", () => {
 
     const setEmailMockLocal = vi.fn();
     const setClientFormsStatusMockLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
@@ -293,7 +294,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -354,7 +355,7 @@ describe("Dashboard - handleSendAllForms", () => {
 
     const setEmailMockLocal = vi.fn();
     const setClientFormsStatusMockLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
@@ -363,7 +364,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -410,7 +411,7 @@ describe("Dashboard - handleSendAllForms", () => {
     vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: {} as never });
 
     const setClientFormsStatusLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
       clientFormsStatus: null,
       setEmail: vi.fn(),
@@ -419,7 +420,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
 
     const { getByTestId, queryByTestId, findByText } = render(
       <MemoryRouter>

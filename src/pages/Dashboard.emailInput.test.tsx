@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import {
   describe,
   test,
@@ -33,7 +34,7 @@ describe("Dashboard - email input behavior", () => {
   const setClientFormsStatusMock = vi.fn();
 
   beforeEach(() => {
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
       clientFormsStatus: null,
@@ -42,7 +43,7 @@ describe("Dashboard - email input behavior", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
   });
 
   afterEach(() => {

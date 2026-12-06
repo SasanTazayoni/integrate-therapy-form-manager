@@ -1,3 +1,4 @@
+import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, waitFor, act } from "@testing-library/react";
 import React from "react";
@@ -71,7 +72,7 @@ const mockClientFormsStatus = {
 describe("Dashboard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: vi.fn(),
       clientFormsStatus: null,
@@ -80,13 +81,13 @@ describe("Dashboard", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
     vi.mocked(normalizeEmail).mockImplementation((e: string) => e?.toLowerCase().trim() ?? "");
     vi.mocked(validateEmail).mockReturnValue(true);
   });
 
   const renderWithConfirmedEmail = async () => {
-    vi.mocked(useClientContext).mockReturnValue({
+    vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "test@example.com",
       setEmail: vi.fn(),
       clientFormsStatus: null,
@@ -95,7 +96,7 @@ describe("Dashboard", () => {
       setSuccessMessage: vi.fn(),
       error: "",
       setError: vi.fn(),
-    });
+    }));
     vi.mocked(fetchClientStatus).mockResolvedValue({ ok: true, data: mockClientFormsStatus });
 
     const result = render(<Dashboard />);

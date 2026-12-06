@@ -23,5 +23,5 @@ export type FormStatus = {
   submittedAt?: string;
   tokenSentAt?: string;
   tokenExpiresAt?: string;
-  revokedAt?: string;
+  revokedAt?: string | null;
 };

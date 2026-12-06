@@ -69,4 +69,47 @@ describe("ClientContext", () => {
       BECKS: false,
     });
   });
+
+  test("keeps the same context value when the provider re-renders without a state change", () => {
+    const seen: ReturnType<typeof useClientContext>[] = [];
+    const TestComponent = () => {
+      seen.push(useClientContext());
+      return null;
+    };
+
+    const { rerender } = render(
+      <ClientProvider>
+        <TestComponent />
+      </ClientProvider>
+    );
+    rerender(
+      <ClientProvider>
+        <TestComponent />
+      </ClientProvider>
+    );
+
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toBe(seen[0]);
+  });
+
+  test("gives a new context value when state changes", () => {
+    const seen: ReturnType<typeof useClientContext>[] = [];
+    const TestComponent = () => {
+      seen.push(useClientContext());
+      return null;
+    };
+
+    render(
+      <ClientProvider>
+        <TestComponent />
+      </ClientProvider>
+    );
+    act(() => {
+      seen[0]!.setEmail("test@example.com");
+    });
+
+    const latest = seen[seen.length - 1]!;
+    expect(latest).not.toBe(seen[0]);
+    expect(latest.email).toBe("test@example.com");
+  });
 });

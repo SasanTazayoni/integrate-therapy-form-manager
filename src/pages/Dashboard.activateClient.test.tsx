@@ -1,9 +1,9 @@
+import TestClientProvider from "../testUtils/TestClientProvider";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import Dashboard from "./Dashboard";
-import { ClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 
@@ -62,9 +62,9 @@ describe("Dashboard - activate client flow", () => {
 
     const { getByTestId, findByText } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -100,9 +100,9 @@ describe("Dashboard - activate client flow", () => {
 
     const { getByTestId, findByText } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -135,9 +135,9 @@ describe("Dashboard - activate client flow", () => {
 
     const { getByTestId, findByText } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -161,9 +161,9 @@ describe("Dashboard - activate client flow", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -193,9 +193,9 @@ describe("Dashboard - activate client flow", () => {
 
     const { getByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
@@ -228,9 +228,9 @@ describe("Dashboard - activate client flow", () => {
 
     const { getByTestId, findByText, queryByTestId } = render(
       <MemoryRouter>
-        <ClientContext.Provider value={contextValue}>
+        <TestClientProvider value={contextValue}>
           <Dashboard />
-        </ClientContext.Provider>
+        </TestClientProvider>
       </MemoryRouter>
     );
 
