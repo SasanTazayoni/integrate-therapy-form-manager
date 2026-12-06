@@ -10,9 +10,9 @@ export const findClientByEmail = async (
   });
 };
 
-export const getFormsByClientId = async (clientId: string) => {
+export const getFormsByClientId = async (client_id: string) => {
   return prisma.form.findMany({
-    where: { clientId },
+    where: { client_id },
     include: { bdiResult: true, baiResult: true, ysqResult: true, smiResult: true },
   });
 };
@@ -26,7 +26,7 @@ export const createNewClient = async (data: {
 }): Promise<Client> => {
   return prisma.$transaction(async (tx) => {
     const client = await tx.client.create({ data });
-    await recordAudit(tx, [{ event: AuditEventType.client_created, clientId: client.id }]);
+    await recordAudit(tx, [{ event: AuditEventType.client_created, client_id: client.id }]);
     return client;
   });
 };

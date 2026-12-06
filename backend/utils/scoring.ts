@@ -2,8 +2,8 @@ import type { Prisma } from "@prisma/client";
 import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
 
 type Answers = Record<string, number>;
-type YsqScores = Omit<Prisma.YsqResultUncheckedCreateInput, "formId" | "form_type">;
-type SmiScores = Omit<Prisma.SmiResultUncheckedCreateInput, "formId" | "form_type">;
+type YsqScores = Omit<Prisma.YsqResultUncheckedCreateInput, "form_id" | "form_type">;
+type SmiScores = Omit<Prisma.SmiResultUncheckedCreateInput, "form_id" | "form_type">;
 
 export function readAnswers(raw: unknown, itemIds: string[], min: number, max: number): Answers | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;

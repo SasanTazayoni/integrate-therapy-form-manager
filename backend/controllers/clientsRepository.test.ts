@@ -38,13 +38,13 @@ describe("clientsRepository", () => {
   });
 
   test("getFormsByClientId loads the client's forms with their results", async () => {
-    const mockForms = [{ id: "1", clientId: "123" }];
+    const mockForms = [{ id: "1", client_id: "123" }];
     mockPrisma.form.findMany = vi.fn().mockResolvedValue(mockForms);
 
     const result = await getFormsByClientId("123");
 
     expect(mockPrisma.form.findMany).toHaveBeenCalledWith({
-      where: { clientId: "123" },
+      where: { client_id: "123" },
       include: { bdiResult: true, baiResult: true, ysqResult: true, smiResult: true },
     });
     expect(result).toEqual(mockForms);

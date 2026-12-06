@@ -27,18 +27,18 @@ export async function deactivateClient(
       });
 
       const revokedForms = await tx.form.updateManyAndReturn({
-        where: { clientId: updatedClient.id, status: FormStatus.pending },
+        where: { client_id: updatedClient.id, status: FormStatus.pending },
         data: { status: FormStatus.revoked, revoked_at: now },
         select: { id: true, form_type: true },
       });
 
       await recordAudit(tx, [
-        { event: AuditEventType.client_deactivated, clientId: updatedClient.id },
+        { event: AuditEventType.client_deactivated, client_id: updatedClient.id },
         ...revokedForms.map((form) => ({
           event: AuditEventType.form_revoked_on_deactivation,
-          clientId: updatedClient.id,
-          formId: form.id,
-          formType: form.form_type,
+          client_id: updatedClient.id,
+          form_id: form.id,
+          form_type: form.form_type,
         })),
       ]);
 
@@ -68,7 +68,7 @@ export async function activateClient(
           inactivated_at: null,
         },
       });
-      await recordAudit(tx, [{ event: AuditEventType.client_activated, clientId: updatedClient.id }]);
+      await recordAudit(tx, [{ event: AuditEventType.client_activated, client_id: updatedClient.id }]);
       return updatedClient;
     });
 

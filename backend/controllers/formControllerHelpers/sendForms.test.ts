@@ -38,7 +38,7 @@ describe("createAndSendForms", () => {
 
     expect(tx.form.updateMany).toHaveBeenCalledWith({
       where: {
-        clientId: "client-1",
+        client_id: "client-1",
         form_type: { in: ["YSQ", "SMI"] },
         status: "pending",
         token_expires_at: { lt: expect.any(Date) },

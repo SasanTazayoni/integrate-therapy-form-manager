@@ -67,7 +67,7 @@ export const sendMultipleForms = async (
 
     const blocking = await prisma.form.findMany({
       where: {
-        clientId: client.id,
+        client_id: client.id,
         OR: [
           { status: FormStatus.pending, token_expires_at: { gte: new Date() } },
           { status: FormStatus.submitted, form_type: { not: "SMI" } },
@@ -155,7 +155,7 @@ export const revokeFormToken = async (
     const revoked = await prisma.$transaction(async (tx) => {
       const forms = await tx.form.updateManyAndReturn({
         where: {
-          clientId: client.id,
+          client_id: client.id,
           form_type: formType,
           status: FormStatus.pending,
         },
@@ -166,9 +166,9 @@ export const revokeFormToken = async (
         tx,
         forms.map((form) => ({
           event: AuditEventType.form_revoked,
-          clientId: client.id,
-          formId: form.id,
-          formType,
+          client_id: client.id,
+          form_id: form.id,
+          form_type: formType,
         }))
       );
       return forms;
@@ -222,9 +222,9 @@ export const updateClientInfo = async (req: Request, res: Response) => {
       await recordAudit(tx, [
         {
           event: AuditEventType.client_info_updated,
-          clientId: form.client.id,
-          formId: form.id,
-          formType: form.form_type,
+          client_id: form.client.id,
+          form_id: form.id,
+          form_type: form.form_type,
         },
       ]);
     });

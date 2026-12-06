@@ -15,7 +15,7 @@ type SubmitRequest = Request<Record<string, string>, unknown, { token?: unknown;
 function submitHandler<Scores>(
   formType: FormType,
   score: (answers: unknown) => Scores | null,
-  saveResult: (tx: Prisma.TransactionClient, formId: string, scores: Scores) => Promise<unknown>
+  saveResult: (tx: Prisma.TransactionClient, form_id: string, scores: Scores) => Promise<unknown>
 ) {
   return async (req: SubmitRequest, res: Response) => {
     const { token, answers } = req.body ?? {};
@@ -51,7 +51,7 @@ function submitHandler<Scores>(
         if (count !== 1) throw new FormClosedError();
         await saveResult(tx, form.id, scores);
         await recordAudit(tx, [
-          { event: AuditEventType.form_submitted, clientId: form.clientId, formId: form.id, formType },
+          { event: AuditEventType.form_submitted, client_id: form.client_id, form_id: form.id, form_type: formType },
         ]);
       });
 
@@ -66,18 +66,18 @@ function submitHandler<Scores>(
   };
 }
 
-export const submitBecksForm = submitHandler("BECKS", scoreBdi, (tx, formId, scores) =>
-  tx.bdiResult.create({ data: { formId, ...scores } })
+export const submitBecksForm = submitHandler("BECKS", scoreBdi, (tx, form_id, scores) =>
+  tx.bdiResult.create({ data: { form_id, ...scores } })
 );
 
-export const submitBurnsForm = submitHandler("BURNS", scoreBai, (tx, formId, scores) =>
-  tx.baiResult.create({ data: { formId, ...scores } })
+export const submitBurnsForm = submitHandler("BURNS", scoreBai, (tx, form_id, scores) =>
+  tx.baiResult.create({ data: { form_id, ...scores } })
 );
 
-export const submitYSQForm = submitHandler("YSQ", scoreYsq, (tx, formId, scores) =>
-  tx.ysqResult.create({ data: { formId, ...scores } })
+export const submitYSQForm = submitHandler("YSQ", scoreYsq, (tx, form_id, scores) =>
+  tx.ysqResult.create({ data: { form_id, ...scores } })
 );
 
-export const submitSMIForm = submitHandler("SMI", scoreSmi, (tx, formId, scores) =>
-  tx.smiResult.create({ data: { formId, ...scores } })
+export const submitSMIForm = submitHandler("SMI", scoreSmi, (tx, form_id, scores) =>
+  tx.smiResult.create({ data: { form_id, ...scores } })
 );

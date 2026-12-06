@@ -11,7 +11,7 @@ export const deleteClientByEmail = async (email: string) => {
       }
 
       const deletedClient = await tx.client.delete({ where: { id: client.id } });
-      await recordAudit(tx, [{ event: AuditEventType.client_deleted, clientId: client.id }]);
+      await recordAudit(tx, [{ event: AuditEventType.client_deleted, client_id: client.id }]);
       return deletedClient;
     });
   } catch (error) {

@@ -6,8 +6,8 @@ describe("recordAudit", () => {
     const db = { auditEvent: { createMany: vi.fn() } };
 
     await recordAudit(db as never, [
-      { event: "client_deleted", clientId: "c1" },
-      { event: "form_sent", clientId: "c1", formId: "f1", formType: "YSQ" },
+      { event: "client_deleted", client_id: "c1" },
+      { event: "form_sent", client_id: "c1", form_id: "f1", form_type: "YSQ" },
     ]);
 
     expect(db.auditEvent.createMany).toHaveBeenCalledTimes(1);

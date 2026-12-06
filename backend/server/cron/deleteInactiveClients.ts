@@ -28,7 +28,7 @@ export async function deleteInactiveClientsOlderThanOneYear(now = new Date()): P
 
       await recordAudit(
         tx,
-        deletedIds.map((clientId) => ({ event: AuditEventType.client_auto_deleted, clientId }))
+        deletedIds.map((client_id) => ({ event: AuditEventType.client_auto_deleted, client_id }))
       );
       return deletedIds.length;
     });

@@ -2,9 +2,9 @@ import type { AuditEventType, FormType, Prisma } from "@prisma/client";
 
 export type AuditEntry = {
   event: AuditEventType;
-  clientId?: string | null;
-  formId?: string | null;
-  formType?: FormType | null;
+  client_id?: string | null;
+  form_id?: string | null;
+  form_type?: FormType | null;
 };
 
 type AuditWriter = Pick<Prisma.TransactionClient, "auditEvent">;
@@ -14,9 +14,9 @@ export async function recordAudit(db: AuditWriter, entries: AuditEntry[]): Promi
   await db.auditEvent.createMany({
     data: entries.map((entry) => ({
       event: entry.event,
-      client_id: entry.clientId ?? null,
-      form_id: entry.formId ?? null,
-      form_type: entry.formType ?? null,
+      client_id: entry.client_id ?? null,
+      form_id: entry.form_id ?? null,
+      form_type: entry.form_type ?? null,
     })),
   });
 }

@@ -376,7 +376,7 @@ describe("formController", () => {
     await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
 
     expect(mockPrisma.form.updateManyAndReturn).toHaveBeenCalledWith({
-      where: { clientId: "1", form_type: "YSQ", status: "pending" },
+      where: { client_id: "1", form_type: "YSQ", status: "pending" },
       data: { status: "revoked", revoked_at: expect.any(Date) },
       select: { id: true },
     });
@@ -504,7 +504,7 @@ describe("formController", () => {
     await sendMultipleForms(multiReq("test@test.com"), multiRes());
     expect(mockPrisma.form.findMany).toHaveBeenCalledWith({
       where: {
-        clientId: "1",
+        client_id: "1",
         OR: [
           { status: "pending", token_expires_at: { gte: expect.any(Date) } },
           { status: "submitted", form_type: { not: "SMI" } },

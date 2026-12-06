@@ -56,7 +56,7 @@ const res = () =>
 const req = (body: unknown) => ({ body }) as unknown as Request;
 const validForm = (form_type: string) => ({
   id: "form-1",
-  clientId: "client-1",
+  client_id: "client-1",
   form_type,
   client: { status: "active" },
 });
@@ -83,7 +83,7 @@ describe.each(handlers)("$name submission", ({ name, handler, model, answers, ex
       data: { status: "submitted", submitted_at: expect.any(Date) },
     });
     expect(tx[model].create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ formId: "form-1", ...expected }),
+      data: expect.objectContaining({ form_id: "form-1", ...expected }),
     });
     expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "form_submitted", client_id: "client-1", form_id: "form-1", form_type: name }],

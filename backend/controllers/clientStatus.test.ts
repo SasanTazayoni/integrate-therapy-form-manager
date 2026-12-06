@@ -45,7 +45,7 @@ describe("deactivateClient", () => {
 
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(tx.form.updateManyAndReturn).toHaveBeenCalledWith({
-      where: { clientId: "client-1", status: "pending" },
+      where: { client_id: "client-1", status: "pending" },
       data: { status: "revoked", revoked_at: expect.any(Date) },
       select: { id: true, form_type: true },
     });

@@ -66,8 +66,8 @@ model Client {
 
 model Form {
   id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  client           Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  clientId         String     @map("client_id") @db.Uuid
+  client           Client     @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  client_id        String     @db.Uuid
   form_type        FormType
   status           FormStatus @default(pending)
   /// SHA-256 (hex) of the token in the client's form link. The token itself is
@@ -88,7 +88,7 @@ model Form {
   // Target for the result tables' composite foreign keys, so a result row can
   // only ever be attached to a form of the matching type.
   @@unique([id, form_type])
-  @@index([clientId, form_type])
+  @@index([client_id, form_type])
   @@map("form")
 }
 
@@ -96,32 +96,32 @@ model Form {
 
 /// Beck Depression Inventory: 21 items scored 0-3.
 model BdiResult {
-  formId    String   @id @map("form_id") @db.Uuid
+  form_id   String   @id @db.Uuid
   form_type FormType @default(BECKS)
-  form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  form      Form     @relation(fields: [form_id, form_type], references: [id, form_type], onDelete: Cascade)
   bdi_score Int
 
-  @@unique([formId, form_type])
+  @@unique([form_id, form_type])
   @@map("bdi_result")
 }
 
 /// Burns Anxiety Inventory: 33 items scored 0-3.
 model BaiResult {
-  formId    String   @id @map("form_id") @db.Uuid
+  form_id   String   @id @db.Uuid
   form_type FormType @default(BURNS)
-  form      Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  form      Form     @relation(fields: [form_id, form_type], references: [id, form_type], onDelete: Cascade)
   bai_score Int
 
-  @@unique([formId, form_type])
+  @@unique([form_id, form_type])
   @@map("bai_result")
 }
 
 /// Young Schema Questionnaire: 18 schemas, items scored 1-6.
 /// *_score = sum of all answers; *_456 = sum of answers that are 4, 5 or 6.
 model YsqResult {
-  formId       String   @id @map("form_id") @db.Uuid
+  form_id      String   @id @db.Uuid
   form_type    FormType @default(YSQ)
-  form         Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  form         Form     @relation(fields: [form_id, form_type], references: [id, form_type], onDelete: Cascade)
   ysq_ed_score Int
   ysq_ed_456   Int
   ysq_ab_score Int
@@ -159,15 +159,15 @@ model YsqResult {
   ysq_pu_score Int
   ysq_pu_456   Int
 
-  @@unique([formId, form_type])
+  @@unique([form_id, form_type])
   @@map("ysq_result")
 }
 
 /// Schema Mode Inventory: 14 modes, each the average of its items (scored 1-6).
 model SmiResult {
-  formId        String   @id @map("form_id") @db.Uuid
+  form_id       String   @id @db.Uuid
   form_type     FormType @default(SMI)
-  form          Form     @relation(fields: [formId, form_type], references: [id, form_type], onDelete: Cascade)
+  form          Form     @relation(fields: [form_id, form_type], references: [id, form_type], onDelete: Cascade)
   smi_vc_score  Float
   smi_ac_score  Float
   smi_ec_score  Float
@@ -183,7 +183,7 @@ model SmiResult {
   smi_dc_score  Float
   smi_ha_score  Float
 
-  @@unique([formId, form_type])
+  @@unique([form_id, form_type])
   @@map("smi_result")
 }
 

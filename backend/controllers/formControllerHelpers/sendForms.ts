@@ -8,7 +8,7 @@ import { computeExpiry, generateToken, hashToken } from "../../utils/tokens";
 export type FormLink = { formType: FormType; token: string };
 
 export async function createAndSendForms(
-  clientId: string,
+  client_id: string,
   formTypes: FormType[],
   sendEmail: (links: FormLink[]) => Promise<void>
 ): Promise<Form[]> {
@@ -18,7 +18,7 @@ export async function createAndSendForms(
   const forms = await prisma.$transaction(async (tx) => {
     await tx.form.updateMany({
       where: {
-        clientId,
+        client_id,
         form_type: { in: formTypes },
         status: FormStatus.pending,
         token_expires_at: { lt: now },
@@ -31,7 +31,7 @@ export async function createAndSendForms(
       created.push(
         await tx.form.create({
           data: {
-            clientId,
+            client_id,
             form_type: link.formType,
             token_hash: hashToken(link.token),
             token_sent_at: now,
@@ -55,9 +55,9 @@ export async function createAndSendForms(
       prisma,
       forms.map((form) => ({
         event: AuditEventType.form_sent,
-        clientId,
-        formId: form.id,
-        formType: form.form_type,
+        client_id,
+        form_id: form.id,
+        form_type: form.form_type,
       }))
     );
   } catch (error) {
