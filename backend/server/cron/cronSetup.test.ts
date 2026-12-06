@@ -1,4 +1,4 @@
-import { describe, test, vi, beforeEach, expect, type Mock } from "vitest";
+import { describe, test, vi, beforeEach, afterEach, expect, type Mock } from "vitest";
 
 vi.mock("./deleteInactiveClients", () => ({
   deleteInactiveClientsOlderThanOneYear: vi.fn(),
@@ -69,6 +69,23 @@ describe("cron callback execution", () => {
     } finally {
       consoleErrorMock.mockRestore();
     }
+  });
+});
+
+describe("when CRON_ENABLED is false", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  test("does not schedule the cleanup", async () => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    vi.stubEnv("CRON_ENABLED", "false");
+    const cron = (await import("node-cron")).default as unknown as { schedule: Mock };
+
+    await import("./cronSetup");
+
+    expect(cron.schedule).not.toHaveBeenCalled();
   });
 });
 

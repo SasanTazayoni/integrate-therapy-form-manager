@@ -19,6 +19,16 @@ describe("recordAudit", () => {
     });
   });
 
+  test("writes null for every id that is not given", async () => {
+    const db = { auditEvent: { createMany: vi.fn() } };
+
+    await recordAudit(db as never, [{ event: "client_activated" }]);
+
+    expect(db.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "client_activated", client_id: null, form_id: null, form_type: null }],
+    });
+  });
+
   test("does nothing when there is nothing to record", async () => {
     const db = { auditEvent: { createMany: vi.fn() } };
     await recordAudit(db as never, []);

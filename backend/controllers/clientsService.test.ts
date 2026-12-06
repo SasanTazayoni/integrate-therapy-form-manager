@@ -207,6 +207,26 @@ describe("getClientFormsStatus", () => {
     setup([], { name: null });
     expect((await getClientFormsStatus("test@example.com")).clientName).toBeNull();
   });
+
+  test("returns the date of birth as an ISO string, or null when it is not set", async () => {
+    setup([]);
+    expect((await getClientFormsStatus("test@example.com")).clientDob).toBe("1990-01-01T00:00:00.000Z");
+
+    setup([], { dob: null });
+    expect((await getClientFormsStatus("test@example.com")).clientDob).toBeNull();
+  });
+
+  test("returns a null submission date for a BDI or BAI result whose form has no submitted_at", async () => {
+    setup([
+      makeForm({ form_type: "BECKS", status: "submitted", bdiResult: { bdi_score: 5 } }),
+      makeForm({ form_type: "BURNS", status: "submitted", baiResult: { bai_score: 5 } }),
+    ]);
+
+    const result = await getClientFormsStatus("test@example.com");
+
+    expect(result.scores!.bdi!.submitted_at).toBeNull();
+    expect(result.scores!.bai!.submitted_at).toBeNull();
+  });
 });
 
 describe("createClient", () => {

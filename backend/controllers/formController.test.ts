@@ -657,6 +657,23 @@ describe("formController", () => {
     });
   });
 
+  test("returns null scores for an SMI form without a result row", async () => {
+    mockPrisma.client.findUnique.mockResolvedValue({
+      id: "1",
+      name: "John Doe",
+      forms: [{ id: "form1", submitted_at: new Date("2025-01-01T00:00:00Z"), smiResult: null }],
+    } as unknown as Client);
+
+    const req = { query: { email: "test@test.com" } } as unknown as GetAllSMIFormsReq;
+    const res = { json: vi.fn() } as unknown as GetAllSMIFormsRes;
+
+    await getAllSubmittedSMIForms(req, res);
+
+    const [{ smiForms }] = vi.mocked(res.json).mock.calls[0] as [{ smiForms: { smiScores: Record<string, unknown> }[] }];
+    expect(Object.keys(smiForms[0]!.smiScores)).toHaveLength(14);
+    expect(Object.values(smiForms[0]!.smiScores).every((v) => v === null)).toBe(true);
+  });
+
   test("returns submitted SMI forms correctly", async () => {
     mockPrisma.client.findUnique.mockResolvedValue({
       id: "1",
