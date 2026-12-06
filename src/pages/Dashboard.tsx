@@ -64,14 +64,7 @@ export default function Dashboard() {
   const isInactive = clientFormsStatus?.inactive ?? false;
   const isFormActionInProgress = Object.values(formActionLoading).some(Boolean);
 
-  const handleCheckProgressRef = useRef<() => Promise<void>>(() => Promise.resolve());
   const initialContextEmailRef = useRef(contextEmail);
-
-  useEffect(() => {
-    if (initialContextEmailRef.current) {
-      handleCheckProgressRef.current();
-    }
-  }, []);
 
   useEffect(
     () => setContextClientFormsStatus(clientFormsStatus),
@@ -133,7 +126,14 @@ export default function Dashboard() {
     setLoading(false);
   }, [email, confirmedEmail]);
 
+  const handleCheckProgressRef = useRef(handleCheckProgress);
   handleCheckProgressRef.current = handleCheckProgress;
+
+  useEffect(() => {
+    if (initialContextEmailRef.current) {
+      handleCheckProgressRef.current();
+    }
+  }, []);
 
   const handleClear = () => {
     setEmail("");

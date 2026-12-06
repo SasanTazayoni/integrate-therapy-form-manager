@@ -395,4 +395,49 @@ describe("Dashboard - handleSendAllForms", () => {
       expect(sendAllButton).not.toBeDisabled();
     });
   });
+
+  test("keeps the current status when the refresh after sending all forms fails", async () => {
+    const mockClientStatus = {
+      exists: true,
+      clientStatus: "active" as const,
+      inactive: false,
+      formsCompleted: 0,
+      forms: { YSQ: { activeToken: false, submitted: false }, SMI: { activeToken: false, submitted: false }, BECKS: { activeToken: false, submitted: false }, BURNS: { activeToken: false, submitted: false } } as never,
+    };
+    vi.mocked(clientsApi.fetchClientStatus)
+      .mockResolvedValueOnce({ ok: true, data: mockClientStatus })
+      .mockResolvedValueOnce({ ok: false, data: { error: "Refresh failed" } } as never);
+    vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: {} as never });
+
+    const setClientFormsStatusLocal = vi.fn();
+    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+      email: "",
+      clientFormsStatus: null,
+      setEmail: vi.fn(),
+      setClientFormsStatus: setClientFormsStatusLocal,
+      successMessage: "",
+      setSuccessMessage: vi.fn(),
+      error: "",
+      setError: vi.fn(),
+    });
+
+    const { getByTestId, queryByTestId, findByText } = render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(getByTestId("email-input"), { target: { value: "test@example.com" } });
+    fireEvent.click(getByTestId("check-button"));
+    await waitFor(() => expect(getByTestId("success-message")).toBeInTheDocument());
+
+    fireEvent.click(getByTestId("send-all-forms-button"));
+
+    await waitFor(() => expect(clientsApi.fetchClientStatus).toHaveBeenCalledTimes(2));
+    await findByText("All eligible forms have been sent successfully");
+    expect(queryByTestId("error-message")).toBeNull();
+    expect(setClientFormsStatusLocal).not.toHaveBeenCalledWith(
+      expect.objectContaining({ error: "Refresh failed" })
+    );
+  });
 });

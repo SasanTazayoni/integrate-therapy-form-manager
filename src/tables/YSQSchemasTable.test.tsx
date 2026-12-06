@@ -180,6 +180,26 @@ describe("YSQSchemasTable", () => {
     expect(score456Cell).toHaveClass("text-gray-300");
   });
 
+  test("colours a rating containing 'Severe' red, and only that row", () => {
+    const { getAllByRole } = render(
+      <YSQSchemasTable
+        selectedColumn="456"
+        onHeaderClick={mockOnHeaderClick}
+        onHeaderRightClick={mockOnHeaderRightClick}
+        ysqScores={{ ysq_ed_score: "40", ysq_ab_score: "50" }}
+        ysq456Scores={{ ysq_ed_456: "30-Severe", ysq_ab_456: "20-High" }}
+      />
+    );
+
+    const ratingCells = getAllByRole("cell").filter((cell) =>
+      cell.classList.contains("rating-cell")
+    );
+    const red = ratingCells.filter((cell) => cell.classList.contains("bg-red-300"));
+
+    expect(red).toHaveLength(1);
+    expect(red[0]).toHaveTextContent("Severe");
+  });
+
   test("applies correct classes for ratings based on highlightLevel", () => {
     const ysqScores = {
       ysq_ed_score: "25-Medium",

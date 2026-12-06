@@ -305,4 +305,48 @@ describe("Dashboard - handleSendForm", () => {
     await findByText(`Failed to send ${FORM_TYPE_LOCAL} form`);
     expect(sendButton).not.toBeDisabled();
   });
+
+  test("keeps the current status when the refresh after sending a form fails", async () => {
+    const mockClientStatus = {
+      exists: true,
+      clientStatus: "active" as const,
+      inactive: false,
+      formsCompleted: 0,
+      forms: { [FORM_TYPE]: { submitted: false, activeToken: false } } as never,
+    };
+    vi.mocked(clientsApi.fetchClientStatus)
+      .mockResolvedValueOnce({ ok: true, data: mockClientStatus })
+      .mockResolvedValueOnce({ ok: false, data: { error: "Refresh failed" } } as never);
+    vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: {} as never });
+
+    const setClientFormsStatusLocal = vi.fn();
+    vi.mocked(ClientContextModule.useClientContext).mockReturnValue({
+      email: "",
+      clientFormsStatus: null,
+      setEmail: vi.fn(),
+      setClientFormsStatus: setClientFormsStatusLocal,
+      successMessage: "",
+      setSuccessMessage: vi.fn(),
+      error: "",
+      setError: vi.fn(),
+    });
+
+    const { getByTestId, queryByTestId } = render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(getByTestId("email-input"), { target: { value: "test@example.com" } });
+    fireEvent.click(getByTestId("check-button"));
+    await waitFor(() => expect(getByTestId("success-message")).toBeInTheDocument());
+
+    fireEvent.click(getByTestId(`send-${FORM_TYPE}-button`));
+
+    await waitFor(() => expect(clientsApi.fetchClientStatus).toHaveBeenCalledTimes(2));
+    expect(queryByTestId("error-message")).toBeNull();
+    expect(setClientFormsStatusLocal).not.toHaveBeenCalledWith(
+      expect.objectContaining({ error: "Refresh failed" })
+    );
+  });
 });

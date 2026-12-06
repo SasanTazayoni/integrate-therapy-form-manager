@@ -422,6 +422,54 @@ describe("YSQ Component", () => {
     renderSpy.mockRestore();
   });
 
+  test("ignores null and repeated refs, so ArrowDown still reaches the next question", () => {
+    const questionRefs: { focus: Mock }[] = [];
+
+    const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
+      item,
+      onArrowDown,
+      ref,
+    }: {
+      item: { id: number; prompt: string };
+      onArrowDown?: () => void;
+      ref?: (el: { focus: () => void } | null) => void;
+    }) => {
+      const inputRef = { focus: vi.fn() };
+      ref?.(null);
+      ref?.(inputRef);
+      ref?.(inputRef);
+      questionRefs.push(inputRef);
+      return (
+        <div
+          data-testid={`question-${item.id}`}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") onArrowDown?.();
+          }}
+        >
+          {item.prompt}
+        </div>
+      );
+    }) as never);
+
+    vi.spyOn(useYSQFormHook, "default").mockReturnValue(baseYSQForm);
+
+    const { getByTestId } = render(
+      <MemoryRouter>
+        <YSQ />
+      </MemoryRouter>,
+    );
+
+    fireEvent.keyDown(
+      getByTestId(`question-${YSQEmotionalDeprivation[0].id}`),
+      { key: "ArrowDown" },
+    );
+
+    expect(questionRefs[0]!.focus).not.toHaveBeenCalled();
+    expect(questionRefs[1]!.focus).toHaveBeenCalledTimes(1);
+
+    renderSpy.mockRestore();
+  });
+
   test("ArrowUp focuses the previous input", () => {
     const questionRefs: { focus: Mock }[] = [];
 

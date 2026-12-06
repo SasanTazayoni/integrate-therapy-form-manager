@@ -214,4 +214,37 @@ describe("Dashboard - activate client flow", () => {
       expect(activateClientMock).toHaveBeenCalledTimes(1);
     });
   });
+
+  test("keeps the current status when the refresh after activate fails", async () => {
+    const fetchSpy = vi.spyOn(clientsApi, "fetchClientStatus");
+    fetchSpy.mockClear();
+    fetchSpy
+      .mockResolvedValueOnce({ ok: true, data: mockClientFormsStatus })
+      .mockResolvedValueOnce({ ok: false, data: { error: "Refresh failed" } } as never);
+    vi.spyOn(clientsApi, "activateClient").mockResolvedValue({
+      ok: true,
+      data: { message: "", client: { id: "", email: "", name: "", status: "", inactivated_at: null, delete_inactive: null } },
+    });
+
+    const { getByTestId, findByText, queryByTestId } = render(
+      <MemoryRouter>
+        <ClientContext.Provider value={contextValue}>
+          <Dashboard />
+        </ClientContext.Provider>
+      </MemoryRouter>
+    );
+
+    fireEvent.change(getByTestId("email-input"), { target: { value: "test@example.com" } });
+    fireEvent.click(getByTestId("check-button"));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(getByTestId("modal-button-activate"));
+
+    await findByText("Client test@example.com activated successfully");
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(queryByTestId("error-message")).toBeNull();
+    expect(contextValue.setClientFormsStatus).not.toHaveBeenCalledWith(
+      expect.objectContaining({ error: "Refresh failed" })
+    );
+  });
 });

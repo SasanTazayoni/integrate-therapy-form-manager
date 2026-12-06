@@ -393,6 +393,52 @@ describe("SMI Component", () => {
     renderSpy.mockRestore();
   });
 
+  test("ignores null and repeated refs, so ArrowDown still reaches the next question", () => {
+    const questionRefs: { focus: Mock }[] = [];
+
+    const renderSpy = vi
+      .spyOn(SMIQuestions, "default")
+      .mockImplementation(
+        (({ item, onArrowDown, ref }: {
+          item: Item;
+          onArrowDown?: () => void;
+          ref?: (el: { focus: () => void } | null) => void;
+        }) => {
+          const inputRef = { focus: vi.fn() };
+          ref?.(null);
+          ref?.(inputRef);
+          ref?.(inputRef);
+          questionRefs.push(inputRef);
+
+          return (
+            <div
+              data-testid={`question-${item.id}`}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") onArrowDown?.();
+              }}
+            >
+              {item.prompt}
+            </div>
+          );
+        }) as never
+      );
+
+    vi.spyOn(useSMIFormHook, "default").mockReturnValue(baseSMIForm);
+
+    const { getByTestId } = render(
+      <MemoryRouter>
+        <SMI />
+      </MemoryRouter>
+    );
+
+    fireEvent.keyDown(getByTestId(`question-${SMIItems[0].id}`), { key: "ArrowDown" });
+
+    expect(questionRefs[0]!.focus).not.toHaveBeenCalled();
+    expect(questionRefs[1]!.focus).toHaveBeenCalledTimes(1);
+
+    renderSpy.mockRestore();
+  });
+
   test("ArrowUp focuses the previous SMI question input", () => {
     const questionRefs: { focus: Mock }[] = [];
 
