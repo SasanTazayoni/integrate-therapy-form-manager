@@ -555,7 +555,7 @@ input.small-square-input.error {
   border: solid 2px rgb(255, 46, 46);
   background: #ffbfbf;
   transition:
-    rgb(255, 155, 155) und-color 0.3s ease,
+    background-color 0.3s ease,
     border-color 0.3s ease;
 }
 
