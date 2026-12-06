@@ -4,7 +4,9 @@ import { classifyScore } from "./SMIUtils";
 export const shouldHighlight = (rating: string) =>
   ["high", "very high"].some((r) => rating.toLowerCase().includes(r));
 
-export const getHighlightLevel = (rating: string) => {
+export type HighlightLevel = "none" | "highlight" | "severe";
+
+export const getHighlightLevel = (rating: string): HighlightLevel => {
   if (rating.toLowerCase().includes("severe")) return "severe";
   if (shouldHighlight(rating)) return "highlight";
   return "none";

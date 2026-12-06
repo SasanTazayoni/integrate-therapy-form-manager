@@ -1,7 +1,7 @@
 import { FileText, Database } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
 import { useState } from "react";
-import { getCellData } from "../utils/SMIHelpers";
+import { getCellData, type HighlightLevel } from "../utils/SMIHelpers";
 import SMISubmissionsModal from "../components/modals/SMISubmissionsModal";
 
 type SMIModesTableProps = {
@@ -16,11 +16,10 @@ type SMIModesTableProps = {
   >;
 };
 
-type CellData = {
-  score: number;
-  rating: string;
-  display: string;
-  highlightLevel: "none" | "highlight" | "severe";
+const CELL_BACKGROUND: Record<HighlightLevel, string> = {
+  severe: "bg-red-300",
+  highlight: "bg-yellow-200",
+  none: "bg-[var(--color-block--grey)]",
 };
 
 export default function SMIModesTable({
@@ -54,15 +53,8 @@ export default function SMIModesTable({
   const handleOpenSummarySheet = () => openModal();
 
   const renderTableCell = (cell: string, isLastCell: boolean) => {
-    const data = getCellData(cell, smiScores) as CellData | null;
-    const highlightLevel = data?.highlightLevel ?? "none";
-
-    const bgClass =
-      highlightLevel === "severe"
-        ? "bg-red-300"
-        : highlightLevel === "highlight"
-        ? "bg-yellow-200"
-        : "bg-[var(--color-block--grey)]";
+    const data = getCellData(cell, smiScores);
+    const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
 
     return (
       <td
@@ -111,15 +103,8 @@ export default function SMIModesTable({
   };
 
   const renderMobileCell = (cell: string) => {
-    const data = getCellData(cell, smiScores) as CellData | null;
-    const highlightLevel = data?.highlightLevel ?? "none";
-
-    const bgClass =
-      highlightLevel === "severe"
-        ? "bg-red-300"
-        : highlightLevel === "highlight"
-        ? "bg-yellow-200"
-        : "bg-[var(--color-block--grey)]";
+    const data = getCellData(cell, smiScores);
+    const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
 
     return (
       <div key={cell} className={`p-4 rounded ${bgClass}`}>
