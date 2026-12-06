@@ -24,14 +24,14 @@ export default defineConfig(({ mode }: ConfigEnv) => ({
   test: {
     exclude: ["**/node_modules/**", "**/dist/**"],
     environment: "jsdom",
-    setupFiles: "./setupTests.js",
+    setupFiles: "./setupTests.ts",
     coverage: {
       provider: "v8",
       reporter: ["text"],
       exclude: [
         "vite.config.ts",
         "eslint.config.js",
-        "setupTests.js",
+        "setupTests.ts",
         "src/main.tsx",
         "src/vite-env.d.ts",
         "src/vitest.d.ts",
