@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { initializeRippleEffect } from "../utils/ripple";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -13,12 +13,8 @@ export default function Button({
   loading = false,
   ...props
 }: ButtonProps) {
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (buttonRef.current) {
-      initializeRippleEffect(buttonRef.current);
-    }
+  const buttonRef = useCallback((button: HTMLButtonElement | null) => {
+    if (button) initializeRippleEffect(button);
   }, []);
 
   const baseClasses = `

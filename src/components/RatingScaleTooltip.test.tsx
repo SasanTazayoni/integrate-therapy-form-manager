@@ -86,4 +86,15 @@ describe("RatingScaleTooltip", () => {
     fireEvent.mouseDown(outside);
     expect(queryByText(title)).not.toBeInTheDocument();
   });
+
+  test("clicking inside the open tooltip keeps it open", () => {
+    const { getByLabelText, getByText } = render(
+      <RatingScaleTooltip title={title} items={items} />
+    );
+
+    fireEvent.click(getByLabelText(`Show ${title}`));
+    fireEvent.mouseDown(getByText(title));
+
+    expect(getByText(title)).toBeInTheDocument();
+  });
 });

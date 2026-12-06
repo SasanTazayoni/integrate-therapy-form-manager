@@ -232,6 +232,30 @@ describe("ProtectedAccess", () => {
     expect(passwordInput).toHaveValue("");
   });
 
+  test("a first-time successful login hides the modal after the closing animation", async () => {
+    const { login } = await import("../api/authFrontend");
+    vi.mocked(login).mockResolvedValueOnce({ ok: true });
+    const clearSpy = vi.spyOn(window, "clearTimeout");
+
+    const { getByRole, queryByRole } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    await act(async () => {
+      fireEvent.click(getByRole("button", { name: /login/i }));
+    });
+    expect(clearSpy).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(MODAL_CLOSE_DURATION_MS);
+    });
+
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+    clearSpy.mockRestore();
+  });
+
   test("successful login hides the modal after the closing animation", async () => {
     const { login } = await import("../api/authFrontend");
     vi.mocked(login)

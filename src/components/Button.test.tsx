@@ -36,6 +36,17 @@ describe("Button component", () => {
     rippleSpy.mockRestore();
   });
 
+  test("does not set up the ripple again on re-render or unmount", () => {
+    const rippleSpy = vi.spyOn(rippleModule, "initializeRippleEffect");
+    const { rerender, unmount } = render(<Button>First</Button>);
+
+    rerender(<Button>Second</Button>);
+    unmount();
+
+    expect(rippleSpy).toHaveBeenCalledTimes(1);
+    rippleSpy.mockRestore();
+  });
+
   test("applies disabled styles correctly", () => {
     const { getByText } = render(<Button disabled>Disabled</Button>);
     const btn = getByText("Disabled");

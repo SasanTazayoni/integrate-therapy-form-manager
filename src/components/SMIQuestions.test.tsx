@@ -71,6 +71,26 @@ describe("SMIQuestions", () => {
     expect(input.select).toHaveBeenCalled();
   });
 
+  test("ignores other keys without moving focus or blocking typing", () => {
+    const onArrowDown = vi.fn();
+    const onArrowUp = vi.fn();
+    const { getByTestId } = render(
+      <SMIQuestion
+        item={item}
+        value={3}
+        onChange={vi.fn()}
+        onArrowDown={onArrowDown}
+        onArrowUp={onArrowUp}
+      />
+    );
+
+    const notPrevented = fireEvent.keyDown(getByTestId("input-1"), { key: "Enter" });
+
+    expect(notPrevented).toBe(true);
+    expect(onArrowDown).not.toHaveBeenCalled();
+    expect(onArrowUp).not.toHaveBeenCalled();
+  });
+
   test("calls onArrowDown when ArrowDown key is pressed", () => {
     const onArrowDown = vi.fn();
     const { getByTestId } = render(

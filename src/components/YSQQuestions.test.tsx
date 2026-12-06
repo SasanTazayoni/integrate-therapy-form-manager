@@ -85,6 +85,26 @@ describe("YSQQuestions", () => {
     expect(input.select).toHaveBeenCalled();
   });
 
+  test("ignores other keys without moving focus or blocking typing", () => {
+    const onArrowDown = vi.fn();
+    const onArrowUp = vi.fn();
+    const { getByRole } = render(
+      <YSQQuestions
+        item={item}
+        value={3}
+        onChange={() => {}}
+        onArrowDown={onArrowDown}
+        onArrowUp={onArrowUp}
+      />
+    );
+
+    const notPrevented = fireEvent.keyDown(getByRole("spinbutton"), { key: "Enter" });
+
+    expect(notPrevented).toBe(true);
+    expect(onArrowDown).not.toHaveBeenCalled();
+    expect(onArrowUp).not.toHaveBeenCalled();
+  });
+
   test("calls onArrowDown when ArrowDown key is pressed", () => {
     const onArrowDown = vi.fn();
     const { getByRole } = render(

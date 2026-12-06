@@ -58,11 +58,7 @@ export default function Modal({
       <div
         className={overlayClass}
         aria-hidden={false}
-        onClick={(e) => {
-          if ((e.target as HTMLElement).classList.contains("overlay")) {
-            onOverlayClick?.();
-          }
-        }}
+        onClick={() => onOverlayClick?.()}
         onKeyDown={(e) => {
           if (e.key === "Escape" && !closing) {
             e.stopPropagation();

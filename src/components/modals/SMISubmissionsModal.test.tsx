@@ -191,6 +191,36 @@ describe("SMISubmissionsModal", () => {
     });
   });
 
+  test("ignores score keys that are not SMI modes", async () => {
+    vi.mocked(fetchAllSmiForms).mockResolvedValue({
+      ok: true,
+      data: {
+        smiForms: [
+          {
+            id: "1",
+            submittedAt: "2025-09-06T00:00:00Z",
+            smiScores: { vc: 2.5, unknown_mode: 4 },
+          },
+        ],
+      },
+    } as FetchAllSmiFormsResult);
+
+    const { getByTestId } = render(
+      <SMISubmissionsModal
+        isOpen={true}
+        onClose={mockOnClose}
+        setLocalSmiScores={mockSetLocalSmiScores}
+        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+      />
+    );
+
+    fireEvent.click(await waitFor(() => getByTestId("smi-form-item-1")));
+
+    await waitFor(() => {
+      expect(mockSetLocalSmiScores).toHaveBeenCalledWith({ smi_vc_score: "2.5" });
+    });
+  });
+
   test("sets error and clears forms if no client email is available", async () => {
     vi.mocked(useClientContext).mockReturnValue({
       email: "",
