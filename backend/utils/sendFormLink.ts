@@ -3,6 +3,7 @@ import { getEnvVar } from "./requiredEnv";
 import { getFrontendBaseUrl } from "./getFrontendBaseUrl";
 import { FORM_TITLES, type FormType } from "../data/formTypes";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
+import { EmailDeliveryError } from "./httpErrors";
 
 function getFromEmail(): string {
   return getEnvVar("FROM_EMAIL");
@@ -57,6 +58,6 @@ export async function sendFormLink({
   });
 
   if (error) {
-    throw new Error("Email delivery failed", { cause: error });
+    throw new EmailDeliveryError({ cause: error });
   }
 }

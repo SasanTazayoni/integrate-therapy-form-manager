@@ -1,3 +1,4 @@
+import { EmailDeliveryError } from "../utils/httpErrors";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
 import prisma from "../prisma/client";
@@ -215,7 +216,7 @@ describe("formController", () => {
   test("sendForm returns 502 if email delivery fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(createAndSendForms).mockRejectedValue(
-      new Error("Email delivery failed", { cause: "Resend down" })
+      new EmailDeliveryError({ cause: "Resend down" })
     );
     const res = sendFormRes();
     await sendForm(sendFormReq("test@test.com", "YSQ"), res);
@@ -571,7 +572,7 @@ describe("formController", () => {
 
   test("sendMultipleForms returns 502 if email delivery fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(createAndSendForms).mockRejectedValue(new Error("Email delivery failed"));
+    vi.mocked(createAndSendForms).mockRejectedValue(new EmailDeliveryError());
     const res = multiRes();
     await sendMultipleForms(multiReq("test@test.com"), res);
     expect(res.status).toHaveBeenCalledWith(502);

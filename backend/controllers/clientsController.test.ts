@@ -10,15 +10,18 @@ import {
 import { getClientFormsStatus, createClient } from "./clientsService";
 import { deleteClientByEmail } from "./clientDeletion";
 import { deactivateClient, activateClient } from "./clientStatus";
+import {
+  BadRequestError,
+  CLIENT_NOT_FOUND,
+  ConflictError,
+  NotFoundError,
+} from "../utils/httpErrors";
 
 vi.mock("./clientsService");
 vi.mock("./clientDeletion");
 vi.mock("./clientStatus");
 
-type MockResponse = {
-  status: Mock;
-  json: Mock;
-};
+type MockResponse = { status: Mock; json: Mock };
 
 const mockRes = (): MockResponse => {
   const res = {} as MockResponse;
@@ -27,40 +30,25 @@ const mockRes = (): MockResponse => {
   return res;
 };
 
+const call = async (
+  handler: (req: Request, res: Response) => Promise<unknown>,
+  req: Partial<Request>
+) => {
+  const res = mockRes();
+  await handler(req as Request, res as unknown as Response);
+  return res;
+};
+
+const client = { id: "client-1", email: "x@test.com" };
+
 describe("clientsController", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   describe("getClientFormsStatusHandler", () => {
-    test("returns 400 if email is missing", async () => {
-      const req = { query: {} } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(getClientFormsStatus).mockResolvedValue({ error: "Email is required" } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
-
-      await getClientFormsStatusHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({ error: "Email is required" });
-    });
-
-    test("returns 404 if client not found", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(getClientFormsStatus).mockResolvedValue({ error: "Client not found" } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
-
-      await getClientFormsStatusHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
-    });
-
-    test("returns client data if found", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
+    test("returns the client's data in the shape the dashboard expects", async () => {
       vi.mocked(getClientFormsStatus).mockResolvedValue({
         clientExists: true,
         clientName: "John",
@@ -71,8 +59,10 @@ describe("clientsController", () => {
         scores: {},
       } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
 
-      await getClientFormsStatusHandler(req, res as unknown as Response);
+      const res = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
 
+      expect(getClientFormsStatus).toHaveBeenCalledWith("x@test.com");
+      expect(res.status).not.toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledWith({
         exists: true,
         clientName: "John",
@@ -84,252 +74,103 @@ describe("clientsController", () => {
       });
     });
 
-    test("returns default empty scores if scores missing", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
+    test.each([
+      ["a missing email", new BadRequestError("Email is required"), 400],
+      ["an unknown client", new NotFoundError(CLIENT_NOT_FOUND), 404],
+    ])("returns the error's own status and message for %s", async (_label, error, status) => {
+      vi.mocked(getClientFormsStatus).mockRejectedValue(error);
 
-      vi.mocked(getClientFormsStatus).mockResolvedValue({
-        clientExists: true,
-        clientName: "John",
-        clientDob: "2000-01-01",
-        inactive: false,
-        formsStatus: {},
-        formsCompleted: 0,
-        scores: undefined,
-      } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
+      const res = await call(getClientFormsStatusHandler, { query: {} });
 
-      await getClientFormsStatusHandler(req, res as unknown as Response);
-
-      expect(res.json).toHaveBeenCalledWith({
-        exists: true,
-        clientName: "John",
-        clientDob: "2000-01-01",
-        inactive: false,
-        forms: {},
-        formsCompleted: 0,
-        scores: {
-          bdi: null,
-          bai: null,
-          ysq: {},
-          ysq456: {},
-          smi: {},
-        },
-      });
+      expect(res.status).toHaveBeenCalledWith(status);
+      expect(res.json).toHaveBeenCalledWith({ error: error.message });
     });
 
-    test("returns 500 on unexpected error", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
+    test("returns a generic 500 for an unexpected error, without leaking its message", async () => {
+      vi.mocked(getClientFormsStatus).mockRejectedValue(new Error("connection reset"));
 
-      vi.mocked(getClientFormsStatus).mockResolvedValue({ error: "Some unknown error" } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
-
-      await getClientFormsStatusHandler(req, res as unknown as Response);
+      const res = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
 
       expect(res.status).toHaveBeenCalledWith(500);
       expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
     });
-
-    test("returns null for clientName and clientDob if missing", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(getClientFormsStatus).mockResolvedValue({
-        clientExists: true,
-        clientName: undefined,
-        clientDob: undefined,
-        inactive: false,
-        formsStatus: {},
-        formsCompleted: 0,
-        scores: {},
-      } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
-
-      await getClientFormsStatusHandler(req, res as unknown as Response);
-
-      expect(res.json).toHaveBeenCalledWith({
-        exists: true,
-        clientName: null,
-        clientDob: null,
-        inactive: false,
-        forms: {},
-        formsCompleted: 0,
-        scores: {},
-      });
-    });
   });
 
   describe("createClientHandler", () => {
-    test("returns 400 if email is missing", async () => {
-      const req = { body: {} } as unknown as Request;
-      const res = mockRes();
+    test("creates the client from the request body and returns 201", async () => {
+      vi.mocked(createClient).mockResolvedValue(client as never);
 
-      vi.mocked(createClient).mockResolvedValue({ error: "Email is required" } as unknown as Awaited<ReturnType<typeof createClient>>);
+      const res = await call(createClientHandler, {
+        body: { email: "x@test.com", name: "John", dob: "2000-01-01" },
+      });
 
-      await createClientHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({ error: "Email is required" });
-    });
-
-    test("returns 201 and client if created", async () => {
-      const req = { body: { email: "test@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(createClient).mockResolvedValue({ client: { id: "123" } } as unknown as Awaited<ReturnType<typeof createClient>>);
-
-      await createClientHandler(req, res as unknown as Response);
-
+      expect(createClient).toHaveBeenCalledWith({ email: "x@test.com", name: "John", dob: "2000-01-01" });
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith({ id: "123" });
+      expect(res.json).toHaveBeenCalledWith(client);
     });
 
-    test("returns 500 on unexpected error", async () => {
-      const req = { body: { email: "test@test.com" } } as unknown as Request;
-      const res = mockRes();
+    test.each([
+      ["a missing email", new BadRequestError("Email is required"), 400],
+      ["an invalid date of birth", new BadRequestError("Please enter a valid date of birth"), 400],
+      ["an email that already exists", new ConflictError("A client with this email already exists"), 409],
+    ])("returns the error's own status and message for %s", async (_label, error, status) => {
+      vi.mocked(createClient).mockRejectedValue(error);
 
-      vi.mocked(createClient).mockResolvedValue({ error: "Database unavailable" } as unknown as Awaited<ReturnType<typeof createClient>>);
+      const res = await call(createClientHandler, { body: {} });
 
-      await createClientHandler(req, res as unknown as Response);
+      expect(res.status).toHaveBeenCalledWith(status);
+      expect(res.json).toHaveBeenCalledWith({ error: error.message });
+    });
+
+    test("returns a generic 500 for an unexpected error", async () => {
+      vi.mocked(createClient).mockRejectedValue(new Error("DB down"));
+
+      const res = await call(createClientHandler, { body: { email: "x@test.com" } });
 
       expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "Database unavailable" });
+      expect(res.json).toHaveBeenCalledWith({ error: "Failed to create client" });
     });
   });
 
-  describe("deleteClientByEmailHandler", () => {
-    test("returns 400 if email missing", async () => {
-      const req = { query: {} } as unknown as Request;
-      const res = mockRes();
-
-      await deleteClientByEmailHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({ error: "Email is required" });
-    });
-
-    test("returns success if client deleted", async () => {
-      const req = { query: { email: "test@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(deleteClientByEmail).mockResolvedValue({ id: "123" } as unknown as Awaited<ReturnType<typeof deleteClientByEmail>>);
-
-      await deleteClientByEmailHandler(req, res as unknown as Response);
-
-      expect(res.json).toHaveBeenCalledWith({
-        message: "Client and all forms deleted",
-        client: { id: "123" },
-      });
-    });
-
-    test("returns 500 if deletion throws", async () => {
-      const req = { query: { email: "test@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(deleteClientByEmail).mockRejectedValue(new Error("DB error"));
-
-      await deleteClientByEmailHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "Failed to delete client" });
-    });
-  });
-
-  describe("deactivateClientHandler", () => {
-    test("returns 400 if email missing", async () => {
-      const req = { query: {} } as unknown as Request;
-      const res = mockRes();
-
-      await deactivateClientHandler(req, res as unknown as Response);
+  describe.each([
+    ["deleteClientByEmailHandler", deleteClientByEmailHandler, deleteClientByEmail, "Client and all forms deleted", "Failed to delete client"],
+    ["deactivateClientHandler", deactivateClientHandler, deactivateClient, "Client deactivated", "Failed to deactivate client"],
+    ["activateClientHandler", activateClientHandler, activateClient, "Client activated", "Failed to activate client"],
+  ] as const)("%s", (_name, handler, service, successMessage, failureMessage) => {
+    test("returns 400 without calling the service if the email is missing", async () => {
+      const res = await call(handler, { query: {} });
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ error: "Email is required" });
+      expect(service).not.toHaveBeenCalled();
     });
 
-    test("returns success if deactivated", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
+    test("returns the client and a confirmation", async () => {
+      vi.mocked(service).mockResolvedValue(client as never);
 
-      vi.mocked(deactivateClient).mockResolvedValue({ ok: true, data: { id: "123" } } as unknown as Awaited<ReturnType<typeof deactivateClient>>);
+      const res = await call(handler, { query: { email: "x@test.com" } });
 
-      await deactivateClientHandler(req, res as unknown as Response);
-
-      expect(res.json).toHaveBeenCalledWith({
-        message: "Client deactivated",
-        client: { id: "123" },
-      });
+      expect(service).toHaveBeenCalledWith("x@test.com");
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledWith({ message: successMessage, client });
     });
 
-    test("returns 500 if service returns not ok", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
+    test("returns 404 'Client not found' for an unknown email", async () => {
+      vi.mocked(service).mockRejectedValue(new NotFoundError(CLIENT_NOT_FOUND));
 
-      vi.mocked(deactivateClient).mockResolvedValue({ ok: false, data: { error: "fail" } } as unknown as Awaited<ReturnType<typeof deactivateClient>>);
+      const res = await call(handler, { query: { email: "nobody@test.com" } });
 
-      await deactivateClientHandler(req, res as unknown as Response);
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
+    });
+
+    test("returns a generic 500 for an unexpected error", async () => {
+      vi.mocked(service).mockRejectedValue(new Error("DB down"));
+
+      const res = await call(handler, { query: { email: "x@test.com" } });
 
       expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "fail" });
-    });
-
-    test("returns 500 if service throws", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(deactivateClient).mockRejectedValue(new Error("crash"));
-
-      await deactivateClientHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "Failed to deactivate client" });
-    });
-  });
-
-  describe("activateClientHandler", () => {
-    test("returns 400 if email missing", async () => {
-      const req = { query: {} } as unknown as Request;
-      const res = mockRes();
-
-      await activateClientHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({ error: "Email is required" });
-    });
-
-    test("returns success if activated", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(activateClient).mockResolvedValue({ ok: true, data: { id: "123" } } as unknown as Awaited<ReturnType<typeof activateClient>>);
-
-      await activateClientHandler(req, res as unknown as Response);
-
-      expect(res.json).toHaveBeenCalledWith({
-        message: "Client activated",
-        client: { id: "123" },
-      });
-    });
-
-    test("returns 500 if service returns not ok", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(activateClient).mockResolvedValue({ ok: false, data: { error: "fail" } } as unknown as Awaited<ReturnType<typeof activateClient>>);
-
-      await activateClientHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "fail" });
-    });
-
-    test("returns 500 if service throws", async () => {
-      const req = { query: { email: "x@test.com" } } as unknown as Request;
-      const res = mockRes();
-
-      vi.mocked(activateClient).mockRejectedValue(new Error("boom"));
-
-      await activateClientHandler(req, res as unknown as Response);
-
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "Failed to activate client" });
+      expect(res.json).toHaveBeenCalledWith({ error: failureMessage });
     });
   });
 });

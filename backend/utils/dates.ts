@@ -1,4 +1,5 @@
 export const EARLIEST_DOB = "1900-01-01";
+export const INVALID_DOB = "Please enter a valid date of birth";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 

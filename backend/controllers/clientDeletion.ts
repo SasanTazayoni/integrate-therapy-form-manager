@@ -1,16 +1,15 @@
 import prisma from "../prisma/client";
 import { findClientByEmail } from "./clientsRepository";
+import { CLIENT_NOT_FOUND, isPrismaError, NotFoundError } from "../utils/httpErrors";
 
 export const deleteClientByEmail = async (email: string) => {
-  try {
-    const client = await findClientByEmail(email);
-    if (!client) {
-      throw new Error("Client not found");
-    }
+  const client = await findClientByEmail(email);
+  if (!client) throw new NotFoundError(CLIENT_NOT_FOUND);
 
+  try {
     return await prisma.client.delete({ where: { id: client.id } });
   } catch (error) {
-    console.error("deleteClientByEmail failed:", error);
-    throw new Error("Failed to delete client and forms", { cause: error });
+    if (isPrismaError(error, "P2025")) throw new NotFoundError(CLIENT_NOT_FOUND);
+    throw error;
   }
 };

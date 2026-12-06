@@ -1,6 +1,11 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { activateClient, deactivateClient } from "./clientStatus";
+import { CLIENT_NOT_FOUND, NotFoundError } from "../utils/httpErrors";
+
+const notFound = () =>
+  new Prisma.PrismaClientKnownRequestError("Record to update not found", { code: "P2025", clientVersion: "7" });
 
 vi.mock("../prisma/client", () => ({
   default: { $transaction: vi.fn() },
@@ -18,7 +23,6 @@ const email = "test@example.com";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.spyOn(console, "error").mockImplementation(() => {});
   mockPrisma.$transaction.mockImplementation((fn: (client: typeof tx) => unknown) => fn(tx));
 });
 
@@ -34,7 +38,7 @@ describe("deactivateClient", () => {
       where: { email },
       data: { status: "inactive", inactivated_at: expect.any(Date) },
     });
-    expect(result).toEqual({ ok: true, data: mockClient });
+    expect(result).toEqual(mockClient);
   });
 
   test("revokes pending links at the same moment, in the same transaction", async () => {
@@ -72,23 +76,23 @@ describe("deactivateClient", () => {
     });
   });
 
-  test("returns ok: false and records nothing when the client update fails", async () => {
-    tx.client.update.mockRejectedValue(new Error("DB error"));
+  test("throws a 404 'Client not found' and records nothing when there is no such client", async () => {
+    tx.client.update.mockRejectedValue(notFound());
 
-    const result = await deactivateClient(email);
+    const error = await deactivateClient(email).catch((e) => e);
 
+    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error.message).toBe(CLIENT_NOT_FOUND);
     expect(tx.form.updateManyAndReturn).not.toHaveBeenCalled();
     expect(tx.auditEvent.createMany).not.toHaveBeenCalled();
-    expect(result).toEqual({ ok: false, data: { error: "Failed to deactivate client" } });
   });
 
-  test("returns ok: false when revoking links fails", async () => {
+  test("passes any other database error on unchanged", async () => {
+    const dbError = new Error("DB error");
     tx.client.update.mockResolvedValue({ id: "client-1", email, status: "inactive" });
-    tx.form.updateManyAndReturn.mockRejectedValue(new Error("DB error"));
+    tx.form.updateManyAndReturn.mockRejectedValue(dbError);
 
-    const result = await deactivateClient(email);
-
-    expect(result).toEqual({ ok: false, data: { error: "Failed to deactivate client" } });
+    await expect(deactivateClient(email)).rejects.toBe(dbError);
   });
 });
 
@@ -120,15 +124,20 @@ describe("activateClient", () => {
     expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "client_activated", client_id: "client-1", form_id: null, form_type: null }],
     });
-    expect(result).toEqual({ ok: true, data: mockClient });
+    expect(result).toEqual(mockClient);
   });
 
-  test("returns ok: false when update fails", async () => {
-    tx.client.update.mockRejectedValue(new Error("DB error"));
+  test("throws a 404 'Client not found' and records nothing when there is no such client", async () => {
+    tx.client.update.mockRejectedValue(notFound());
 
-    const result = await activateClient(email);
-
+    await expect(activateClient(email)).rejects.toBeInstanceOf(NotFoundError);
     expect(tx.auditEvent.createMany).not.toHaveBeenCalled();
-    expect(result).toEqual({ ok: false, data: { error: "Failed to activate client" } });
+  });
+
+  test("passes any other database error on unchanged", async () => {
+    const dbError = new Error("DB error");
+    tx.client.update.mockRejectedValue(dbError);
+
+    await expect(activateClient(email)).rejects.toBe(dbError);
   });
 });

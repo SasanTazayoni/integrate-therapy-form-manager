@@ -1,7 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import * as clientsRepo from "./clientsRepository";
 import * as normalizeUtils from "../utils/normalizeEmail";
-import { getClientFormsStatus, createClient } from "./clientsService";
+import { getClientFormsStatus, createClient, DUPLICATE_CLIENT } from "./clientsService";
+import { Prisma } from "../generated/prisma/client";
+import { BadRequestError, CLIENT_NOT_FOUND, ConflictError, NotFoundError } from "../utils/httpErrors";
+import { INVALID_DOB } from "../utils/dates";
 import { FORM_TYPES } from "../data/formTypes";
 import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
 import getBecksScoreCategory, { BECKS_NORMAL_MAX, BECKS_MILD_MAX } from "../utils/becksScoreUtils";
@@ -89,18 +92,17 @@ describe("getClientFormsStatus", () => {
     vi.clearAllMocks();
   });
 
-  test("returns error if email is missing", async () => {
-    const result = await getClientFormsStatus(undefined);
-    expect(result.clientExists).toBe(false);
-    expect(result.error).toBe("Email is required");
+  test("throws a 400 if the email is missing", async () => {
+    const error = await getClientFormsStatus(undefined).catch((e) => e);
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(error.message).toBe("Email is required");
   });
 
-  test("returns error if client not found", async () => {
-    vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
+  test("throws a 404 'Client not found' if there is no such client", async () => {
     vi.mocked(clientsRepo.findClientByEmail).mockResolvedValue(null);
-    const result = await getClientFormsStatus("test@example.com");
-    expect(result.clientExists).toBe(false);
-    expect(result.error).toBe("Client not found");
+    const error = await getClientFormsStatus("test@example.com").catch((e) => e);
+    expect(error).toBeInstanceOf(NotFoundError);
+    expect(error.message).toBe(CLIENT_NOT_FOUND);
   });
 
   test("returns BDI and BAI scores from their result rows", async () => {
@@ -270,10 +272,11 @@ describe("createClient", () => {
     vi.clearAllMocks();
   });
 
-  test("returns error if email is missing", async () => {
-    const result = await createClient({ name: "Alice" });
-    expect(result.error).toBe("Email is required");
-    expect(result.client).toBeUndefined();
+  test("throws a 400 if the email is missing", async () => {
+    const error = await createClient({ name: "Alice" }).catch((e) => e);
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(error.message).toBe("Email is required");
+    expect(clientsRepo.createNewClient).not.toHaveBeenCalled();
   });
 
   test("creates client successfully", async () => {
@@ -290,7 +293,7 @@ describe("createClient", () => {
       name: "Alice",
       dob: null,
     });
-    expect(result.client).toEqual(mockClient);
+    expect(result).toEqual(mockClient);
   });
 
   test("converts a DOB string to a Date", async () => {
@@ -308,13 +311,37 @@ describe("createClient", () => {
     });
   });
 
-  test("handles errors from repository", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  test.each([
+    ["not a date", "not-a-date"],
+    ["an impossible date", "2023-02-30"],
+    ["a date in the future", "2999-01-01"],
+    ["a date before 1900", "1899-12-31"],
+  ])("throws a 400 for %s as date of birth, before touching the database", async (_label, dob) => {
+    const error = await createClient({ email: "test@example.com", dob }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(error.message).toBe(INVALID_DOB);
+    expect(clientsRepo.createNewClient).not.toHaveBeenCalled();
+  });
+
+  test("throws a 409 when a client with the email already exists", async () => {
     vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
-    vi.mocked(clientsRepo.createNewClient).mockRejectedValue(new Error("DB Error"));
+    vi.mocked(clientsRepo.createNewClient).mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "7" })
+    );
 
-    const result = await createClient({ email: "test@example.com" });
+    const error = await createClient({ email: "test@example.com" }).catch((e) => e);
 
-    expect(result.error).toBe("Failed to create client");
+    expect(error).toBeInstanceOf(ConflictError);
+    expect(error.status).toBe(409);
+    expect(error.message).toBe(DUPLICATE_CLIENT);
+  });
+
+  test("passes any other database error on unchanged", async () => {
+    const dbError = new Error("DB Error");
+    vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
+    vi.mocked(clientsRepo.createNewClient).mockRejectedValue(dbError);
+
+    await expect(createClient({ email: "test@example.com" })).rejects.toBe(dbError);
   });
 });

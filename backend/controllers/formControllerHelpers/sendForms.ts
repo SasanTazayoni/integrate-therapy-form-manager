@@ -4,6 +4,7 @@ import prisma from "../../prisma/client";
 import { recordAudit } from "../../utils/audit";
 import { FormType } from "../../data/formTypes";
 import { computeExpiry, generateToken, hashToken } from "../../utils/tokens";
+import { EmailDeliveryError, isPrismaError } from "../../utils/httpErrors";
 
 export type FormLink = { formType: FormType; token: string };
 
@@ -68,14 +69,14 @@ export async function createAndSendForms(
 }
 
 export function sendFormsErrorResponse(error: unknown, res: Response, handler: string) {
-  if (error instanceof Error && error.message === "Email delivery failed") {
+  if (error instanceof EmailDeliveryError) {
     console.error(`Email delivery failed in ${handler}:`, error.cause);
     return res.status(502).json({
       error:
         "The email could not be delivered, so no form was sent. Check the client's email address and try again.",
     });
   }
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+  if (isPrismaError(error, "P2002")) {
     return res.status(409).json({ error: "Active token already exists for this form" });
   }
   if (

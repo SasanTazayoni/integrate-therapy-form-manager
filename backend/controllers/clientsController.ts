@@ -2,102 +2,64 @@ import { Request, Response } from "express";
 import { getClientFormsStatus, createClient } from "./clientsService";
 import { deleteClientByEmail } from "./clientDeletion";
 import { deactivateClient, activateClient } from "./clientStatus";
-import { normalizeEmail } from "../utils/normalizeEmail";
+import { BadRequestError, respondWithError } from "../utils/httpErrors";
 
-export const getClientFormsStatusHandler = async (
-  req: Request,
-  res: Response
-) => {
+const requireEmail = (req: Request): string => {
   const email = req.query.email as string | undefined;
-  const result = await getClientFormsStatus(email);
+  if (!email) throw new BadRequestError("Email is required");
+  return email;
+};
 
-  if (result.error) {
-    if (result.error === "Email is required") {
-      return res.status(400).json({ error: result.error });
-    } else if (result.error === "Client not found") {
-      return res.status(404).json({ error: result.error });
-    } else {
-      return res.status(500).json({ error: "Internal server error" });
-    }
+export const getClientFormsStatusHandler = async (req: Request, res: Response) => {
+  try {
+    const result = await getClientFormsStatus(req.query.email as string | undefined);
+    return res.json({
+      exists: result.clientExists,
+      clientName: result.clientName,
+      clientDob: result.clientDob,
+      inactive: result.inactive,
+      forms: result.formsStatus,
+      formsCompleted: result.formsCompleted,
+      scores: result.scores,
+    });
+  } catch (error) {
+    return respondWithError(res, error, "Internal server error");
   }
-
-  return res.json({
-    exists: result.clientExists,
-    clientName: result.clientName ?? null,
-    clientDob: result.clientDob ?? null,
-    inactive: result.inactive,
-    forms: result.formsStatus,
-    formsCompleted: result.formsCompleted,
-    scores: result.scores ?? {
-      bdi: null,
-      bai: null,
-      ysq: {},
-      ysq456: {},
-      smi: {},
-    },
-  });
 };
 
 export const createClientHandler = async (req: Request, res: Response) => {
-  const { email, name, dob } = req.body;
-  const result = await createClient({ email, name, dob });
-  if (result.error) {
-    if (result.error === "Email is required") {
-      return res.status(400).json({ error: result.error });
-    } else {
-      return res.status(500).json({ error: result.error });
-    }
+  try {
+    const { email, name, dob } = req.body;
+    const client = await createClient({ email, name, dob });
+    return res.status(201).json(client);
+  } catch (error) {
+    return respondWithError(res, error, "Failed to create client");
   }
-  return res.status(201).json(result.client);
 };
 
-export const deleteClientByEmailHandler = async (
-  req: Request,
-  res: Response
-) => {
-  const email = req.query.email as string;
-  if (!email) {
-    return res.status(400).json({ error: "Email is required" });
-  }
+export const deleteClientByEmailHandler = async (req: Request, res: Response) => {
   try {
-    const client = await deleteClientByEmail(normalizeEmail(email));
+    const client = await deleteClientByEmail(requireEmail(req));
     return res.json({ message: "Client and all forms deleted", client });
-  } catch (error: unknown) {
-    console.error("Error deleting client:", error);
-    return res.status(500).json({ error: "Failed to delete client" });
+  } catch (error) {
+    return respondWithError(res, error, "Failed to delete client");
   }
 };
 
 export const deactivateClientHandler = async (req: Request, res: Response) => {
-  const email = req.query.email as string;
-  if (!email) {
-    return res.status(400).json({ error: "Email is required" });
-  }
   try {
-    const result = await deactivateClient(normalizeEmail(email));
-    if (!result.ok) {
-      return res.status(500).json({ error: result.data.error });
-    }
-    return res.json({ message: "Client deactivated", client: result.data });
-  } catch (error: unknown) {
-    console.error("Error deactivating client:", error);
-    return res.status(500).json({ error: "Failed to deactivate client" });
+    const client = await deactivateClient(requireEmail(req));
+    return res.json({ message: "Client deactivated", client });
+  } catch (error) {
+    return respondWithError(res, error, "Failed to deactivate client");
   }
 };
 
 export const activateClientHandler = async (req: Request, res: Response) => {
-  const email = req.query.email as string;
-  if (!email) {
-    return res.status(400).json({ error: "Email is required" });
-  }
   try {
-    const result = await activateClient(normalizeEmail(email));
-    if (!result.ok) {
-      return res.status(500).json({ error: result.data.error });
-    }
-    return res.json({ message: "Client activated", client: result.data });
-  } catch (error: unknown) {
-    console.error("Error activating client:", error);
-    return res.status(500).json({ error: "Failed to activate client" });
+    const client = await activateClient(requireEmail(req));
+    return res.json({ message: "Client activated", client });
+  } catch (error) {
+    return respondWithError(res, error, "Failed to activate client");
   }
 };

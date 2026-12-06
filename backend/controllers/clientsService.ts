@@ -10,6 +10,14 @@ import { getScoreCategory } from "../utils/YSQScoreUtils";
 import { SchemaType } from "../data/YSQBoundariesBackend";
 import { classifyScore } from "../utils/SMIScoreUtilsBackend";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
+import {
+  BadRequestError,
+  CLIENT_NOT_FOUND,
+  ConflictError,
+  isPrismaError,
+  NotFoundError,
+} from "../utils/httpErrors";
 
 export type FormProgress = {
   activeToken: boolean;
@@ -30,23 +38,24 @@ export type Scores = {
   smi: Record<string, string | null> & { submitted_at?: string | null };
 };
 
+export type ClientFormsStatus = {
+  clientExists: true;
+  clientName: string | null;
+  clientDob: string | null;
+  clientStatus: string;
+  inactivatedAt: string | null;
+  inactive: boolean;
+  formsStatus: Record<FormType, FormProgress>;
+  formsCompleted: number;
+  scores: Scores;
+};
+
 export const getClientFormsStatus = async (
   emailRaw: string | undefined
-): Promise<{
-  clientExists: boolean;
-  clientName?: string | null;
-  clientDob?: string | null;
-  clientStatus?: string;
-  inactivatedAt?: string | null;
-  inactive?: boolean;
-  formsStatus?: Record<FormType, FormProgress>;
-  formsCompleted?: number;
-  scores?: Scores;
-  error?: string;
-}> => {
-  if (!emailRaw) return { clientExists: false, error: "Email is required" };
+): Promise<ClientFormsStatus> => {
+  if (!emailRaw) throw new BadRequestError("Email is required");
   const client = await findClientByEmail(emailRaw);
-  if (!client) return { clientExists: false, error: "Client not found" };
+  if (!client) throw new NotFoundError(CLIENT_NOT_FOUND);
 
   const { latestForms, latestResults } = await getClientDashboardData(client.id);
   const { bdi, bai, ysq, smi } = latestResults;
@@ -129,22 +138,26 @@ export const getClientFormsStatus = async (
   };
 };
 
+export const DUPLICATE_CLIENT = "A client with this email already exists";
+
 export const createClient = async (data: {
   email?: string;
   name?: string | null;
-  dob?: string | Date | null;
-}): Promise<{ client?: Client; error?: string }> => {
-  if (!data.email) return { error: "Email is required" };
+  dob?: unknown;
+}): Promise<Client> => {
+  if (!data.email) throw new BadRequestError("Email is required");
+
+  const dob = data.dob ? parseDateOfBirth(data.dob) : null;
+  if (data.dob && !dob) throw new BadRequestError(INVALID_DOB);
 
   try {
-    const client = await createNewClient({
+    return await createNewClient({
       email: normalizeEmail(data.email),
       name: data.name ?? null,
-      dob: data.dob ? new Date(data.dob) : null,
+      dob,
     });
-    return { client };
   } catch (error) {
-    console.error("Error creating client:", error);
-    return { error: "Failed to create client" };
+    if (isPrismaError(error, "P2002")) throw new ConflictError(DUPLICATE_CLIENT);
+    throw error;
   }
 };

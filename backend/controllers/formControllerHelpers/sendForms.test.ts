@@ -4,6 +4,7 @@ import type { Response } from "express";
 import prisma from "../../prisma/client";
 import { hashToken, TOKEN_TTL_DAYS } from "../../utils/tokens";
 import { createAndSendForms, sendFormsErrorResponse, type FormLink } from "./sendForms";
+import { EmailDeliveryError } from "../../utils/httpErrors";
 
 vi.mock("../../prisma/client", () => ({
   default: {
@@ -103,7 +104,7 @@ describe("createAndSendForms", () => {
   });
 
   test("deletes the created forms, records nothing, and rethrows if the email fails", async () => {
-    const emailError = new Error("Email delivery failed");
+    const emailError = new EmailDeliveryError();
     await expect(
       createAndSendForms("client-1", ["YSQ", "SMI"], vi.fn().mockRejectedValue(emailError))
     ).rejects.toBe(emailError);
@@ -135,7 +136,8 @@ describe("sendFormsErrorResponse", () => {
   });
 
   test.each([
-    ["email failure", new Error("Email delivery failed"), 502],
+    ["email failure", new EmailDeliveryError(), 502],
+    ["a plain error that happens to say \"Email delivery failed\"", new Error("Email delivery failed"), 500],
     [
       "duplicate pending form",
       new Prisma.PrismaClientKnownRequestError("Unique", { code: "P2002", clientVersion: "6" }),

@@ -6,7 +6,7 @@ import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
 import { findClientByEmail } from "./clientsRepository";
-import { parseDateOfBirth } from "../utils/dates";
+import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
 import { getValidFormByToken, validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
 import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";
 import { mapFormSafe } from "../utils/formHelpers";
@@ -207,7 +207,7 @@ export const updateClientInfo = async (req: Request, res: Response) => {
 
   const parsedDob = parseDateOfBirth(dob);
   if (!parsedDob) {
-    return res.status(400).json({ error: "Please enter a valid date of birth" });
+    return res.status(400).json({ error: INVALID_DOB });
   }
 
   try {

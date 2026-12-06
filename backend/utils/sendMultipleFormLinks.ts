@@ -3,6 +3,7 @@ import { getEnvVar } from "./requiredEnv";
 import { getFrontendBaseUrl } from "./getFrontendBaseUrl";
 import { FORM_TITLES, type FormType } from "../data/formTypes";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
+import { EmailDeliveryError } from "./httpErrors";
 
 export type SendMultipleFormLinksParams = {
   email: string;
@@ -45,6 +46,6 @@ export async function sendMultipleFormLinks({
   });
 
   if (error) {
-    throw new Error("Email delivery failed", { cause: error });
+    throw new EmailDeliveryError({ cause: error });
   }
 }
