@@ -5,7 +5,7 @@ export default defineConfig({
     exclude: ["**/node_modules/**", "**/dist/**"],
     coverage: {
       exclude: [
-        "vitest.config.ts",
+        "vitest.config.mts",
         "eslint.config.js",
         "env.ts",
         "index.ts",
