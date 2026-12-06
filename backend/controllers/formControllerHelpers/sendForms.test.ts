@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../generated/prisma/client";
 import type { Response } from "express";
 import prisma from "../../prisma/client";
 import { hashToken, TOKEN_TTL_DAYS } from "../../utils/tokens";

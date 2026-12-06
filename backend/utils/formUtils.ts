@@ -1,4 +1,4 @@
-import { FormStatus } from "@prisma/client";
+import { FormStatus } from "../generated/prisma/client";
 
 export function isTokenExpired(expiresAt: Date, now = new Date()) {
   return expiresAt < now;

@@ -1,4 +1,4 @@
-import { Client, ClientStatus } from "@prisma/client";
+import { Client, ClientStatus } from "../generated/prisma/client";
 import {
   findClientByEmail,
   getFormsByClientId,

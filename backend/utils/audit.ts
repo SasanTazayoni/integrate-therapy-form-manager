@@ -1,4 +1,4 @@
-import type { AuditEventType, FormType, Prisma } from "@prisma/client";
+import type { AuditEventType, FormType, Prisma } from "../generated/prisma/client";
 
 export type AuditEntry = {
   event: AuditEventType;

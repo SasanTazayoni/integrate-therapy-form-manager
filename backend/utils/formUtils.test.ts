@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { FormStatus } from "@prisma/client";
+import { FormStatus } from "../generated/prisma/client";
 import { isTokenExpired, isFormTokenUsable } from "./formUtils";
 
 describe("isTokenExpired", () => {

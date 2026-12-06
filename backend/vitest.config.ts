@@ -13,6 +13,8 @@ export default defineConfig({
         "data/**",
         "routes/**",
         "prisma/**",
+        "prisma.config.ts",
+        "generated/**",
         "dist/**",
         "../src/**",
         "node_modules/**",

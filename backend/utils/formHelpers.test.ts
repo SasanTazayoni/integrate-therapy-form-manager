@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { type Form } from "@prisma/client";
+import { type Form } from "../generated/prisma/client";
 import { getLatestForm, mapFormSafe } from "./formHelpers";
 
 const formsMock = [

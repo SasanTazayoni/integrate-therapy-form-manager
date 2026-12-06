@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { AuditEventType, ClientStatus, FormStatus, Prisma } from "@prisma/client";
+import { AuditEventType, ClientStatus, FormStatus, Prisma } from "../generated/prisma/client";
 import prisma from "../prisma/client";
 import { recordAudit } from "../utils/audit";
 import { FormType } from "../data/formTypes";

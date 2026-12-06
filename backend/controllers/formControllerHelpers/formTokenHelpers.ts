@@ -1,4 +1,4 @@
-import { ClientStatus } from "@prisma/client";
+import { ClientStatus } from "../../generated/prisma/client";
 import prisma from "../../prisma/client";
 import { isFormTokenUsable } from "../../utils/formUtils";
 import { hashToken } from "../../utils/tokens";

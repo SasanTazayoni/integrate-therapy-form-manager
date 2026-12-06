@@ -1,5 +1,5 @@
 import prisma from "../prisma/client";
-import { AuditEventType, Client } from "@prisma/client";
+import { AuditEventType, Client } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 
 export const findClientByEmail = async (

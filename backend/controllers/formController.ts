@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
-import { AuditEventType, ClientStatus, FormStatus, type SmiResult } from "@prisma/client";
+import { AuditEventType, ClientStatus, FormStatus, type SmiResult } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";

@@ -1,4 +1,4 @@
-import { AuditEventType, ClientStatus, FormStatus, type Form, type FormType } from "@prisma/client";
+import { AuditEventType, ClientStatus, FormStatus, type Form, type FormType } from "../generated/prisma/client";
 import prisma from "./client";
 import { recordAudit } from "../utils/audit";
 import { computeExpiry, generateToken, hashToken } from "../utils/tokens";

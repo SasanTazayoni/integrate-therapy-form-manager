@@ -4,7 +4,7 @@ import {
   ClientStatus,
   FormStatus,
   type Client as PrismaClientType,
-} from "@prisma/client";
+} from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 
 export type DeactivateClientResult =

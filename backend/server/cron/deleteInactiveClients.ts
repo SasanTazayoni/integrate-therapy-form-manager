@@ -1,4 +1,4 @@
-import { ClientStatus } from "@prisma/client";
+import { ClientStatus } from "../../generated/prisma/client";
 import prisma from "../../prisma/client";
 
 export const RETENTION_YEARS = 1;

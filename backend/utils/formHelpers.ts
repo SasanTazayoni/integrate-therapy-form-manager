@@ -1,4 +1,4 @@
-import { Form } from "@prisma/client";
+import { Form } from "../generated/prisma/client";
 
 export const getLatestForm = <T extends { submitted_at: Date | null }>(
   forms: T[],
