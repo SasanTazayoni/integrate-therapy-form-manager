@@ -1,3 +1,5 @@
+import { storeTestToken } from "../testUtils/createTestToken";
+import { clearToken } from "../api/authSession";
 import {
   describe,
   test,
@@ -23,14 +25,14 @@ vi.mock("../api/clientsFrontend", () => ({
 }));
 
 beforeAll(() => {
-  sessionStorage.setItem("integrateTherapyAuthenticated", "true");
+  storeTestToken();
   const modalRoot = document.createElement("div");
   modalRoot.setAttribute("id", "modal-root");
   document.body.appendChild(modalRoot);
 });
 
 afterAll(() => {
-  sessionStorage.removeItem("integrateTherapyAuthenticated");
+  clearToken();
   const modalRoot = document.getElementById("modal-root");
   if (modalRoot) document.body.removeChild(modalRoot);
 });

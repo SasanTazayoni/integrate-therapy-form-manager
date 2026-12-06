@@ -1,7 +1,6 @@
-import api from "./api";
+import api, { LOGIN_PATH } from "./api";
 import axios from "axios";
-
-export const TOKEN_KEY = "integrateTherapyToken";
+import { saveToken } from "./authSession";
 
 type LoginResult = { ok: true } | { ok: false; error: string; retryAfter?: number };
 
@@ -10,11 +9,11 @@ export async function login(
   password: string
 ): Promise<LoginResult> {
   try {
-    const response = await api.post<{ token: string }>("/auth/login", {
+    const response = await api.post<{ token: string }>(LOGIN_PATH, {
       username,
       password,
     });
-    sessionStorage.setItem(TOKEN_KEY, response.data.token);
+    saveToken(response.data.token);
     return { ok: true };
   } catch (err: unknown) {
     if (axios.isAxiosError(err)) {

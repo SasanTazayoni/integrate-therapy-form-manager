@@ -1,9 +1,11 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { AxiosError, type AxiosResponse } from "axios";
 import api from "./api";
-import { login, TOKEN_KEY } from "./authFrontend";
+import { login } from "./authFrontend";
+import { TOKEN_KEY } from "./authSession";
 
 vi.mock("./api", () => ({
+  LOGIN_PATH: "/auth/login",
   default: {
     post: vi.fn(),
     interceptors: {

@@ -1,6 +1,12 @@
 import { render, fireEvent, act } from "@testing-library/react";
 import { describe, vi, beforeEach, test, afterEach, expect } from "vitest";
 import ProtectedAccess, { MODAL_CLOSE_DURATION_MS } from "./ProtectedAccess";
+import { storeTestToken } from "../testUtils/createTestToken";
+import {
+  expireSession,
+  SESSION_EXPIRED_MESSAGE,
+  TOKEN_KEY,
+} from "../api/authSession";
 
 vi.mock("../api/authFrontend", () => ({
   login: vi.fn().mockResolvedValue({ ok: false, error: "Invalid credentials" }),
@@ -64,16 +70,80 @@ describe("ProtectedAccess", () => {
     vi.useFakeTimers();
   });
 
-  test("renders children when already authenticated in sessionStorage", () => {
-    sessionStorage.setItem("integrateTherapyAuthenticated", "true");
-    const { getByTestId, queryByText } = render(
+  test("renders children without the login modal when an unexpired token is stored", () => {
+    storeTestToken();
+    const { getByTestId, queryByRole } = render(
       <ProtectedAccess>
         <div data-testid="protected-child">Hello</div>
       </ProtectedAccess>
     );
 
     expect(getByTestId("protected-child")).toBeInTheDocument();
-    expect(queryByText(/invalid/i)).not.toBeInTheDocument();
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("shows the login modal when the stored token has already expired", () => {
+    storeTestToken(-60);
+    const { getByRole } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    expect(getByRole("dialog")).toBeInTheDocument();
+  });
+
+  test("shows the login modal with a message when the session expires mid-session", () => {
+    storeTestToken();
+    const { getByRole, getByText, queryByRole } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+
+    act(() => {
+      expireSession();
+    });
+
+    expect(getByRole("dialog")).toBeInTheDocument();
+    expect(getByText(SESSION_EXPIRED_MESSAGE)).toBeInTheDocument();
+  });
+
+  test("logs out automatically when the token's expiry time is reached", () => {
+    storeTestToken(60);
+    const { getByText, queryByRole } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(59_000);
+    });
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(getByText(SESSION_EXPIRED_MESSAGE)).toBeInTheDocument();
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+  });
+
+  test("stops listening for expiry after unmounting", () => {
+    storeTestToken(60);
+    const { unmount } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(sessionStorage.getItem(TOKEN_KEY)).not.toBeNull();
   });
 
   test("renders login modal when not authenticated", () => {
@@ -142,7 +212,7 @@ describe("ProtectedAccess", () => {
     expect(passwordInput).toHaveValue("");
   });
 
-  test("successful login hides the modal and saves session after animation", async () => {
+  test("successful login hides the modal after the closing animation", async () => {
     const { login } = await import("../api/authFrontend");
     vi.mocked(login)
       .mockResolvedValueOnce({ ok: false, error: "Invalid credentials" })
@@ -179,7 +249,6 @@ describe("ProtectedAccess", () => {
     });
 
     expect(queryByRole("dialog")).not.toBeInTheDocument();
-    expect(sessionStorage.getItem("integrateTherapyAuthenticated")).toBe("true");
   });
 
   test("shows live countdown message when rate-limited (429)", async () => {

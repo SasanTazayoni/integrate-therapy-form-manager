@@ -1,3 +1,5 @@
+import { storeTestToken } from "../testUtils/createTestToken";
+import { clearToken } from "../api/authSession";
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import {
   describe,
@@ -28,14 +30,14 @@ vi.mock("../api/formsFrontend", () => ({
 }));
 
 beforeAll(() => {
-  sessionStorage.setItem("integrateTherapyAuthenticated", "true");
+  storeTestToken();
   const modalRoot = document.createElement("div");
   modalRoot.setAttribute("id", "modal-root");
   document.body.appendChild(modalRoot);
 });
 
 afterAll(() => {
-  sessionStorage.removeItem("integrateTherapyAuthenticated");
+  clearToken();
   const modalRoot = document.getElementById("modal-root");
   if (modalRoot) document.body.removeChild(modalRoot);
 });

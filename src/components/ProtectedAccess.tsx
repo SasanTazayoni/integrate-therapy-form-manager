@@ -3,6 +3,14 @@ import AdminLoginModal from "./modals/AdminLoginModal";
 import { authReducer, AuthState } from "../utils/authReducer";
 import setErrorTimers from "../utils/startErrorFadeTimers";
 import { login } from "../api/authFrontend";
+import {
+  expireSession,
+  getToken,
+  getTokenExpiry,
+  hasValidSession,
+  SESSION_EXPIRED_EVENT,
+  SESSION_EXPIRED_MESSAGE,
+} from "../api/authSession";
 
 const initialState: AuthState = {
   username: "",
@@ -13,7 +21,7 @@ const initialState: AuthState = {
   errorFading: false,
 };
 
-const SESSION_KEY = "integrateTherapyAuthenticated";
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 export const MODAL_CLOSE_DURATION_MS = 500;
 export const ERROR_FADE_START_MS = 2500;
@@ -24,7 +32,10 @@ type Props = {
 };
 
 export default function ProtectedAccess({ children }: Props) {
-  const [state, dispatch] = useReducer(authReducer, initialState);
+  const [state, dispatch] = useReducer(authReducer, initialState, (s) => ({
+    ...s,
+    authenticated: hasValidSession(),
+  }));
 
   const fadeOutTimeoutRef = useRef<number | null>(null);
   const clearErrorTimeoutRef = useRef<number | null>(null);
@@ -42,16 +53,22 @@ export default function ProtectedAccess({ children }: Props) {
   }, []);
 
   useEffect(() => {
-    const savedAuth = sessionStorage.getItem(SESSION_KEY);
-    if (savedAuth === "true") {
-      dispatch({ type: "LOGIN_SUCCESS" });
-    }
+    const onExpired = () =>
+      dispatch({ type: "SESSION_EXPIRED", payload: SESSION_EXPIRED_MESSAGE });
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   useEffect(() => {
-    if (state.authenticated) {
-      sessionStorage.setItem(SESSION_KEY, "true");
-    }
+    if (!state.authenticated) return;
+    const token = getToken();
+    const expiry = token ? getTokenExpiry(token) : null;
+    if (expiry === null) return;
+    const timer = window.setTimeout(
+      expireSession,
+      Math.min(Math.max(expiry - Date.now(), 0), MAX_TIMEOUT_MS)
+    );
+    return () => clearTimeout(timer);
   }, [state.authenticated]);
 
   const handleUsernameChange = (val: string) =>
