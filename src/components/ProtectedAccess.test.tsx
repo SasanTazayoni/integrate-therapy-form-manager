@@ -190,6 +190,26 @@ describe("ProtectedAccess", () => {
     expect(getByText(/invalid credentials/i)).toBeInTheDocument();
   });
 
+  test("sends the password exactly as typed, trimming only the username", async () => {
+    const { login } = await import("../api/authFrontend");
+    vi.mocked(login).mockClear();
+
+    const { getByLabelText, getByRole } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    fireEvent.change(getByLabelText(/username/i), { target: { value: "  therapist  " } });
+    fireEvent.change(getByLabelText(/password/i), { target: { value: " pass word " } });
+
+    await act(async () => {
+      fireEvent.click(getByRole("button", { name: /login/i }));
+    });
+
+    expect(login).toHaveBeenCalledWith("therapist", " pass word ");
+  });
+
   test("clears the form when clicking clear", () => {
     const { getByLabelText, getByRole } = render(
       <ProtectedAccess>

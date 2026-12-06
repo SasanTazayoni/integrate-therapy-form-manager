@@ -78,7 +78,7 @@ export default function ProtectedAccess({ children }: Props) {
   const handleClearForm = () => dispatch({ type: "CLEAR_FORM" });
 
   const handleSubmit = async () => {
-    const result = await login(state.username.trim(), state.password.trim());
+    const result = await login(state.username.trim(), state.password);
 
     if (result.ok) {
       if (fadeOutTimeoutRef.current) {
