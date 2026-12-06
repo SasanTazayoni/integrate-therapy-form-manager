@@ -5,8 +5,10 @@ import {
   getToken,
   getTokenExpiry,
   hasValidSession,
+  lockSession,
   saveToken,
   SESSION_EXPIRED_EVENT,
+  SESSION_LOCKED_EVENT,
   TOKEN_KEY,
 } from "./authSession";
 import { createTestToken } from "../testUtils/createTestToken";
@@ -75,6 +77,24 @@ describe("hasValidSession", () => {
   test("is false for a token without a readable expiry", () => {
     saveToken("nonsense");
     expect(hasValidSession()).toBe(false);
+  });
+});
+
+describe("lockSession", () => {
+  test("clears the token and announces that the dashboard was locked", () => {
+    saveToken(createTestToken());
+    const locked = vi.fn();
+    const expired = vi.fn();
+    window.addEventListener(SESSION_LOCKED_EVENT, locked);
+    window.addEventListener(SESSION_EXPIRED_EVENT, expired);
+
+    lockSession();
+
+    expect(getToken()).toBeNull();
+    expect(locked).toHaveBeenCalledTimes(1);
+    expect(expired).not.toHaveBeenCalled();
+    window.removeEventListener(SESSION_LOCKED_EVENT, locked);
+    window.removeEventListener(SESSION_EXPIRED_EVENT, expired);
   });
 });
 

@@ -72,6 +72,23 @@ describe("Dashboard - render checks", () => {
     expect(getByLabelText("Please enter client email to check the progress")).toBe(getByTestId("email-input"));
   });
 
+  test("the key button locks the dashboard behind the login modal", () => {
+    const { getByRole, queryByRole } = render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    );
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+
+    try {
+      fireEvent.click(getByRole("button", { name: "Lock dashboard" }));
+
+      expect(getByRole("dialog")).toBeInTheDocument();
+    } finally {
+      storeTestToken();
+    }
+  });
+
   test("renders the Summary button", () => {
     const { getByTestId } = render(
       <MemoryRouter>

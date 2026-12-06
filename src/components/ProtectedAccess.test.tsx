@@ -4,6 +4,7 @@ import ProtectedAccess, { MODAL_CLOSE_DURATION_MS } from "./ProtectedAccess";
 import { storeTestToken } from "../testUtils/createTestToken";
 import {
   expireSession,
+  lockSession,
   SESSION_EXPIRED_MESSAGE,
   TOKEN_KEY,
 } from "../api/authSession";
@@ -108,6 +109,30 @@ describe("ProtectedAccess", () => {
 
     expect(getByRole("dialog")).toBeInTheDocument();
     expect(getByText(SESSION_EXPIRED_MESSAGE)).toBeInTheDocument();
+  });
+
+  test("locking shows the login modal again, without an error message, and logs out", () => {
+    storeTestToken(60);
+    const { getByRole, queryByRole, getByLabelText } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+
+    act(() => {
+      lockSession();
+    });
+
+    expect(getByRole("dialog")).toBeInTheDocument();
+    expect(getByLabelText(/password/i)).toHaveValue("");
+    expect(queryByRole("dialog")).not.toHaveTextContent(SESSION_EXPIRED_MESSAGE);
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(queryByRole("dialog")).not.toHaveTextContent(SESSION_EXPIRED_MESSAGE);
   });
 
   test("logs out automatically when the token's expiry time is reached", () => {

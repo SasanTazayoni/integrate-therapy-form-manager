@@ -1,5 +1,6 @@
 export const TOKEN_KEY = "integrateTherapyToken";
 export const SESSION_EXPIRED_EVENT = "integrateTherapy:sessionExpired";
+export const SESSION_LOCKED_EVENT = "integrateTherapy:sessionLocked";
 export const SESSION_EXPIRED_MESSAGE =
   "Your session has expired. Please log in again.";
 
@@ -32,4 +33,9 @@ export function hasValidSession(now: number = Date.now()): boolean {
 export function expireSession(): void {
   clearToken();
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+export function lockSession(): void {
+  clearToken();
+  window.dispatchEvent(new Event(SESSION_LOCKED_EVENT));
 }

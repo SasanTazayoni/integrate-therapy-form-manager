@@ -11,7 +11,7 @@ export type Action =
   | { type: "SET_USERNAME"; payload: string }
   | { type: "SET_PASSWORD"; payload: string }
   | { type: "LOGIN_SUCCESS" }
-  | { type: "SESSION_EXPIRED"; payload: string }
+  | { type: "LOCK"; payload: string }
   | { type: "SET_ERROR"; payload?: string }
   | { type: "CLEAR_ERROR" }
   | { type: "BEGIN_ERROR_FADE_OUT" }
@@ -32,7 +32,7 @@ export function authReducer(state: AuthState, action: Action): AuthState {
         closing: false,
         errorFading: false,
       };
-    case "SESSION_EXPIRED":
+    case "LOCK":
       return {
         ...state,
         authenticated: false,

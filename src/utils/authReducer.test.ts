@@ -38,10 +38,10 @@ describe("authReducer", () => {
     expect(state.errorFading).toBe(false);
   });
 
-  test("SESSION_EXPIRED logs out, clears the password and shows the message", () => {
+  test("LOCK logs out, clears the password and shows the given message", () => {
     const state = authReducer(
       { ...initialState, username: "therapist", password: "secret", authenticated: true, closing: true, errorFading: true },
-      { type: "SESSION_EXPIRED", payload: "Your session has expired." }
+      { type: "LOCK", payload: "Your session has expired." }
     );
     expect(state.authenticated).toBe(false);
     expect(state.username).toBe("therapist");

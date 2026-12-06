@@ -11,6 +11,7 @@ import {
   hasValidSession,
   SESSION_EXPIRED_EVENT,
   SESSION_EXPIRED_MESSAGE,
+  SESSION_LOCKED_EVENT,
 } from "../api/authSession";
 
 const initialState: AuthState = {
@@ -55,9 +56,14 @@ export default function ProtectedAccess({ children }: Props) {
 
   useEffect(() => {
     const onExpired = () =>
-      dispatch({ type: "SESSION_EXPIRED", payload: SESSION_EXPIRED_MESSAGE });
+      dispatch({ type: "LOCK", payload: SESSION_EXPIRED_MESSAGE });
+    const onLocked = () => dispatch({ type: "LOCK", payload: "" });
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    window.addEventListener(SESSION_LOCKED_EVENT, onLocked);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+      window.removeEventListener(SESSION_LOCKED_EVENT, onLocked);
+    };
   }, []);
 
   useEffect(() => {
