@@ -35,6 +35,22 @@ describe("ensureWorkingStorage", () => {
     expect(typeof (target as { sessionStorage: Storage }).sessionStorage.getItem).toBe("function");
   });
 
+  test("replaces storage that throws when its methods are checked", () => {
+    const throwingStorage = {};
+    Object.defineProperty(throwingStorage, "getItem", {
+      get() {
+        throw new Error("access denied");
+      },
+    });
+    const target: Record<string, unknown> = {
+      localStorage: throwingStorage,
+      sessionStorage: new MemoryStorage(),
+    };
+
+    expect(ensureWorkingStorage([target])).toEqual(["localStorage"]);
+    expect(target.localStorage).toBeInstanceOf(MemoryStorage);
+  });
+
   test("adds storage when it is missing entirely", () => {
     const target: Record<string, unknown> = {};
 
