@@ -369,7 +369,7 @@ Rules the database enforces on top of the diagram:
 - **Status and dates agree:** a form is submitted only if `submitted_at` is set, revoked only if `revoked_at` is set, and a client is inactive only if `inactivated_at` is set. A submission must fall between sending and expiry.
 - **Scores stay in range:** BDI 0-63, BAI 0-99, SMI averages 1-6, and each YSQ schema's totals must be achievable for its number of questions.
 - **Links can't be recovered from the database:** only the SHA-256 hash of each link token is stored.
-- **Deletion:** deleting a client deletes their forms and results. Audit events have no foreign keys and hold no personal data, so the history of what happened survives.
+- **Deletion:** deleting a client deletes everything about them: their forms, results and audit events. Nothing about a deleted client remains in the database.
 
 # Agile development process
 
