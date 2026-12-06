@@ -9,11 +9,11 @@ describe("LockButton", () => {
     sessionStorage.clear();
   });
 
-  test("is a labelled button with the same animated border as the add-client button", () => {
+  test("is a labelled button with the animated border, in blue", () => {
     const { getByRole } = render(<LockButton />);
 
     const button = getByRole("button", { name: "Lock dashboard" });
-    expect(button).toHaveClass("border-button");
+    expect(button).toHaveClass("border-button", "border-button--blue");
     expect(button).toHaveAttribute("title", "Lock dashboard");
   });
 

@@ -409,6 +409,26 @@ textarea:focus {
   filter: blur(0.5rem);
 }
 
+.border-button--blue {
+  background: var(--color-primary);
+}
+
+.border-button--blue:hover {
+  background: var(--color-secondary);
+}
+
+.border-button--blue::before,
+.border-button--blue::after {
+  background: conic-gradient(
+    from var(--gradient-angle),
+    var(--color-secondary),
+    var(--color-primary),
+    var(--color-secondary),
+    var(--color-primary),
+    var(--color-secondary)
+  );
+}
+
 @keyframes rotation {
   0% {
     --gradient-angle: 0deg;
