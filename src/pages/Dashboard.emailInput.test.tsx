@@ -39,10 +39,6 @@ describe("Dashboard - email input behavior", () => {
       setEmail: setEmailMock,
       clientFormsStatus: null,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
   });
 

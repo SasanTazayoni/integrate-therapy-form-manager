@@ -57,10 +57,6 @@ describe("Dashboard - handleCheckProgress", () => {
       setEmail: setEmailMock,
       clientFormsStatus: null,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
   });
 
@@ -173,10 +169,6 @@ describe("Dashboard - handleCheckProgress", () => {
       setEmail: setEmailMock,
       clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: {} as never },
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
@@ -242,10 +234,6 @@ describe("Dashboard - handleCheckProgress", () => {
       setEmail: setEmailMock,
       clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: {} as never },
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const firstClientStatus = {

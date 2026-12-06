@@ -6,21 +6,10 @@ export const ClientProvider = ({ children }: { children: ReactNode }) => {
   const [email, setEmail] = useState("");
   const [clientFormsStatus, setClientFormsStatus] =
     useState<ClientFormsStatus | null>(null);
-  const [successMessage, setSuccessMessage] = useState("");
-  const [error, setError] = useState("");
 
   const value = useMemo(
-    () => ({
-      email,
-      setEmail,
-      clientFormsStatus,
-      setClientFormsStatus,
-      successMessage,
-      setSuccessMessage,
-      error,
-      setError,
-    }),
-    [email, clientFormsStatus, successMessage, error]
+    () => ({ email, setEmail, clientFormsStatus, setClientFormsStatus }),
+    [email, clientFormsStatus]
   );
 
   return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;

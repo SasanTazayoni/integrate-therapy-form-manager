@@ -68,10 +68,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: null,
       setEmail: setEmailMock,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
   });
 
@@ -81,10 +77,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: null,
       setEmail: setEmailMock,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { findByTestId } = render(
@@ -104,10 +96,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: { [FORM_TYPE]: {} as never } as never },
       setEmail: setEmailMock,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { findByTestId } = render(
@@ -147,10 +135,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: null,
       setEmail: setEmailMock,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(
@@ -220,10 +204,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: null,
       setEmail: vi.fn(),
       setClientFormsStatus: setClientFormsStatusSpy,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(
@@ -324,10 +304,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: null,
       setEmail: vi.fn(),
       setClientFormsStatus: setClientFormsStatusLocal,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId, queryByTestId } = render(
@@ -372,10 +348,6 @@ describe("Dashboard - handleSendForm", () => {
       clientFormsStatus: null,
       setEmail: vi.fn(),
       setClientFormsStatus: statusSpy,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(

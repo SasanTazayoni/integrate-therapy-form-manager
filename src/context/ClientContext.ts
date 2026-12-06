@@ -6,10 +6,6 @@ export type ClientContextType = {
   setEmail: Dispatch<SetStateAction<string>>;
   clientFormsStatus: ClientFormsStatus | null;
   setClientFormsStatus: Dispatch<SetStateAction<ClientFormsStatus | null>>;
-  successMessage: string;
-  setSuccessMessage: Dispatch<SetStateAction<string>>;
-  error: string;
-  setError: Dispatch<SetStateAction<string>>;
 };
 
 export const ClientContext = createContext<ClientContextType | undefined>(

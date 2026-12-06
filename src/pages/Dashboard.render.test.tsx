@@ -47,10 +47,6 @@ describe("Dashboard - render checks", () => {
       setEmail: vi.fn(),
       clientFormsStatus: null,
       setClientFormsStatus: vi.fn(),
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
   });
 

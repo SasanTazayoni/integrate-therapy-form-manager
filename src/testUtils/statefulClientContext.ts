@@ -18,22 +18,7 @@ export function useStatefulClientContext(base: ClientContextType): ClientContext
     base.clientFormsStatus,
     base.setClientFormsStatus
   );
-  const [successMessage, setSuccessMessage] = useSpiedState(
-    base.successMessage,
-    base.setSuccessMessage
-  );
-  const [error, setError] = useSpiedState(base.error, base.setError);
-
-  return {
-    email,
-    setEmail,
-    clientFormsStatus,
-    setClientFormsStatus,
-    successMessage,
-    setSuccessMessage,
-    error,
-    setError,
-  };
+  return { email, setEmail, clientFormsStatus, setClientFormsStatus };
 }
 
 export const statefulClientContext = (base: ClientContextType) => {

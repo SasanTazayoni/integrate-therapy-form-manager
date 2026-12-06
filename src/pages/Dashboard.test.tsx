@@ -77,10 +77,6 @@ describe("Dashboard", () => {
       setEmail: vi.fn(),
       clientFormsStatus: null,
       setClientFormsStatus: vi.fn(),
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
     vi.mocked(normalizeEmail).mockImplementation((e: string) => e?.toLowerCase().trim() ?? "");
     vi.mocked(validateEmail).mockReturnValue(true);
@@ -92,10 +88,6 @@ describe("Dashboard", () => {
       setEmail: vi.fn(),
       clientFormsStatus: null,
       setClientFormsStatus: vi.fn(),
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
     vi.mocked(fetchClientStatus).mockResolvedValue({ ok: true, data: mockClientFormsStatus });
 

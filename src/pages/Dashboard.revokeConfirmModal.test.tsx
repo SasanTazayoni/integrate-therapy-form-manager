@@ -280,10 +280,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
             setEmail: vi.fn(),
             clientFormsStatus: null,
             setClientFormsStatus: vi.fn(),
-            successMessage: "",
-            setSuccessMessage: vi.fn(),
-            error: "",
-            setError: vi.fn(),
           }}
         >
           <Dashboard />
@@ -338,10 +334,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
             setEmail: vi.fn(),
             clientFormsStatus: null,
             setClientFormsStatus: vi.fn(),
-            successMessage: "",
-            setSuccessMessage: vi.fn(),
-            error: "",
-            setError: vi.fn(),
           }}
         >
           <Dashboard />
@@ -396,10 +388,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
             setEmail: vi.fn(),
             clientFormsStatus: null,
             setClientFormsStatus: vi.fn(),
-            successMessage: "",
-            setSuccessMessage: vi.fn(),
-            error: "",
-            setError: vi.fn(),
           }}
         >
           <Dashboard />
@@ -461,10 +449,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
             setEmail: vi.fn(),
             clientFormsStatus: mockClientFormsStatusLocal,
             setClientFormsStatus,
-            successMessage: "",
-            setSuccessMessage: vi.fn(),
-            error: "",
-            setError: vi.fn(),
           }}
         >
           <Dashboard />

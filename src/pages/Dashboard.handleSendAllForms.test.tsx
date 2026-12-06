@@ -59,8 +59,6 @@ afterAll(() => {
 describe("Dashboard - handleSendAllForms", () => {
   const setEmailMock = vi.fn();
   const setClientFormsStatusMock = vi.fn();
-  const setErrorMock = vi.fn();
-  const setSuccessMessageMock = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -69,10 +67,6 @@ describe("Dashboard - handleSendAllForms", () => {
       setEmail: setEmailMock,
       clientFormsStatus: null,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: setSuccessMessageMock,
-      error: "",
-      setError: setErrorMock,
     }));
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: true, data: {} as never });
   });
@@ -96,10 +90,6 @@ describe("Dashboard - handleSendAllForms", () => {
       setEmail: setEmailMock,
       clientFormsStatus: null,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: setSuccessMessageMock,
-      error: "",
-      setError: setErrorMock,
     }));
 
     const { findByText } = render(
@@ -145,10 +135,6 @@ describe("Dashboard - handleSendAllForms", () => {
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
       setClientFormsStatus: setClientFormsStatusMockLocal,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(
@@ -220,10 +206,6 @@ describe("Dashboard - handleSendAllForms", () => {
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
       setClientFormsStatus: setClientFormsStatusMockLocal,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(
@@ -290,10 +272,6 @@ describe("Dashboard - handleSendAllForms", () => {
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
       setClientFormsStatus: setClientFormsStatusMockLocal,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(
@@ -360,10 +338,6 @@ describe("Dashboard - handleSendAllForms", () => {
       clientFormsStatus: null,
       setEmail: setEmailMockLocal,
       setClientFormsStatus: setClientFormsStatusMockLocal,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId } = render(
@@ -416,10 +390,6 @@ describe("Dashboard - handleSendAllForms", () => {
       clientFormsStatus: null,
       setEmail: vi.fn(),
       setClientFormsStatus: setClientFormsStatusLocal,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
 
     const { getByTestId, queryByTestId, findByText } = render(

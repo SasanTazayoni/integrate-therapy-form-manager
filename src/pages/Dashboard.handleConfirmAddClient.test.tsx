@@ -48,10 +48,6 @@ describe("Dashboard - handleConfirmAddClient", () => {
       setEmail: setEmailMock,
       clientFormsStatus: null,
       setClientFormsStatus: setClientFormsStatusMock,
-      successMessage: "",
-      setSuccessMessage: vi.fn(),
-      error: "",
-      setError: vi.fn(),
     }));
     vi.clearAllMocks();
   });
