@@ -7,8 +7,11 @@ import clientRoutes from "./routes/clientsBackend";
 import formRoutes from "./routes/formsBackend";
 import authRoutes from "./routes/authBackend";
 import { getFrontendBaseUrl } from "./utils/getFrontendBaseUrl";
+import { parseTrustProxyHops } from "./utils/trustProxy";
 
 const app = express();
+
+app.set("trust proxy", parseTrustProxyHops(process.env.TRUST_PROXY_HOPS));
 
 type HttpError = Error & {
   status?: number;

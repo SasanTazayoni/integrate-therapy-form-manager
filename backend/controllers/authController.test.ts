@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import type { Request, Response } from "express";
-import { loginHandler, _resetRateLimitForTesting } from "./authController";
+import { clientIpHandler, loginHandler, _resetRateLimitForTesting } from "./authController";
 
 vi.mock("../utils/requiredEnv", () => ({
   getEnvVar: vi.fn((key: string) => {
@@ -149,6 +149,37 @@ describe("loginHandler — rate limiting", () => {
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
+  test("a second lockout lasts twice as long as the first", () => {
+    vi.useFakeTimers();
+    const ip = "4.5.6.7";
+    for (let i = 0; i < 5; i++) {
+      loginHandler(badReq(ip), mockRes() as unknown as Response);
+    }
+    vi.advanceTimersByTime(60_000);
+
+    for (let i = 0; i < 5; i++) {
+      loginHandler(badReq(ip), mockRes() as unknown as Response);
+    }
+    const res = mockRes();
+    loginHandler(badReq(ip), res as unknown as Response);
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect((res.json.mock.calls[0] as [{ retryAfter: number }])[0].retryAfter).toBe(120);
+  });
+
+  test("a correct password does not get through while the IP is locked", () => {
+    const ip = "5.6.7.8";
+    for (let i = 0; i < 5; i++) {
+      loginHandler(badReq(ip), mockRes() as unknown as Response);
+    }
+
+    const res = mockRes();
+    loginHandler(goodReq(ip), res as unknown as Response);
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(res.json).not.toHaveBeenCalledWith({ token: expect.anything() });
+  });
+
   test("different IPs are tracked independently", () => {
     const ipA = "10.0.0.1";
     const ipB = "10.0.0.2";
@@ -159,5 +190,35 @@ describe("loginHandler — rate limiting", () => {
     const res = mockRes();
     loginHandler(badReq(ipB), res as unknown as Response);
     expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  test("a request without an IP is tracked under a shared key", () => {
+    const noIp = { body: { username: "wrong", password: "wrong" } } as unknown as Request;
+    for (let i = 0; i < 5; i++) {
+      loginHandler(noIp, mockRes() as unknown as Response);
+    }
+
+    const res = mockRes();
+    loginHandler(noIp, res as unknown as Response);
+    expect(res.status).toHaveBeenCalledWith(429);
+  });
+});
+
+describe("clientIpHandler", () => {
+  test("returns the IP Express resolved and the raw X-Forwarded-For header", () => {
+    const res = mockRes();
+    clientIpHandler(
+      { ip: "203.0.113.7", headers: { "x-forwarded-for": "6.6.6.6, 203.0.113.7" } } as unknown as Request,
+      res as unknown as Response
+    );
+
+    expect(res.json).toHaveBeenCalledWith({ ip: "203.0.113.7", forwardedFor: "6.6.6.6, 203.0.113.7" });
+  });
+
+  test("returns nulls when neither is available", () => {
+    const res = mockRes();
+    clientIpHandler({ headers: {} } as unknown as Request, res as unknown as Response);
+
+    expect(res.json).toHaveBeenCalledWith({ ip: null, forwardedFor: null });
   });
 });
