@@ -1,6 +1,7 @@
 import { render, act } from "@testing-library/react";
 import { describe, test, expect } from "vitest";
-import { ClientProvider, useClientContext } from "./ClientContext";
+import { useClientContext } from "./ClientContext";
+import { ClientProvider } from "./ClientProvider";
 import type { ClientFormsStatus } from "../types/formStatusTypes";
 
 describe("ClientContext", () => {

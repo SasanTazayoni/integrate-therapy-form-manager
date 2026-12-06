@@ -1,11 +1,12 @@
 import { render, fireEvent } from "@testing-library/react";
 import { formatDate } from "../utils/formatDate";
 import { describe, test, expect, vi, beforeEach } from "vitest";
-import YSQSchemasTable, {
+import YSQSchemasTable from "./YSQSchemasTable";
+import {
   headerTextClass,
   cellTextClass,
   getSchemaRowScores,
-} from "./YSQSchemasTable";
+} from "../utils/YSQHelpers";
 
 const mockOnHeaderClick = vi.fn();
 const mockOnHeaderRightClick = vi.fn();

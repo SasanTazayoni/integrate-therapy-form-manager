@@ -1,13 +1,12 @@
 import React from "react";
 import { formatDate } from "../utils/formatDate";
 import {
-  normalizeCode,
-  extractNumber,
-  extractRating,
-  getHighlightLevel,
+  headerTextClass,
+  cellTextClass,
+  getSchemaRowScores,
+  type SelectedColumn,
+  type YSQTableSchema,
 } from "../utils/YSQHelpers";
-
-type SelectedColumn = "raw" | "456" | null;
 
 type YSQSchemasTableProps = {
   selectedColumn: SelectedColumn;
@@ -21,38 +20,6 @@ type YSQSchemasTableProps = {
   ysq456Scores?: Record<string, string | null>;
 };
 
-type Schema = { name: string; code: string; max: number };
-
-export const headerTextClass = (
-  col: "raw" | "456",
-  selectedColumn: SelectedColumn
-): string => (selectedColumn === col ? "text-gray-900" : "text-gray-500");
-
-export const cellTextClass = (
-  col: "raw" | "456",
-  selectedColumn: SelectedColumn
-): string => (selectedColumn === col ? "text-gray-900" : "text-gray-300");
-
-export const getSchemaRowScores = (
-  schema: Schema,
-  selectedColumn: SelectedColumn,
-  ysqScores: Record<string, string | null>,
-  ysq456Scores: Record<string, string | null>
-) => {
-  const normCode = normalizeCode(schema.code);
-  const rawKey = `ysq_${normCode}_score`;
-  const score456Key = `ysq_${normCode}_456`;
-
-  const rawScore = extractNumber(ysqScores[rawKey]);
-  const score456 = extractNumber(ysq456Scores[score456Key]);
-
-  const rating = selectedColumn ? extractRating(ysq456Scores[score456Key]) : "";
-
-  const highlightLevel = getHighlightLevel(rating);
-
-  return { rawScore, score456, rating, highlightLevel };
-};
-
 export default function YSQSchemasTable({
   selectedColumn,
   onHeaderClick,
@@ -61,7 +28,7 @@ export default function YSQSchemasTable({
   ysqScores = {},
   ysq456Scores = {},
 }: YSQSchemasTableProps) {
-  const schemas: Schema[] = [
+  const schemas: YSQTableSchema[] = [
     { name: "Emotional Deprivation", code: "ED", max: 54 },
     { name: "Abandonment", code: "AB", max: 102 },
     { name: "Mistrust/Abuse", code: "MA", max: 102 },

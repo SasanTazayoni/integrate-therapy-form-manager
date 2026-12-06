@@ -8,6 +8,7 @@ import {
 } from "../utils/clientInfoReducer";
 import { FORM_TITLES, type FormType } from "../constants/formTypes";
 import setErrorTimers from "../utils/startErrorFadeTimers";
+import { questionnaireFormReducer } from "../utils/questionnaireFormReducer";
 import { Loader2 } from "lucide-react";
 
 const DEFAULT_INVALID_MSG =
@@ -20,31 +21,15 @@ type QuestionnaireFormProps = {
   onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
 };
 
-type State =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "valid" };
-
-type Action = { type: "INVALID"; payload: string } | { type: "VALID" };
-
-export function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case "INVALID":
-      return { status: "error", message: action.payload };
-    case "VALID":
-      return { status: "valid" };
-    default:
-      return state;
-  }
-}
-
 export default function QuestionnaireForm({
   questionnaire,
   children,
   token,
   onSubmit,
 }: QuestionnaireFormProps) {
-  const [state, dispatch] = useReducer(reducer, { status: "loading" });
+  const [state, dispatch] = useReducer(questionnaireFormReducer, {
+    status: "loading",
+  });
   const [modalState, modalDispatch] = useReducer(
     clientInfoReducer,
     modalInitialState

@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import { describe, test, expect, beforeEach, vi, type Mock } from "vitest";
 import SMIModesTable from "./SMIModesTable";
 import * as SMIHelpers from "../utils/SMIHelpers";
-import { ClientProvider } from "../context/ClientContext";
+import { ClientProvider } from "../context/ClientProvider";
 import type { RenderOptions } from "@testing-library/react";
 
 function renderWithClient(ui: React.ReactNode, options: RenderOptions = {}) {

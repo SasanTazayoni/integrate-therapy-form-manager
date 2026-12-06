@@ -69,3 +69,37 @@ export const submitYSQWithToken = async ({
   setFormError("");
   navigate("/submitted");
 };
+
+export type SelectedColumn = "raw" | "456" | null;
+
+export type YSQTableSchema = { name: string; code: string; max: number };
+
+export const headerTextClass = (
+  col: "raw" | "456",
+  selectedColumn: SelectedColumn
+): string => (selectedColumn === col ? "text-gray-900" : "text-gray-500");
+
+export const cellTextClass = (
+  col: "raw" | "456",
+  selectedColumn: SelectedColumn
+): string => (selectedColumn === col ? "text-gray-900" : "text-gray-300");
+
+export const getSchemaRowScores = (
+  schema: YSQTableSchema,
+  selectedColumn: SelectedColumn,
+  ysqScores: Record<string, string | null>,
+  ysq456Scores: Record<string, string | null>
+) => {
+  const normCode = normalizeCode(schema.code);
+  const rawKey = `ysq_${normCode}_score`;
+  const score456Key = `ysq_${normCode}_456`;
+
+  const rawScore = extractNumber(ysqScores[rawKey]);
+  const score456 = extractNumber(ysq456Scores[score456Key]);
+
+  const rating = selectedColumn ? extractRating(ysq456Scores[score456Key]) : "";
+
+  const highlightLevel = getHighlightLevel(rating);
+
+  return { rawScore, score456, rating, highlightLevel };
+};

@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { RouterProvider, createBrowserRouter } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import RouteError from "./components/RouteError";
-import { ClientProvider } from "./context/ClientContext";
+import { ClientProvider } from "./context/ClientProvider";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SMI = lazy(() => import("./pages/SMI"));

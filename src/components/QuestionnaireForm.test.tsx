@@ -1,6 +1,7 @@
 ﻿import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor, fireEvent } from "@testing-library/react";
-import QuestionnaireForm, { reducer } from "./QuestionnaireForm";
+import QuestionnaireForm from "./QuestionnaireForm";
+import { questionnaireFormReducer as reducer } from "../utils/questionnaireFormReducer";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
 import type { Dispatch } from "react";

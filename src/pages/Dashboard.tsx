@@ -65,9 +65,10 @@ export default function Dashboard() {
   const isFormActionInProgress = Object.values(formActionLoading).some(Boolean);
 
   const handleCheckProgressRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const initialContextEmailRef = useRef(contextEmail);
 
   useEffect(() => {
-    if (contextEmail) {
+    if (initialContextEmailRef.current) {
       handleCheckProgressRef.current();
     }
   }, []);
