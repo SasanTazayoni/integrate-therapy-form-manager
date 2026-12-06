@@ -395,7 +395,10 @@ export default function Dashboard() {
           />
         </div>
 
-        <label className="block mb-2 mt-4 text-sm font-medium text-center">
+        <label
+          htmlFor="client-email"
+          className="block mb-2 mt-4 text-sm font-medium text-center"
+        >
           {clientFormsStatus
             ? `Client Email — Forms completed: ${
                 clientFormsStatus.formsCompleted ?? 0

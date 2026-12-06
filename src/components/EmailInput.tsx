@@ -1,6 +1,7 @@
 import { Loader2 } from "lucide-react";
 
 type Props = {
+  id?: string;
   email: string;
   setEmail: (email: string) => void;
   successMessage?: string;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export default function EmailInput({
+  id = "client-email",
   email,
   setEmail,
   successMessage,
@@ -23,9 +25,12 @@ export default function EmailInput({
   onConfirmAddClient,
   loading,
 }: Props) {
+  const statusId = `${id}-status`;
+
   return (
     <>
       <input
+        id={id}
         type="email"
         value={email}
         onChange={(e) => {
@@ -34,16 +39,22 @@ export default function EmailInput({
           setShowAddClientPrompt(false);
         }}
         placeholder="Enter client email"
+        aria-describedby={statusId}
+        aria-invalid={error ? true : undefined}
         data-testid="email-input"
         className={`w-full md:w-96 p-2 border rounded mb-2 ${
           error && !email ? "missing" : ""
         }`}
       />
 
-      <div className="min-h-[2.5rem] text-center text-sm font-bold">
+      <div
+        id={statusId}
+        aria-live="polite"
+        className="min-h-[2.5rem] text-center text-sm font-bold"
+      >
         {loading && !error && !successMessage && (
           <div className="text-blue-600 flex justify-center items-center gap-2">
-            <Loader2 className="animate-spin h-5 w-5" />
+            <Loader2 className="animate-spin h-5 w-5" aria-hidden="true" />
             <span>Loading...</span>
           </div>
         )}

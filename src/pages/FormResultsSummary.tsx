@@ -62,11 +62,16 @@ const FormResultsSummary = () => {
             <Button
               onClick={() => window.print()}
               aria-label="Print page"
+              aria-describedby="print-tip"
               className="p-2 text-gray-500 hover:text-gray-700 transition-colors duration-200 cursor-pointer"
             >
-              <Printer className="w-8 h-8" />
+              <Printer className="w-8 h-8" aria-hidden="true" />
             </Button>
-            <span className="absolute top-full right-0 mt-1 w-36 p-2 bg-gray-700 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity duration-300 z-50">
+            <span
+              id="print-tip"
+              role="tooltip"
+              className="absolute top-full right-0 mt-1 w-36 p-2 bg-gray-700 text-white text-xs rounded opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 transition-opacity duration-300 z-50"
+            >
               Tip: If multiple pages, try scaling to 60%
             </span>
           </div>

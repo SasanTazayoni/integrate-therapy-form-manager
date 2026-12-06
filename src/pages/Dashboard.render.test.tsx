@@ -63,12 +63,13 @@ describe("Dashboard - render checks", () => {
   });
 
   test("renders the email input field", () => {
-    const { getByTestId } = render(
+    const { getByTestId, getByLabelText } = render(
       <MemoryRouter>
         <Dashboard />
       </MemoryRouter>
     );
     expect(getByTestId("email-input")).toBeInTheDocument();
+    expect(getByLabelText("Please enter client email to check the progress")).toBe(getByTestId("email-input"));
   });
 
   test("renders the Summary button", () => {

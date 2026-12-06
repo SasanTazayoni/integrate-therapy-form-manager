@@ -313,7 +313,7 @@ describe("SMI Component", () => {
       handleSubmit: vi.fn(),
     });
 
-    const { getByText } = render(
+    const { getByText, getByRole } = render(
       <MemoryRouter>
         <SMI />
       </MemoryRouter>
@@ -321,6 +321,7 @@ describe("SMI Component", () => {
 
     expect(getByText("Test error message")).toBeInTheDocument();
     expect(getByText("Test error message")).toHaveClass("text-red-600 font-bold");
+    expect(getByRole("alert")).toHaveTextContent("Test error message");
   });
 
   test("calls handleChange when SMIQuestion input changes", () => {

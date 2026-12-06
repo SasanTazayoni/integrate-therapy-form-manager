@@ -153,8 +153,13 @@ export default function QuestionnaireForm({
 
   if (state.status === "loading") {
     return (
-      <div className="flex justify-center items-center min-h-screen" aria-busy>
-        <Loader2 className="animate-spin text-blue-600" size={120} />
+      <div
+        className="flex justify-center items-center min-h-screen"
+        role="status"
+        aria-busy="true"
+      >
+        <span className="sr-only">Loading form…</span>
+        <Loader2 className="animate-spin text-blue-600" size={120} aria-hidden="true" />
       </div>
     );
   }

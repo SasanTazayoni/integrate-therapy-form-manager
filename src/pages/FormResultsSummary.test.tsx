@@ -152,7 +152,9 @@ describe("FormResultsSummary", () => {
   test("prints page on print button click", () => {
     window.print = vi.fn();
     const { getByRole } = render(<FormResultsSummary />);
-    fireEvent.click(getByRole("button", { name: /Print page/i }));
+    const printButton = getByRole("button", { name: /Print page/i });
+    expect(printButton).toHaveAccessibleDescription("Tip: If multiple pages, try scaling to 60%");
+    fireEvent.click(printButton);
     expect(window.print).toHaveBeenCalled();
   });
 

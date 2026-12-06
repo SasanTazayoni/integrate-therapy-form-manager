@@ -102,13 +102,14 @@ describe("BECKS component", () => {
       formError: "Error message",
     });
 
-    const { getByText } = render(
+    const { getByText, getByRole } = render(
       <MemoryRouter>
         <BECKS />
       </MemoryRouter>
     );
 
     expect(getByText("Error message")).toBeTruthy();
+    expect(getByRole("alert")).toHaveTextContent("Error message");
   });
 
   test("renders reset modal and calls confirm/cancel", () => {

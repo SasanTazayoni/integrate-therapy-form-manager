@@ -2,6 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { FocusTrap } from "focus-trap-react";
 
+export const APP_ROOT_ID = "root";
+
+let openModalCount = 0;
+
+const setAppInert = (inert: boolean) =>
+  document.getElementById(APP_ROOT_ID)?.toggleAttribute("inert", inert);
+
 type Props = {
   children: React.ReactNode;
   closing?: boolean;
@@ -28,6 +35,15 @@ export default function Modal({
 
   useEffect(() => {
     setVisible(true);
+  }, []);
+
+  useEffect(() => {
+    openModalCount++;
+    setAppInert(true);
+    return () => {
+      openModalCount--;
+      if (openModalCount === 0) setAppInert(false);
+    };
   }, []);
 
   useEffect(() => {

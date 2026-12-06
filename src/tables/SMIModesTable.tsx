@@ -87,7 +87,7 @@ export default function SMIModesTable({
               aria-label="SMI score summary sheet"
             >
               <FileText className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-              <div className="absolute bottom-full hidden group-hover:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
+              <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
                 SMI score summary sheet
               </div>
             </button>
@@ -100,7 +100,7 @@ export default function SMIModesTable({
               aria-label="Previous SMI Submissions"
             >
               <Database className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-              <div className="absolute bottom-full hidden group-hover:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
+              <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
                 Previous SMI Submissions
               </div>
             </button>
@@ -180,7 +180,7 @@ export default function SMIModesTable({
             aria-label="SMI score summary sheet"
           >
             <FileText className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-            <div className="absolute bottom-full hidden group-hover:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
+            <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
               SMI score summary sheet
             </div>
           </button>
@@ -193,7 +193,7 @@ export default function SMIModesTable({
             aria-label="Previous SMI Submissions"
           >
             <Database className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-            <div className="absolute bottom-full hidden group-hover:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
+            <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
               Previous SMI Submissions
             </div>
           </button>

@@ -199,7 +199,7 @@ describe("YSQ Component", () => {
       formError: "This is an error",
     });
 
-    const { getByText } = render(
+    const { getByText, getByRole } = render(
       <MemoryRouter>
         <YSQ />
       </MemoryRouter>,
@@ -208,6 +208,7 @@ describe("YSQ Component", () => {
     const errorMessage = getByText("This is an error");
     expect(errorMessage).toBeInTheDocument();
     expect(errorMessage).toHaveClass("text-red-600 font-bold");
+    expect(getByRole("alert")).toHaveTextContent("This is an error");
   });
 
   test("calls handleResetClick when Reset button is clicked", () => {

@@ -146,7 +146,11 @@ const YSQ = () => {
         </div>
 
         <div className="min-h-[1.5rem] text-center mt-4">
-          {formError && <p className="text-red-600 font-bold">{formError}</p>}
+          {formError && (
+          <p role="alert" className="text-red-600 font-bold">
+            {formError}
+          </p>
+        )}
         </div>
 
         <div className="flex justify-center mt-2 space-x-4">

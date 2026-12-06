@@ -1,5 +1,5 @@
 ﻿import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, waitFor, fireEvent } from "@testing-library/react";
+import { render, waitFor, fireEvent, screen } from "@testing-library/react";
 import QuestionnaireForm from "./QuestionnaireForm";
 import { questionnaireFormReducer as reducer } from "../utils/questionnaireFormReducer";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -115,6 +115,8 @@ describe("QuestionnaireForm component", () => {
     const { container } = render(<RouterProvider router={router} />);
 
     const loader = container.querySelector(".animate-spin");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading form…");
+    expect(loader).toHaveAttribute("aria-hidden", "true");
     expect(loader).not.toBeNull();
 
     const childDivs = Array.from(container.querySelectorAll("div"));

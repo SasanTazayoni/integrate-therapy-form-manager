@@ -22,6 +22,32 @@ describe("EmailInput", () => {
     vi.clearAllMocks();
   });
 
+  test("links the input to the message area, which screen readers announce", () => {
+    const { getByTestId, getByText } = render(
+      <EmailInput {...defaultProps} successMessage="Retrieved data successfully" />
+    );
+
+    const input = getByTestId("email-input");
+    expect(input).toHaveAttribute("id", "client-email");
+    expect(input).toHaveAccessibleDescription("Retrieved data successfully");
+    expect(getByText("Retrieved data successfully").parentElement).toHaveAttribute("aria-live", "polite");
+    expect(input).not.toHaveAttribute("aria-invalid");
+  });
+
+  test("marks the input invalid while there is an error", () => {
+    const { getByTestId } = render(<EmailInput {...defaultProps} error="Client not found" />);
+
+    expect(getByTestId("email-input")).toHaveAttribute("aria-invalid", "true");
+    expect(getByTestId("email-input")).toHaveAccessibleDescription("Client not found");
+  });
+
+  test("uses a custom id when given one", () => {
+    const { getByTestId } = render(<EmailInput {...defaultProps} id="other-email" />);
+
+    expect(getByTestId("email-input")).toHaveAttribute("id", "other-email");
+    expect(getByTestId("email-input")).toHaveAttribute("aria-describedby", "other-email-status");
+  });
+
   test("renders the input with the correct value", () => {
     const { getByTestId } = render(<EmailInput {...defaultProps} />);
     const input = getByTestId("email-input") as HTMLInputElement;

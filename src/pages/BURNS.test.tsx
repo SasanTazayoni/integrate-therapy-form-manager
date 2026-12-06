@@ -147,12 +147,13 @@ describe("BURNS component", () => {
       formError: "Test error message",
     });
 
-    const { getByText } = render(
+    const { getByText, getByRole } = render(
       <MemoryRouter>
         <BURNS />
       </MemoryRouter>
     );
 
     expect(getByText("Test error message")).toBeTruthy();
+    expect(getByRole("alert")).toHaveTextContent("Test error message");
   });
 });

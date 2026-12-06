@@ -1,7 +1,7 @@
 import type React from "react";
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import Modal from "./Modal";
+import Modal, { APP_ROOT_ID } from "./Modal";
 
 beforeEach(() => {
   const modalRoot = document.createElement("div");
@@ -195,6 +195,55 @@ describe("Modal keyboard: Escape", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Enter" });
 
     expect(onOverlayClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("Modal: page behind it", () => {
+  let appRoot: HTMLElement;
+
+  beforeEach(() => {
+    appRoot = document.createElement("div");
+    appRoot.id = APP_ROOT_ID;
+    document.body.appendChild(appRoot);
+  });
+
+  afterEach(() => {
+    appRoot.remove();
+  });
+
+  const renderModal = () =>
+    render(
+      <Modal ariaLabelledBy="modal-title">
+        <button>Inside</button>
+      </Modal>
+    );
+
+  test("makes the rest of the app inert while open, and restores it on close", () => {
+    expect(appRoot).not.toHaveAttribute("inert");
+
+    const { unmount } = renderModal();
+    expect(appRoot).toHaveAttribute("inert");
+
+    unmount();
+    expect(appRoot).not.toHaveAttribute("inert");
+  });
+
+  test("keeps the app inert until the last open modal closes", () => {
+    const first = renderModal();
+    const second = renderModal();
+
+    first.unmount();
+    expect(appRoot).toHaveAttribute("inert");
+
+    second.unmount();
+    expect(appRoot).not.toHaveAttribute("inert");
+  });
+
+  test("does not make the modal itself inert", () => {
+    renderModal();
+
+    expect(document.getElementById("modal-root")).not.toHaveAttribute("inert");
+    expect(appRoot.contains(document.querySelector(".modal"))).toBe(false);
   });
 });
 
