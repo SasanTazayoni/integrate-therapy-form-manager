@@ -5,11 +5,20 @@ import { computeExpiry, generateToken, hashToken } from "../utils/tokens";
 import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
 import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
 import type { YSQSchemaCode } from "../data/ysqSchemaCodes";
+import type { SchemaType } from "../data/YSQBoundariesBackend";
+import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import getBecksScoreCategory from "../utils/becksScoreUtils";
+import getBurnsScoreCategory from "../utils/burnsScoreUtils";
+import { getScoreCategory } from "../utils/YSQScoreUtils";
+import { classifyScore } from "../utils/SMIScoreUtilsBackend";
 
-type Level = "low" | "medium" | "high";
 type Answers = Record<string, number>;
+type YsqRating = "Low" | "Medium" | "High" | "Very High";
+type SmiRating = "Very Low" | "Average" | "Moderate" | "High" | "Very High" | "Severe";
+type SmiKey = keyof typeof smiBoundaries;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 function mulberry32(seed: number) {
   return () => {
@@ -24,24 +33,68 @@ function mulberry32(seed: number) {
 export async function seed(now = new Date()) {
   const random = mulberry32(20261205);
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
+  const pickOne = <T>(options: T[], what: string): T => {
+    if (options.length === 0) throw new Error(`Seed: no answers can produce ${what}`);
+    return options[Math.floor(random() * options.length)];
+  };
+  const shuffle = <T>(items: T[]) => [...items].sort(() => random() - 0.5);
   const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
 
-  const answer = (ids: string[], pick: () => number): Answers =>
-    Object.fromEntries(ids.map((id) => [id, pick()]));
-  const zeroToThree = (level: Level) => () =>
-    level === "low" ? between(0, 1) : level === "medium" ? between(1, 2) : between(2, 3);
-  const oneToSix = (level: Level) => () =>
-    level === "low" ? between(1, 2) : level === "medium" ? between(2, 4) : between(4, 6);
+  const answersSumming = (ids: string[], min: number, max: number, total: number): Answers => {
+    const values = ids.map(() => min);
+    let remaining = total - min * ids.length;
+    while (remaining > 0) {
+      const i = Math.floor(random() * ids.length);
+      if (values[i] < max) {
+        values[i]++;
+        remaining--;
+      }
+    }
+    return Object.fromEntries(ids.map((id, i) => [id, values[i]]));
+  };
 
-  const ysqAnswers = (high: YSQSchemaCode[], medium: YSQSchemaCode[] = []): Answers =>
+  const totalAnswers = (ids: string[], max: number, rated: (total: number) => string, rating: string): Answers => {
+    const total = pickOne(range(0, max * ids.length).filter((t) => rated(t) === rating), rating);
+    return answersSumming(ids, 0, max, total);
+  };
+  const bdiAnswers = (rating: string) => totalAnswers(BDI_ITEM_IDS, 3, getBecksScoreCategory, rating);
+  const baiAnswers = (rating: string) => totalAnswers(BAI_ITEM_IDS, 3, getBurnsScoreCategory, rating);
+
+  const ysqSchemaAnswers = (code: YSQSchemaCode, ids: string[], rating: YsqRating): Answers => {
+    const options = range(0, ids.length).flatMap((endorsed) =>
+      range(endorsed * 4, endorsed * 6)
+        .filter((score456) => getScoreCategory(code.toUpperCase() as SchemaType, score456) === rating)
+        .map((score456) => ({ endorsed, score456 }))
+    );
+    const { endorsed, score456 } = pickOne(options, `YSQ ${code} ${rating}`);
+    const order = shuffle(ids);
+    return {
+      ...answersSumming(order.slice(0, endorsed), 4, 6, score456),
+      ...Object.fromEntries(order.slice(endorsed).map((id) => [id, between(1, 3)])),
+    };
+  };
+  const ysqAnswers = (ratings: Partial<Record<YSQSchemaCode, YsqRating>>): Answers =>
     Object.assign(
       {},
       ...Object.entries(YSQ_ITEM_IDS).map(([code, ids]) =>
-        answer(ids, oneToSix(high.includes(code as YSQSchemaCode) ? "high" : medium.includes(code as YSQSchemaCode) ? "medium" : "low"))
+        ysqSchemaAnswers(code as YSQSchemaCode, ids, ratings[code as YSQSchemaCode] ?? "Low")
       )
     );
-  const smiAnswers = (levels: Record<string, Level>, fallback: Level = "medium"): Answers =>
-    Object.assign({}, ...Object.entries(SMI_ITEM_IDS).map(([key, ids]) => answer(ids, oneToSix(levels[key] ?? fallback))));
+
+  const smiModeAnswers = (key: SmiKey, ids: string[], rating: SmiRating): Answers => {
+    const total = pickOne(
+      range(ids.length, ids.length * 6).filter(
+        (t) => classifyScore(Number((t / ids.length).toFixed(2)), smiBoundaries[key]) === rating
+      ),
+      `SMI ${key} ${rating}`
+    );
+    return answersSumming(ids, 1, 6, total);
+  };
+  const smiAnswers = (ratings: Partial<Record<SmiKey, SmiRating>>, fallback: SmiRating = "Average"): Answers =>
+    Object.assign(
+      {},
+      ...Object.entries(SMI_ITEM_IDS).map(([key, ids]) => smiModeAnswers(key, ids, ratings[key] ?? fallback))
+    );
 
   const createClient = async (data: { email: string; name?: string; dob?: string; createdDaysAgo: number }) => {
     const client = await prisma.client.create({
@@ -125,17 +178,18 @@ export async function seed(now = new Date()) {
 
   const alice = await createClient({ email: "alice@ysq.com", name: "Alice Morgan", dob: "1990-01-01", createdDaysAgo: 30 });
   const aliceYsq = await sendForm(alice.id, "YSQ", 10);
-  await submit(aliceYsq.form, ysqAnswers(["ab", "ed", "us", "ss"], ["ds", "fa", "as"]), 2);
+  await submit(aliceYsq.form, ysqAnswers({ ab: "Very High", us: "Very High", ed: "High", ss: "High", ds: "Medium", fa: "Medium", as: "Medium" }), 2);
 
-  const bob = await createClient({ email: "bob@smi.com", name: "Bob Turner", dob: "1985-05-10", createdDaysAgo: 90 });
-  const bobSmiHistory: [number, Record<string, Level>][] = [
-    [60, { smi_vc_score: "high", smi_ac_score: "high", smi_pp_score: "high", smi_ha_score: "low", smi_cc_score: "low" }],
-    [30, { smi_vc_score: "high", smi_ac_score: "medium", smi_pp_score: "medium", smi_ha_score: "medium", smi_cc_score: "low" }],
-    [7, { smi_vc_score: "medium", smi_ac_score: "low", smi_pp_score: "low", smi_ha_score: "high", smi_cc_score: "medium" }],
+  const bob = await createClient({ email: "bob@smi.com", name: "Bob Turner", dob: "1985-05-10", createdDaysAgo: 120 });
+  const bobSmiHistory: [number, Partial<Record<SmiKey, SmiRating>>][] = [
+    [90, { smi_vc_score: "Severe", smi_pp_score: "Severe", smi_ec_score: "Severe", smi_ha_score: "Severe", smi_ac_score: "Very High", smi_cc_score: "Very High" }],
+    [60, { smi_vc_score: "Very High", smi_pp_score: "Very High", smi_ha_score: "Very High", smi_ac_score: "High", smi_cc_score: "High" }],
+    [30, { smi_vc_score: "High", smi_pp_score: "High", smi_ha_score: "High", smi_ac_score: "Moderate", smi_cc_score: "Moderate" }],
+    [7, { smi_vc_score: "Moderate" }],
   ];
-  for (const [sentDaysAgo, levels] of bobSmiHistory) {
+  for (const [sentDaysAgo, ratings] of bobSmiHistory) {
     const { form } = await sendForm(bob.id, "SMI", sentDaysAgo);
-    await submit(form, smiAnswers(levels), between(1, 3));
+    await submit(form, smiAnswers(ratings), between(1, 3));
   }
 
   const carol = await createClient({ email: "carol@becks.com", name: "Carol Evans", dob: "1992-03-15", createdDaysAgo: 5 });
@@ -146,11 +200,25 @@ export async function seed(now = new Date()) {
 
   const emma = await createClient({ email: "emma@multi.com", name: "Emma Clarke", dob: "1993-07-10", createdDaysAgo: 40 });
   const emmaYsq = await sendForm(emma.id, "YSQ", 25);
-  await submit(emmaYsq.form, ysqAnswers(["et", "is", "us"], ["vu", "np"]), 3);
+  await submit(emmaYsq.form, ysqAnswers({ et: "Very High", is: "High", us: "High", vu: "Medium", np: "Medium" }), 3);
   const emmaBdi = await sendForm(emma.id, "BECKS", 25);
-  await submit(emmaBdi.form, answer(BDI_ITEM_IDS, zeroToThree("medium")), 1);
+  await submit(emmaBdi.form, bdiAnswers("Borderline clinical depression"), 1);
   await sendForm(emma.id, "SMI", 4, "emma-smi-active");
   await sendForm(emma.id, "BURNS", 4, "emma-burns-active");
+
+  const olivia = await createClient({ email: "olivia@complete.com", name: "Olivia Bennett", dob: "1987-09-14", createdDaysAgo: 50 });
+  const oliviaBdi = await sendForm(olivia.id, "BECKS", 21);
+  await submit(oliviaBdi.form, bdiAnswers("Severe depression"), 1);
+  const oliviaBai = await sendForm(olivia.id, "BURNS", 21);
+  await submit(oliviaBai.form, baiAnswers("Mild anxiety"), 2);
+  const oliviaYsq = await sendForm(olivia.id, "YSQ", 21);
+  await submit(
+    oliviaYsq.form,
+    ysqAnswers({ ab: "Very High", ds: "Very High", ma: "High", sb: "High", pu: "High", ed: "Medium", vu: "Medium", ei: "Medium", np: "Medium" }),
+    3
+  );
+  const oliviaSmi = await sendForm(olivia.id, "SMI", 14);
+  await submit(oliviaSmi.form, smiAnswers({ smi_vc_score: "Severe", smi_dp_score: "Very High", smi_pp_score: "High", smi_ha_score: "Very High" }), 2);
 
   const frank = await createClient({ email: "frank@expired.com", name: "Frank Hughes", dob: "1980-02-20", createdDaysAgo: 60 });
   await sendForm(frank.id, "BECKS", 20, "frank-expired-becks");
@@ -162,13 +230,13 @@ export async function seed(now = new Date()) {
 
   const grace = await createClient({ email: "grace@inactive.com", name: "Grace Lee", dob: "1975-11-30", createdDaysAgo: 120 });
   const graceBai = await sendForm(grace.id, "BURNS", 92);
-  await submit(graceBai.form, answer(BAI_ITEM_IDS, zeroToThree("high")), 2);
+  await submit(graceBai.form, baiAnswers("Severe anxiety"), 2);
   await sendForm(grace.id, "YSQ", 62);
   await deactivate(grace.id, 60);
 
   const henry = await createClient({ email: "henry@cleanup.com", name: "Henry Ward", dob: "1969-04-02", createdDaysAgo: 450 });
   const henryBdi = await sendForm(henry.id, "BECKS", 420);
-  await submit(henryBdi.form, answer(BDI_ITEM_IDS, zeroToThree("low")), 1);
+  await submit(henryBdi.form, bdiAnswers("Normal"), 1);
   await deactivate(henry.id, 400);
 
   await createClient({ email: "new@client.com", createdDaysAgo: 0 });
