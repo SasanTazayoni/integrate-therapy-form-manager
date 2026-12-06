@@ -1,4 +1,5 @@
-import { render, fireEvent } from "@testing-library/react";
+import type React from "react";
+import { render, fireEvent, waitFor } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import Modal from "./Modal";
 
@@ -117,6 +118,83 @@ describe("Modal", () => {
     expect(modal).toHaveAttribute("role", "alertdialog");
     expect(modal).toHaveAttribute("aria-labelledby", "modal-title");
     expect(modal).toHaveAttribute("aria-describedby", "modal-desc");
+  });
+});
+
+describe("Modal keyboard: Escape", () => {
+  const renderWithOutsideButton = (props: Partial<React.ComponentProps<typeof Modal>> = {}) => {
+    const outside = document.createElement("button");
+    outside.textContent = "Outside";
+    document.body.appendChild(outside);
+    outside.focus();
+
+    const utils = render(
+      <Modal ariaLabelledBy="modal-title" {...props}>
+        <button>Inside</button>
+      </Modal>
+    );
+    const modal = document.querySelector(".modal") as HTMLElement;
+    return { ...utils, outside, modal };
+  };
+
+  afterEach(() => {
+    document.querySelectorAll("body > button").forEach((b) => b.remove());
+  });
+
+  const focusIsInside = (modal: HTMLElement) =>
+    waitFor(() => expect(modal.contains(document.activeElement)).toBe(true));
+
+  test("closes a dismissible modal, the same as clicking the overlay", async () => {
+    const onOverlayClick = vi.fn();
+    const { modal } = renderWithOutsideButton({ onOverlayClick });
+    await focusIsInside(modal);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(onOverlayClick).toHaveBeenCalledTimes(1);
+  });
+
+  test("keeps focus trapped inside the modal after Escape", async () => {
+    const { modal, outside } = renderWithOutsideButton({ onOverlayClick: vi.fn() });
+    await focusIsInside(modal);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    outside.focus();
+
+    expect(modal.contains(document.activeElement)).toBe(true);
+  });
+
+  test("does nothing on a modal that cannot be dismissed, and keeps focus trapped", async () => {
+    const { modal, outside } = renderWithOutsideButton();
+    await focusIsInside(modal);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    outside.focus();
+
+    expect(modal).toBeInTheDocument();
+    expect(modal.contains(document.activeElement)).toBe(true);
+  });
+
+  test("ignores Escape while the modal is already closing, and keeps focus trapped", async () => {
+    const onOverlayClick = vi.fn();
+    const { modal, outside } = renderWithOutsideButton({ onOverlayClick, closing: true });
+    await focusIsInside(modal);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    outside.focus();
+
+    expect(onOverlayClick).not.toHaveBeenCalled();
+    expect(modal.contains(document.activeElement)).toBe(true);
+  });
+
+  test("ignores other keys", async () => {
+    const onOverlayClick = vi.fn();
+    const { modal } = renderWithOutsideButton({ onOverlayClick });
+    await focusIsInside(modal);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+
+    expect(onOverlayClick).not.toHaveBeenCalled();
   });
 });
 

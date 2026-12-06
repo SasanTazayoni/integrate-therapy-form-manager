@@ -49,12 +49,23 @@ export default function Modal({
   }
 
   return ReactDOM.createPortal(
-    <FocusTrap focusTrapOptions={{ fallbackFocus: () => modalRef.current! }}>
+    <FocusTrap
+      focusTrapOptions={{
+        fallbackFocus: () => modalRef.current!,
+        escapeDeactivates: false,
+      }}
+    >
       <div
         className={overlayClass}
         aria-hidden={false}
         onClick={(e) => {
           if ((e.target as HTMLElement).classList.contains("overlay")) {
+            onOverlayClick?.();
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !closing) {
+            e.stopPropagation();
             onOverlayClick?.();
           }
         }}
