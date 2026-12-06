@@ -358,9 +358,18 @@ All new users will be asked to provide a name and a date of birth:
 
 # Database design
 
-ERDs help visualize database architecture before model creation, and understanding table relationships can save time later. This design might have benefited from separate entities for each questionnaire.
+The database is PostgreSQL, accessed through Prisma. A client can be sent many forms, and each submitted form has exactly one row in the result table for its questionnaire. Only the calculated scores are stored: the server scores the answers on submission and the individual answers are discarded.
 
 ![Entity relationship diagram](documentation/erd.png)
+
+Rules the database enforces on top of the diagram:
+
+- **One open link per questionnaire:** a client can have only one pending form of each type (partial unique index).
+- **Results match their form:** each result table links to `form` on `(form_id, form_type)`, so a BDI result can only belong to a BECKS form.
+- **Status and dates agree:** a form is submitted only if `submitted_at` is set, revoked only if `revoked_at` is set, and a client is inactive only if `inactivated_at` is set. A submission must fall between sending and expiry.
+- **Scores stay in range:** BDI 0-63, BAI 0-99, SMI averages 1-6, and each YSQ schema's totals must be achievable for its number of questions.
+- **Links can't be recovered from the database:** only the SHA-256 hash of each link token is stored.
+- **Deletion:** deleting a client deletes their forms and results. Audit events have no foreign keys and hold no personal data, so the history of what happened survives.
 
 # Agile development process
 
