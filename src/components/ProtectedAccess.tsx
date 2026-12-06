@@ -2,6 +2,7 @@ import React, { useReducer, useRef, useEffect, useState } from "react";
 import AdminLoginModal from "./modals/AdminLoginModal";
 import { authReducer, AuthState } from "../utils/authReducer";
 import setErrorTimers from "../utils/startErrorFadeTimers";
+import { formatWaitTime } from "../utils/formatWaitTime";
 import { login } from "../api/authFrontend";
 import {
   expireSession,
@@ -143,7 +144,7 @@ export default function ProtectedAccess({ children }: Props) {
           password={state.password}
           error={
             countdown > 0
-              ? `Too many incorrect attempts, please wait ${countdown} seconds`
+              ? `Too many incorrect attempts, please wait ${formatWaitTime(countdown)}`
               : state.error
           }
           closing={state.closing}

@@ -1,6 +1,6 @@
 export const MAX_ATTEMPTS = 5;
 export const BASE_LOCKOUT_MS = 60_000;
-export const MAX_LOCKOUT_MS = 60 * 60_000;
+export const MAX_LOCKOUT_MS = 5 * 60_000;
 export const FORGET_AFTER_MS = 24 * 60 * 60_000;
 export const MAX_TRACKED = 10_000;
 

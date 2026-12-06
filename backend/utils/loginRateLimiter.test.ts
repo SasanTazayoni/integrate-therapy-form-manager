@@ -30,15 +30,15 @@ describe("createLoginRateLimiter", () => {
     const lockouts: number[] = [];
     let now = 0;
 
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       fail(limiter, "ip", MAX_ATTEMPTS, now);
       const lockout = limiter.retryAfterMs("ip", now);
       lockouts.push(lockout / 60_000);
       now += lockout;
     }
 
-    expect(lockouts).toEqual([1, 2, 4, 8, 16, 32, 60, 60, 60]);
-    expect(MAX_LOCKOUT_MS).toBe(60 * 60_000);
+    expect(lockouts).toEqual([1, 2, 4, 5, 5, 5]);
+    expect(MAX_LOCKOUT_MS).toBe(5 * 60_000);
   });
 
   test("a successful login forgets earlier failures and lockouts", () => {

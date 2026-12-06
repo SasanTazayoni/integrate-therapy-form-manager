@@ -319,7 +319,30 @@ describe("ProtectedAccess", () => {
     expect(getByText(/please wait 2 seconds/i)).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(getByText(/please wait 1 seconds/i)).toBeInTheDocument();
+    expect(getByText(/please wait 1 second$/i)).toBeInTheDocument();
+  });
+
+  test("shows longer lockouts in minutes and seconds", async () => {
+    const { login } = await import("../api/authFrontend");
+    vi.mocked(login).mockResolvedValueOnce({
+      ok: false,
+      error: "Too many incorrect attempts",
+      retryAfter: 300,
+    });
+
+    const { getByRole, getByText } = render(
+      <ProtectedAccess>
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    await act(async () => {
+      fireEvent.click(getByRole("button", { name: /login/i }));
+    });
+    expect(getByText(/please wait 5 minutes$/i)).toBeInTheDocument();
+
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(getByText(/please wait 4 minutes 59 seconds$/i)).toBeInTheDocument();
   });
 
   test("clears fade timers from a prior 401 when a 429 arrives", async () => {

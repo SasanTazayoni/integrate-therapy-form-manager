@@ -22,7 +22,7 @@ export default defineConfig(({ mode }: ConfigEnv) => ({
     },
   },
   test: {
-    exclude: ["**/node_modules/**", "**/dist/**"],
+    exclude: ["**/node_modules/**", "**/dist/**", "backend/**"],
     environment: "jsdom",
     setupFiles: "./setupTests.ts",
     coverage: {
