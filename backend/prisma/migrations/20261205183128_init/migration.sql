@@ -8,7 +8,7 @@ CREATE TYPE "FormType" AS ENUM ('YSQ', 'SMI', 'BECKS', 'BURNS');
 CREATE TYPE "FormStatus" AS ENUM ('pending', 'submitted', 'revoked', 'expired');
 
 -- CreateEnum
-CREATE TYPE "AuditEventType" AS ENUM ('client_created', 'client_info_updated', 'client_deactivated', 'client_activated', 'client_deleted', 'client_auto_deleted', 'form_sent', 'form_revoked', 'form_revoked_on_deactivation', 'form_submitted');
+CREATE TYPE "AuditEventType" AS ENUM ('client_created', 'client_info_updated', 'client_deactivated', 'client_activated', 'form_sent', 'form_revoked', 'form_revoked_on_deactivation', 'form_submitted');
 
 -- CreateTable
 CREATE TABLE "client" (
@@ -168,6 +168,9 @@ CREATE UNIQUE INDEX "smi_result_form_id_form_type_key" ON "smi_result"("form_id"
 CREATE INDEX "audit_event_client_id_idx" ON "audit_event"("client_id");
 
 -- CreateIndex
+CREATE INDEX "audit_event_form_id_idx" ON "audit_event"("form_id");
+
+-- CreateIndex
 CREATE INDEX "audit_event_occurred_at_idx" ON "audit_event"("occurred_at");
 
 -- AddForeignKey
@@ -184,6 +187,12 @@ ALTER TABLE "ysq_result" ADD CONSTRAINT "ysq_result_form_id_form_type_fkey" FORE
 
 -- AddForeignKey
 ALTER TABLE "smi_result" ADD CONSTRAINT "smi_result_form_id_form_type_fkey" FOREIGN KEY ("form_id", "form_type") REFERENCES "form"("id", "form_type") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "audit_event" ADD CONSTRAINT "audit_event_client_id_fkey" FOREIGN KEY ("client_id") REFERENCES "client"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "audit_event" ADD CONSTRAINT "audit_event_form_id_fkey" FOREIGN KEY ("form_id") REFERENCES "form"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
 -- Hand-written constraints that Prisma cannot express

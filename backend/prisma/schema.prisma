@@ -38,8 +38,6 @@ enum AuditEventType {
   client_info_updated
   client_deactivated
   client_activated
-  client_deleted
-  client_auto_deleted
   form_sent
   form_revoked
   form_revoked_on_deactivation
@@ -58,6 +56,7 @@ model Client {
   created_at     DateTime     @default(now()) @db.Timestamptz(3)
   updated_at     DateTime     @default(now()) @updatedAt @db.Timestamptz(3)
   forms          Form[]
+  auditEvents    AuditEvent[]
 
   // Retention: inactive clients are deleted once inactivated_at is over a year old.
   @@index([status, inactivated_at])
@@ -84,6 +83,8 @@ model Form {
   baiResult BaiResult?
   ysqResult YsqResult?
   smiResult SmiResult?
+
+  auditEvents AuditEvent[]
 
   // Target for the result tables' composite foreign keys, so a result row can
   // only ever be attached to a form of the matching type.
@@ -189,18 +190,20 @@ model SmiResult {
 
 // ---------- Audit ----------
 
-/// Append-only event log. Deliberately holds no personal data (no names, emails
-/// or scores) and no foreign keys, so events survive the deletion of the client
-/// or form they refer to.
+/// Append-only event log. Holds no personal data (no names, emails or scores).
+/// Deleted together with the client or form it refers to.
 model AuditEvent {
   id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   event       AuditEventType
+  client      Client?        @relation(fields: [client_id], references: [id], onDelete: Cascade)
   client_id   String?        @db.Uuid
+  form        Form?          @relation(fields: [form_id], references: [id], onDelete: Cascade)
   form_id     String?        @db.Uuid
   form_type   FormType?
   occurred_at DateTime       @default(now()) @db.Timestamptz(3)
 
   @@index([client_id])
+  @@index([form_id])
   @@index([occurred_at])
   @@map("audit_event")
 }
