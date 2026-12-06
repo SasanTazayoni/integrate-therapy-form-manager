@@ -1,14 +1,8 @@
 import { Client, ClientStatus } from "../generated/prisma/client";
-import {
-  findClientByEmail,
-  getFormsByClientId,
-  createNewClient,
-  type FormWithResults,
-} from "./clientsRepository";
+import { findClientByEmail, getClientDashboardData, createNewClient } from "./clientsRepository";
 import { FORM_TYPES, FormType } from "../data/formTypes";
 import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
 import { normalizeEmail } from "../utils/normalizeEmail";
-import { getLatestForm } from "../utils/formHelpers";
 import { isFormTokenUsable } from "../utils/formUtils";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
@@ -27,14 +21,6 @@ export type FormProgress = {
 };
 
 const labelled = (value: number, label: string) => `${value}-${label}`;
-
-const latestResult = <K extends "bdiResult" | "baiResult" | "ysqResult" | "smiResult">(
-  forms: FormWithResults[],
-  key: K
-) => {
-  const form = getLatestForm(forms, (f) => f[key] !== null);
-  return form ? { form, result: form[key]! } : undefined;
-};
 
 export type Scores = {
   bdi: { bdi_score: string; submitted_at: string | null } | null;
@@ -63,20 +49,16 @@ export const getClientFormsStatus = async (
   const client = await findClientByEmail(email);
   if (!client) return { clientExists: false, error: "Client not found" };
 
-  const forms = await getFormsByClientId(client.id);
-
-  const bdi = latestResult(forms, "bdiResult");
-  const bai = latestResult(forms, "baiResult");
-  const ysq = latestResult(forms, "ysqResult");
-  const smi = latestResult(forms, "smiResult");
+  const { latestForms, latestResults } = await getClientDashboardData(client.id);
+  const { bdi, bai, ysq, smi } = latestResults;
 
   const ysqScores: Record<string, string | null> = {};
   const ysq456Scores: Record<string, string | null> = {};
   if (ysq) {
     for (const code of YSQ_SCHEMAS) {
       const schema = code.toUpperCase() as SchemaType;
-      const raw = ysq.result[`ysq_${code}_score`];
-      const score456 = ysq.result[`ysq_${code}_456`];
+      const raw = ysq[`ysq_${code}_score`];
+      const score456 = ysq[`ysq_${code}_456`];
       ysqScores[`ysq_${code}_score`] = String(raw);
       ysq456Scores[`ysq_${code}_456`] = labelled(score456, getScoreCategory(schema, score456));
     }
@@ -85,7 +67,7 @@ export const getClientFormsStatus = async (
   const smiScores: Record<string, string | null> = {};
   if (smi) {
     for (const [key, boundaries] of Object.entries(smiBoundaries)) {
-      const value = smi.result[key as keyof typeof smi.result] as number;
+      const value = smi[key as keyof typeof smi] as number;
       smiScores[key] = labelled(value, classifyScore(value, boundaries));
     }
   }
@@ -94,14 +76,8 @@ export const getClientFormsStatus = async (
   const now = new Date();
 
   for (const type of FORM_TYPES) {
-    const mostRecent = forms
-      .filter((f) => f.form_type === type)
-      .sort((a, b) => b.token_sent_at.getTime() - a.token_sent_at.getTime())[0];
-
-    const everSubmitted =
-      type === "SMI"
-        ? forms.some((f) => f.form_type === "SMI" && f.submitted_at !== null)
-        : !!mostRecent?.submitted_at;
+    const mostRecent = latestForms[type];
+    const everSubmitted = type === "SMI" ? smi !== null : !!mostRecent?.submitted_at;
 
     formsStatus[type] = mostRecent
       ? {
@@ -134,13 +110,13 @@ export const getClientFormsStatus = async (
     scores: {
       bdi: bdi
         ? {
-            bdi_score: labelled(bdi.result.bdi_score, getBecksScoreCategory(bdi.result.bdi_score)),
+            bdi_score: labelled(bdi.bdi_score, getBecksScoreCategory(bdi.bdi_score)),
             submitted_at: bdi.form.submitted_at?.toISOString() ?? null,
           }
         : null,
       bai: bai
         ? {
-            bai_score: labelled(bai.result.bai_score, getBurnsScoreCategory(bai.result.bai_score)),
+            bai_score: labelled(bai.bai_score, getBurnsScoreCategory(bai.bai_score)),
             submitted_at: bai.form.submitted_at?.toISOString() ?? null,
           }
         : null,

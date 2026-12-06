@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import prisma from "../prisma/client";
-import { AuditEventType, ClientStatus, FormStatus, type SmiResult } from "../generated/prisma/client";
+import { AuditEventType, ClientStatus, FormStatus } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { sendFormLink } from "../utils/sendFormLink";
@@ -248,11 +248,16 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
   try {
     const client = await prisma.client.findUnique({
       where: { email },
-      include: {
+      select: {
+        name: true,
         forms: {
           where: { form_type: "SMI", smiResult: { isNot: null } },
           orderBy: { submitted_at: "desc" },
-          include: { smiResult: true },
+          select: {
+            id: true,
+            submitted_at: true,
+            smiResult: { omit: { form_id: true, form_type: true } },
+          },
         },
       },
     });
@@ -267,7 +272,7 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
       smiScores: Object.fromEntries(
         Object.keys(smiBoundaries).map((key) => [
           key.replace(/^smi_|_score$/g, ""),
-          form.smiResult?.[key as keyof SmiResult] ?? null,
+          form.smiResult?.[key as keyof NonNullable<typeof form.smiResult>] ?? null,
         ])
       ),
     }));

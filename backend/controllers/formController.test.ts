@@ -711,11 +711,16 @@ describe("formController", () => {
 
     expect(mockPrisma.client.findUnique).toHaveBeenCalledWith({
       where: { email: "test@test.com" },
-      include: {
+      select: {
+        name: true,
         forms: {
           where: { form_type: "SMI", smiResult: { isNot: null } },
           orderBy: { submitted_at: "desc" },
-          include: { smiResult: true },
+          select: {
+            id: true,
+            submitted_at: true,
+            smiResult: { omit: { form_id: true, form_type: true } },
+          },
         },
       },
     });

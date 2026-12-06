@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import { type Form } from "../generated/prisma/client";
-import { getLatestForm, mapFormSafe } from "./formHelpers";
+import { mapFormSafe } from "./formHelpers";
 
 const formsMock = [
   {
@@ -9,43 +9,9 @@ const formsMock = [
     status: "submitted",
     submitted_at: new Date("2025-08-01T10:00:00Z"),
   },
-  {
-    id: "f2",
-    form_type: "BECKS",
-    status: "pending",
-    submitted_at: null,
-  },
-  {
-    id: "f3",
-    form_type: "YSQ",
-    status: "submitted",
-    submitted_at: new Date("2025-08-10T10:00:00Z"),
-  },
 ] as unknown as Form[];
 
 describe("formHelpers", () => {
-  describe("getLatestForm", () => {
-    test("returns the latest form matching filter", () => {
-      const latest = getLatestForm(formsMock, (f) => f.form_type === "YSQ");
-      expect(latest!.id).toBe("f3");
-    });
-
-    test("returns undefined if no forms match filter", () => {
-      const latest = getLatestForm(formsMock, (f) => f.form_type === "SMI");
-      expect(latest).toBeUndefined();
-    });
-
-    test("returns latest form even when some submitted_at are missing", () => {
-      const forms = [
-        { id: "a", submitted_at: null, form_type: "YSQ" },
-        { id: "b", submitted_at: new Date("2025-08-05T10:00:00Z"), form_type: "YSQ" },
-        { id: "c", submitted_at: undefined, form_type: "YSQ" },
-      ] as unknown as Form[];
-      const latest = getLatestForm(forms, (f) => f.form_type === "YSQ");
-      expect(latest!.id).toBe("b");
-    });
-  });
-
   describe("mapFormSafe", () => {
     test("maps a form without exposing its token hash", () => {
       const mapped = mapFormSafe(formsMock[0]);

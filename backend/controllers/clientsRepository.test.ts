@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import prisma from "../prisma/client";
 import {
   findClientByEmail,
-  getFormsByClientId,
+  getClientDashboardData,
   createNewClient,
 } from "./clientsRepository";
 
@@ -15,8 +15,12 @@ const mockPrisma = prisma as unknown as {
     create: Mock;
   };
   form: {
-    findMany: Mock;
+    findFirst: Mock;
   };
+  bdiResult: { findFirst: Mock };
+  baiResult: { findFirst: Mock };
+  ysqResult: { findFirst: Mock };
+  smiResult: { findFirst: Mock };
   auditEvent: { createMany: Mock };
 };
 
@@ -37,17 +41,79 @@ describe("clientsRepository", () => {
     expect(result).toEqual(mockClient);
   });
 
-  test("getFormsByClientId loads the client's forms with their results", async () => {
-    const mockForms = [{ id: "1", client_id: "123" }];
-    mockPrisma.form.findMany = vi.fn().mockResolvedValue(mockForms);
+  describe("getClientDashboardData", () => {
+    const statusFields = {
+      status: true,
+      submitted_at: true,
+      token_sent_at: true,
+      token_expires_at: true,
+      revoked_at: true,
+    };
+    const newestSubmission = { form: { submitted_at: "desc" } };
+    const submittedAt = { form: { select: { submitted_at: true } } };
 
-    const result = await getFormsByClientId("123");
+    const mockQueries = (latestForm: (type: string) => unknown, results: Record<string, unknown> = {}) => {
+      mockPrisma.form.findFirst = vi.fn(({ where }: { where: { form_type: string } }) =>
+        Promise.resolve(latestForm(where.form_type))
+      );
+      for (const model of ["bdiResult", "baiResult", "ysqResult", "smiResult"] as const) {
+        mockPrisma[model] = { findFirst: vi.fn().mockResolvedValue(results[model] ?? null) };
+      }
+    };
 
-    expect(mockPrisma.form.findMany).toHaveBeenCalledWith({
-      where: { client_id: "123" },
-      include: { bdiResult: true, baiResult: true, ysqResult: true, smiResult: true },
+    test("asks only for the status columns of the newest form of each type", async () => {
+      mockQueries(() => null);
+
+      await getClientDashboardData("123");
+
+      expect(mockPrisma.form.findFirst).toHaveBeenCalledTimes(4);
+      for (const form_type of ["YSQ", "SMI", "BECKS", "BURNS"]) {
+        expect(mockPrisma.form.findFirst).toHaveBeenCalledWith({
+          where: { client_id: "123", form_type },
+          orderBy: { token_sent_at: "desc" },
+          select: statusFields,
+        });
+      }
     });
-    expect(result).toEqual(mockForms);
+
+    test("asks only for the newest result of each questionnaire, with its submission date", async () => {
+      mockQueries(() => null);
+
+      await getClientDashboardData("123");
+
+      const ofClient = { form: { client_id: "123" } };
+      expect(mockPrisma.bdiResult.findFirst).toHaveBeenCalledWith({
+        where: ofClient,
+        orderBy: newestSubmission,
+        select: { bdi_score: true, ...submittedAt },
+      });
+      expect(mockPrisma.baiResult.findFirst).toHaveBeenCalledWith({
+        where: ofClient,
+        orderBy: newestSubmission,
+        select: { bai_score: true, ...submittedAt },
+      });
+      for (const model of ["ysqResult", "smiResult"] as const) {
+        expect(mockPrisma[model].findFirst).toHaveBeenCalledWith({
+          where: ofClient,
+          orderBy: newestSubmission,
+          omit: { form_id: true, form_type: true },
+          include: submittedAt,
+        });
+      }
+    });
+
+    test("returns the latest form per type and the latest result per questionnaire", async () => {
+      const ysqForm = { status: "pending" };
+      const bdi = { bdi_score: 12, form: { submitted_at: new Date("2026-01-01") } };
+      mockQueries((type) => (type === "YSQ" ? ysqForm : null), { bdiResult: bdi });
+
+      const result = await getClientDashboardData("123");
+
+      expect(result).toEqual({
+        latestForms: { YSQ: ysqForm, SMI: null, BECKS: null, BURNS: null },
+        latestResults: { bdi, bai: null, ysq: null, smi: null },
+      });
+    });
   });
 
   const useTransaction = () => {
@@ -85,18 +151,13 @@ describe("clientsRepository", () => {
     await expect(findClientByEmail("test@example.com")).rejects.toThrow("DB error");
   });
 
-  test("getFormsByClientId returns empty array when client has no forms", async () => {
-    mockPrisma.form.findMany = vi.fn().mockResolvedValue([]);
+  test("getClientDashboardData throws if prisma throws", async () => {
+    mockPrisma.form.findFirst = vi.fn().mockRejectedValue(new Error("DB error"));
+    for (const model of ["bdiResult", "baiResult", "ysqResult", "smiResult"] as const) {
+      mockPrisma[model] = { findFirst: vi.fn().mockResolvedValue(null) };
+    }
 
-    const result = await getFormsByClientId("123");
-
-    expect(result).toEqual([]);
-  });
-
-  test("getFormsByClientId throws if prisma throws", async () => {
-    mockPrisma.form.findMany = vi.fn().mockRejectedValue(new Error("DB error"));
-
-    await expect(getFormsByClientId("123")).rejects.toThrow("DB error");
+    await expect(getClientDashboardData("123")).rejects.toThrow("DB error");
   });
 
   test("createNewClient throws if prisma throws", async () => {

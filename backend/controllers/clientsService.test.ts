@@ -14,7 +14,42 @@ import type { SchemaType } from "../data/YSQBoundariesBackend";
 vi.mock("./clientsRepository");
 vi.mock("../utils/normalizeEmail");
 
-type Forms = Awaited<ReturnType<typeof clientsRepo.getFormsByClientId>>;
+type Fixture = Record<string, unknown> & {
+  form_type: string;
+  token_sent_at: Date;
+  submitted_at: Date | null;
+};
+type ResultKey = "bdiResult" | "baiResult" | "ysqResult" | "smiResult";
+
+const newestBy = (forms: Fixture[], date: (form: Fixture) => Date | null) =>
+  [...forms].sort((a, b) => (date(b)?.getTime() ?? 0) - (date(a)?.getTime() ?? 0))[0] ?? null;
+
+const latestResult = (forms: Fixture[], key: ResultKey) => {
+  const form = newestBy(
+    forms.filter((f) => f[key] !== null),
+    (f) => f.submitted_at
+  );
+  return form ? { ...(form[key] as object), form: { submitted_at: form.submitted_at } } : null;
+};
+
+const asDashboardData = (forms: Fixture[]) =>
+  ({
+    latestForms: Object.fromEntries(
+      FORM_TYPES.map((type) => [
+        type,
+        newestBy(
+          forms.filter((f) => f.form_type === type),
+          (f) => f.token_sent_at
+        ),
+      ])
+    ),
+    latestResults: {
+      bdi: latestResult(forms, "bdiResult"),
+      bai: latestResult(forms, "baiResult"),
+      ysq: latestResult(forms, "ysqResult"),
+      smi: latestResult(forms, "smiResult"),
+    },
+  }) as unknown as clientsRepo.ClientDashboardData;
 
 const now = new Date();
 const inFuture = new Date(now.getTime() + 100_000);
@@ -46,7 +81,7 @@ const setup = (forms: Record<string, unknown>[], client: Record<string, unknown>
     inactivated_at: null,
     ...client,
   } as unknown as Awaited<ReturnType<typeof clientsRepo.findClientByEmail>>);
-  vi.mocked(clientsRepo.getFormsByClientId).mockResolvedValue(forms as unknown as Forms);
+  vi.mocked(clientsRepo.getClientDashboardData).mockResolvedValue(asDashboardData(forms as Fixture[]));
 };
 
 describe("getClientFormsStatus", () => {
@@ -193,6 +228,7 @@ describe("getClientFormsStatus", () => {
         status: "submitted",
         submitted_at: new Date(now.getTime() - 10_000),
         token_sent_at: new Date(now.getTime() - 20_000),
+        smiResult: Object.fromEntries(Object.keys(smiBoundaries).map((key) => [key, 2])),
       }),
       makeForm({ id: "f2", form_type: "SMI", status: "pending", token_sent_at: now }),
     ]);
