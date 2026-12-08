@@ -17,6 +17,7 @@ import { useClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
+import { CLIENT_NOT_IN_DATABASE_MESSAGE } from "../constants/messages";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -154,7 +155,7 @@ describe("Dashboard - handleCheckProgress", () => {
 
     await waitFor(() => {
       expect(
-        getByText("No data for this email - add to database?")
+        getByText(CLIENT_NOT_IN_DATABASE_MESSAGE)
       ).toBeInTheDocument();
       expect(getByTestId("add-client-button")).toBeInTheDocument();
     });

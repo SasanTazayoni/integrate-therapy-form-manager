@@ -1,0 +1,3 @@
+export const MODAL_CLOSE_DURATION_MS = 500;
+export const ERROR_FADE_START_MS = 2500;
+export const ERROR_FADE_END_MS = ERROR_FADE_START_MS + 500;

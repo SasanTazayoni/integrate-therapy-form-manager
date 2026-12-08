@@ -1,10 +1,10 @@
 export type QuestionnaireFormState =
   | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "error" }
   | { status: "valid" };
 
 export type QuestionnaireFormAction =
-  | { type: "INVALID"; payload: string }
+  | { type: "INVALID" }
   | { type: "VALID" };
 
 export function questionnaireFormReducer(
@@ -13,7 +13,7 @@ export function questionnaireFormReducer(
 ): QuestionnaireFormState {
   switch (action.type) {
     case "INVALID":
-      return { status: "error", message: action.payload };
+      return { status: "error" };
     case "VALID":
       return { status: "valid" };
     default:

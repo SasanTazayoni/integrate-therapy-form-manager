@@ -145,6 +145,14 @@ describe("clientsController", () => {
       expect(service).not.toHaveBeenCalled();
     });
 
+    test("returns 400 instead of crashing when the email is repeated in the query", async () => {
+      const result = await call(handler, { query: { email: ["a@test.com", "b@test.com"] } });
+
+      expect(result.status).toHaveBeenCalledWith(400);
+      expect(result.json).toHaveBeenCalledWith({ error: "Email is required" });
+      expect(service).not.toHaveBeenCalled();
+    });
+
     test("returns the client and a confirmation", async () => {
       vi.mocked(service).mockResolvedValue(client as never);
 

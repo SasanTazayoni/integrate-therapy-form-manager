@@ -30,6 +30,26 @@ describe("Modal", () => {
     expect(modal).toHaveTextContent("Content");
   });
 
+  test("uses only the modal class when no className is given", () => {
+    render(
+      <Modal ariaLabelledBy="modal-title">
+        <div>Content</div>
+      </Modal>
+    );
+
+    expect(document.querySelector("[aria-modal]")).toHaveAttribute("class", "modal");
+  });
+
+  test("adds a given className after the modal class", () => {
+    render(
+      <Modal ariaLabelledBy="modal-title" className="wide">
+        <div>Content</div>
+      </Modal>
+    );
+
+    expect(document.querySelector("[aria-modal]")).toHaveAttribute("class", "modal wide");
+  });
+
   test("calls onOverlayClick when clicking on overlay", () => {
     const onOverlayClick = vi.fn();
 

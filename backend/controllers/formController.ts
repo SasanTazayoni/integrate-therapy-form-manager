@@ -12,6 +12,8 @@ import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelp
 import { mapFormSafe } from "../utils/formHelpers";
 import { sendMultipleFormLinks } from "../utils/sendMultipleFormLinks";
 import { normalizeEmail } from "../utils/normalizeEmail";
+import { queryString } from "../utils/queryString";
+import { CLIENT_NOT_FOUND } from "../utils/httpErrors";
 
 const INACTIVE_CLIENT_ERROR =
   "This client is inactive. Activate them before sending forms.";
@@ -29,7 +31,7 @@ export const sendForm = async (
 
   try {
     const client = await findClientByEmail(email);
-    if (!client) return res.status(404).json({ error: "Client not found" });
+    if (!client) return res.status(404).json({ error: CLIENT_NOT_FOUND });
     if (client.status !== ClientStatus.active) {
       return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
     }
@@ -60,7 +62,7 @@ export const sendMultipleForms = async (
 
   try {
     const client = await findClientByEmail(email);
-    if (!client) return res.status(404).json({ error: "Client not found" });
+    if (!client) return res.status(404).json({ error: CLIENT_NOT_FOUND });
     if (client.status !== ClientStatus.active) {
       return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
     }
@@ -149,7 +151,7 @@ export const revokeFormToken = async (
 
   try {
     const client = await findClientByEmail(email);
-    if (!client) return res.status(404).json({ error: "Client not found" });
+    if (!client) return res.status(404).json({ error: CLIENT_NOT_FOUND });
 
     const now = new Date();
     const revoked = await prisma.$transaction(async (tx) => {
@@ -237,7 +239,7 @@ export const updateClientInfo = async (req: Request, res: Response) => {
 };
 
 export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
-  const emailRaw = req.query.email as string | undefined;
+  const emailRaw = queryString(req.query.email);
 
   if (!emailRaw) {
     return res.status(400).json({ error: "Email is required" });
@@ -263,7 +265,7 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
     });
 
     if (!client) {
-      return res.status(404).json({ error: "Client not found" });
+      return res.status(404).json({ error: CLIENT_NOT_FOUND });
     }
 
     const results = client.forms.map((form) => ({

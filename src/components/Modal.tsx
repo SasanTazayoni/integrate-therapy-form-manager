@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { FocusTrap } from "focus-trap-react";
+import { MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 
 export const APP_ROOT_ID = "root";
 
@@ -50,7 +51,7 @@ export default function Modal({
     if (closing) {
       const timeout = setTimeout(() => {
         onCloseFinished?.();
-      }, 500);
+      }, MODAL_CLOSE_DURATION_MS);
 
       return () => clearTimeout(timeout);
     }
@@ -85,7 +86,7 @@ export default function Modal({
         <div
           ref={modalRef}
           tabIndex={-1}
-          className={`modal ${className}`}
+          className={className ? `modal ${className}` : "modal"}
           role={role}
           aria-modal="true"
           aria-labelledby={ariaLabelledBy}

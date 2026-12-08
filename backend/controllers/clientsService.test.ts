@@ -12,7 +12,6 @@ import getBurnsScoreCategory, { BURNS_BORDERLINE_MAX } from "../utils/burnsScore
 import { getScoreCategory } from "../utils/YSQScoreUtils";
 import { classifyScore } from "../utils/SMIScoreUtilsBackend";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
-import type { SchemaType } from "../data/YSQBoundariesBackend";
 
 vi.mock("./clientsRepository");
 vi.mock("../utils/normalizeEmail");
@@ -162,10 +161,9 @@ describe("getClientFormsStatus", () => {
     const result = await getClientFormsStatus("test@example.com");
 
     for (const [index, code] of YSQ_SCHEMAS.entries()) {
-      const schema = code.toUpperCase() as SchemaType;
       const score456 = index === 0 ? 0 : 10 + index;
       expect(result.scores!.ysq[`ysq_${code}_score`]).toBe(String(20 + index));
-      expect(result.scores!.ysq456[`ysq_${code}_456`]).toBe(`${score456}-${getScoreCategory(schema, score456)}`);
+      expect(result.scores!.ysq456[`ysq_${code}_456`]).toBe(`${score456}-${getScoreCategory(code, score456)}`);
     }
     expect(Object.keys(result.scores!.ysq)).toHaveLength(18);
     expect(Object.keys(result.scores!.ysq456)).toHaveLength(18);

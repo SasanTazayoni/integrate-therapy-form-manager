@@ -23,6 +23,7 @@ import truncateEmail from "../utils/truncateEmail";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { FORM_TYPES } from "../constants/formTypes";
 import type { FormType } from "../constants/formTypes";
+import { CLIENT_NOT_IN_DATABASE_MESSAGE } from "../constants/messages";
 import { useClientContext } from "../context/ClientContext";
 import ClientActions from "../components/ClientActions";
 import LockButton from "../components/LockButton";
@@ -96,7 +97,7 @@ export default function Dashboard() {
     const { ok, data } = await fetchClientStatus(normalizedEmail);
     if (!ok) {
       if (data.error === "Client not found") {
-        setError("No data for this email - add to database?");
+        setError(CLIENT_NOT_IN_DATABASE_MESSAGE);
         setShowAddClientPrompt(true);
         setClientFormsStatus(null);
       } else {
@@ -324,8 +325,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-center gap-3">
           <img
             src={logoUrl}
-            alt="Integrate Therapy logo"
-            aria-hidden="true"
+            alt=""
             className="hidden md:inline-block w-7 h-7 md:w-8 md:h-8 shrink-0 select-none"
             draggable="false"
           />
@@ -337,8 +337,7 @@ export default function Dashboard() {
           </h1>
           <img
             src={logoUrl}
-            alt="Integrate Therapy logo"
-            aria-hidden="true"
+            alt=""
             className="hidden md:inline-block w-7 h-7 md:w-8 md:h-8 shrink-0 select-none"
             draggable="false"
           />

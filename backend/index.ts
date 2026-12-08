@@ -1,7 +1,6 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import path from "path";
 import crypto from "crypto";
 import clientRoutes from "./routes/clientsBackend";
 import formRoutes from "./routes/formsBackend";
@@ -55,17 +54,6 @@ app.use("/clients", (_req, res) => {
 app.use("/forms", (_req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
-
-// --- SPA static + fallback (production only) ---
-if (process.env.NODE_ENV === "production") {
-  const frontendDir = path.join(__dirname, "frontend");
-
-  app.use(express.static(frontendDir));
-
-  app.get(/^\/(?!clients|forms).*$/, (_req, res) => {
-    res.sendFile(path.join(frontendDir, "index.html"));
-  });
-}
 
 // --- Error handler ---
 app.use(

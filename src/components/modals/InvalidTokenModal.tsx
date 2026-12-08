@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import Modal from "../Modal";
+import { FORM_UNAVAILABLE_MESSAGE } from "../../constants/messages";
 
 export default function InvalidTokenModal() {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -24,8 +25,7 @@ export default function InvalidTokenModal() {
         Invalid Form
       </h2>
       <p id="invalid-token-desc" className="mb-2 text-left">
-        This form is not available. Please contact your therapist to receive a
-        new form.
+        {FORM_UNAVAILABLE_MESSAGE}
       </p>
     </Modal>
   );

@@ -3,12 +3,6 @@ import axios from "axios";
 import { getErrorDisplay } from "../utils/getErrorDisplay";
 import type { ClientFormsStatus } from "../types/formStatusTypes";
 
-export type Client = {
-  id: string;
-  name: string;
-  email: string;
-};
-
 type FetchClientStatusResult =
   | { ok: true; data: ClientFormsStatus }
   | { ok: false; data: { error: string } };

@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, test, expect, vi, afterEach, beforeEach } from "vitest";
 import InvalidTokenModal from "./InvalidTokenModal";
+import { FORM_UNAVAILABLE_MESSAGE } from "../../constants/messages";
 
 beforeEach(() => {
   let modalRoot = document.getElementById("modal-root");
@@ -28,9 +29,7 @@ describe("InvalidTokenModal", () => {
 
     const description = container.querySelector("#invalid-token-desc");
     expect(description).toBeTruthy();
-    expect(description!.textContent).toBe(
-      "This form is not available. Please contact your therapist to receive a new form."
-    );
+    expect(description!.textContent).toBe(FORM_UNAVAILABLE_MESSAGE);
 
     expect(document.activeElement).toBe(heading);
   });

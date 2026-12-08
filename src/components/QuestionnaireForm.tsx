@@ -11,9 +11,11 @@ import setErrorTimers from "../utils/startErrorFadeTimers";
 import { questionnaireFormReducer } from "../utils/questionnaireFormReducer";
 import { Loader2 } from "lucide-react";
 import PageTitle from "./PageTitle";
-
-const DEFAULT_INVALID_MSG =
-  "This form is not available. Please contact your therapist to receive a new form.";
+import {
+  ERROR_FADE_END_MS,
+  ERROR_FADE_START_MS,
+  MODAL_CLOSE_DURATION_MS,
+} from "../constants/timings";
 
 type QuestionnaireFormProps = {
   questionnaire: FormType;
@@ -57,8 +59,8 @@ export default function QuestionnaireForm({
       modalDispatch,
       "BEGIN_ERROR_FADE_OUT",
       "CLEAR_ERROR",
-      2500,
-      3000,
+      ERROR_FADE_START_MS,
+      ERROR_FADE_END_MS,
       errorFadeTimer,
       errorClearTimer
     );
@@ -74,7 +76,7 @@ export default function QuestionnaireForm({
     let active = true;
 
     if (!token) {
-      dispatch({ type: "INVALID", payload: DEFAULT_INVALID_MSG });
+      dispatch({ type: "INVALID" });
       return () => {
         active = false;
       };
@@ -84,9 +86,9 @@ export default function QuestionnaireForm({
       .then(({ ok, data }) => {
         if (!active) return;
 
-        if (!ok || !data) throw new Error(data?.error || DEFAULT_INVALID_MSG);
-        if (!(data.valid && data.questionnaire === questionnaire)) {
-          throw new Error(data.message || DEFAULT_INVALID_MSG);
+        if (!ok || !data.valid || data.questionnaire !== questionnaire) {
+          dispatch({ type: "INVALID" });
+          return;
         }
 
         const missingName = !data.client?.name?.trim();
@@ -98,12 +100,8 @@ export default function QuestionnaireForm({
 
         dispatch({ type: "VALID" });
       })
-      .catch((error) => {
-        if (!active) return;
-        dispatch({
-          type: "INVALID",
-          payload: error.message || DEFAULT_INVALID_MSG,
-        });
+      .catch(() => {
+        if (active) dispatch({ type: "INVALID" });
       });
 
     return () => {
@@ -143,7 +141,7 @@ export default function QuestionnaireForm({
     setTimeout(() => {
       setShowModal(false);
       setClosing(false);
-    }, 500);
+    }, MODAL_CLOSE_DURATION_MS);
   };
 
   useEffect(() => {

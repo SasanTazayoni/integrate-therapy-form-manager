@@ -16,12 +16,3 @@ if (CRON_ENABLED) {
 
   console.log(`[cron] Scheduled inactive-client cleanup: ${CRON_SCHEDULE}`);
 }
-
-export async function runCleanupOnce(): Promise<void> {
-  console.log("[cron] Manual cleanup run triggered...");
-  try {
-    await deleteInactiveClientsOlderThanOneYear();
-  } catch (error) {
-    console.error("[cron] Manual cleanup failed:", error);
-  }
-}

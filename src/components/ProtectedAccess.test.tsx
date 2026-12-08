@@ -1,6 +1,7 @@
 import { render, fireEvent, act } from "@testing-library/react";
 import { describe, vi, beforeEach, test, afterEach, expect } from "vitest";
-import ProtectedAccess, { MODAL_CLOSE_DURATION_MS } from "./ProtectedAccess";
+import ProtectedAccess from "./ProtectedAccess";
+import { MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 import { storeTestToken } from "../testUtils/createTestToken";
 import {
   expireSession,

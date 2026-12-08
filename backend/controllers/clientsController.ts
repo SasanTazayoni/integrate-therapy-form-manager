@@ -3,16 +3,17 @@ import { getClientFormsStatus, createClient } from "./clientsService";
 import { deleteClientByEmail } from "./clientDeletion";
 import { deactivateClient, activateClient } from "./clientStatus";
 import { BadRequestError, respondWithError } from "../utils/httpErrors";
+import { queryString } from "../utils/queryString";
 
 const requireEmail = (req: Request): string => {
-  const email = req.query.email as string | undefined;
+  const email = queryString(req.query.email);
   if (!email) throw new BadRequestError("Email is required");
   return email;
 };
 
 export const getClientFormsStatusHandler = async (req: Request, res: Response) => {
   try {
-    const result = await getClientFormsStatus(req.query.email as string | undefined);
+    const result = await getClientFormsStatus(queryString(req.query.email));
     return res.json({
       exists: result.clientExists,
       clientName: result.clientName,

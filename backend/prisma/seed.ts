@@ -5,7 +5,6 @@ import { computeExpiry, generateToken, hashToken } from "../utils/tokens";
 import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
 import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
 import type { YSQSchemaCode } from "../data/ysqSchemaCodes";
-import type { SchemaType } from "../data/YSQBoundariesBackend";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
@@ -64,7 +63,7 @@ export async function seed(now = new Date()) {
   const ysqSchemaAnswers = (code: YSQSchemaCode, ids: string[], rating: YsqRating): Answers => {
     const options = range(0, ids.length).flatMap((endorsed) =>
       range(endorsed * 4, endorsed * 6)
-        .filter((score456) => getScoreCategory(code.toUpperCase() as SchemaType, score456) === rating)
+        .filter((score456) => getScoreCategory(code, score456) === rating)
         .map((score456) => ({ endorsed, score456 }))
     );
     const { endorsed, score456 } = pickOne(options, `YSQ ${code} ${rating}`);

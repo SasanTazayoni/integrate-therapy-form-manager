@@ -1,9 +1,9 @@
-import { defineConfig, ConfigEnv } from "vite";
+import { defineConfig, loadEnv, ConfigEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig(({ mode }: ConfigEnv) => ({
-  base: mode === "production" ? "/" : "/integrate-therapy-form-manager/",
+  base: loadEnv(mode, ".", "VITE_").VITE_BASE_PATH || "/",
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {

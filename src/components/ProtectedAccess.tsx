@@ -13,6 +13,11 @@ import {
   SESSION_EXPIRED_MESSAGE,
   SESSION_LOCKED_EVENT,
 } from "../api/authSession";
+import {
+  ERROR_FADE_END_MS,
+  ERROR_FADE_START_MS,
+  MODAL_CLOSE_DURATION_MS,
+} from "../constants/timings";
 
 const initialState: AuthState = {
   username: "",
@@ -24,10 +29,6 @@ const initialState: AuthState = {
 };
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
-
-export const MODAL_CLOSE_DURATION_MS = 500;
-export const ERROR_FADE_START_MS = 2500;
-export const ERROR_FADE_END_MS = ERROR_FADE_START_MS + 500;
 
 type Props = {
   children: React.ReactNode;

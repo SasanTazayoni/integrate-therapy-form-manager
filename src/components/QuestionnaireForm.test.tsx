@@ -7,6 +7,7 @@ import * as api from "../api/formsFrontend";
 import type { Dispatch } from "react";
 import setErrorTimers from "../utils/startErrorFadeTimers";
 import * as timersUtil from "../utils/startErrorFadeTimers";
+import { ERROR_FADE_END_MS, ERROR_FADE_START_MS } from "../constants/timings";
 import type { FormType } from "../constants/formTypes";
 
 const TEST_FORM = "TEST_FORM" as FormType;
@@ -82,8 +83,8 @@ describe("QuestionnaireForm component", () => {
 
   test("should handle INVALID action", () => {
     const initialState = { status: "loading" } as const;
-    const action = { type: "INVALID", payload: "Error message" } as const;
-    const expectedState = { status: "error", message: "Error message" };
+    const action = { type: "INVALID" } as const;
+    const expectedState = { status: "error" };
     expect(reducer(initialState, action)).toEqual(expectedState);
   });
 
@@ -611,7 +612,7 @@ describe("QuestionnaireForm component", () => {
     expect(() => getByText("Child Content")).toThrow();
   });
 
-  test("uses DEFAULT_INVALID_MSG when validateFormToken returns !ok and no error", async () => {
+  test("shows the invalid form modal when validateFormToken returns !ok", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: false,
       error: undefined,
@@ -642,14 +643,13 @@ describe("QuestionnaireForm component", () => {
     });
   });
 
-  test("uses DEFAULT_INVALID_MSG when validateFormToken returns mismatched questionnaire with no message", async () => {
+  test("shows the invalid form modal when the token is valid but for a different questionnaire", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: false,
+        valid: true,
         questionnaire: "OTHER_FORM",
         client: { name: "John Doe", dob: "1990-01-01" },
-        message: undefined,
       },
     });
 
@@ -709,7 +709,7 @@ describe("QuestionnaireForm component", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  test("uses DEFAULT_INVALID_MSG in catch block when thrown object has no message", async () => {
+  test("shows the invalid form modal when validateFormToken rejects", async () => {
     vi.spyOn(api, "validateFormToken").mockImplementation(() =>
       Promise.reject({})
     );
@@ -790,8 +790,8 @@ describe("QuestionnaireForm component", () => {
       fakeDispatch as unknown as Dispatch<{ type: string }>,
       "BEGIN_ERROR_FADE_OUT",
       "CLEAR_ERROR",
-      2500,
-      3000,
+      ERROR_FADE_START_MS,
+      ERROR_FADE_END_MS,
       fakeErrorTimer,
       fakeClearTimer
     );

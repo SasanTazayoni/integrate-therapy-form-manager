@@ -4,8 +4,8 @@ export default function setErrorTimers<ActionType extends { type: string }>(
   dispatch: Dispatch<ActionType>,
   fadeOutAction: ActionType["type"],
   clearAction: ActionType["type"],
-  fadeOutDelay = 2500,
-  clearDelay = 3000,
+  fadeOutDelay: number,
+  clearDelay: number,
   fadeTimerRef: RefObject<number | null>,
   clearTimerRef: RefObject<number | null>
 ) {

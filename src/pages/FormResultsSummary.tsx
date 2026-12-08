@@ -7,6 +7,8 @@ import YSQSchemasTable from "../tables/YSQSchemasTable";
 import { Printer } from "lucide-react";
 import { useState } from "react";
 import ProtectedAccess from "../components/ProtectedAccess";
+import { BECKS_MODERATE_MAX } from "../../backend/utils/becksScoreUtils";
+import { BURNS_MODERATE_MAX } from "../../backend/utils/burnsScoreUtils";
 import { useNavigate } from "react-router-dom";
 import { useClientContext } from "../context/ClientContext";
 import { parseScore } from "../utils/parseScores";
@@ -120,13 +122,13 @@ const FormResultsSummary = () => {
               title: "BAI",
               value: baiScore !== null ? `${baiScore} (${baiLabel})` : "___",
               submittedAt: clientFormsStatus?.forms.BURNS?.submittedAt,
-              highlight: baiScore !== null && baiScore >= 31,
+              highlight: baiScore !== null && baiScore > BURNS_MODERATE_MAX,
             },
             {
               title: "BDI",
               value: bdiScore !== null ? `${bdiScore} (${bdiLabel})` : "___",
               submittedAt: clientFormsStatus?.forms.BECKS?.submittedAt,
-              highlight: bdiScore !== null && bdiScore >= 31,
+              highlight: bdiScore !== null && bdiScore > BECKS_MODERATE_MAX,
             },
           ].map(({ title, value, submittedAt, highlight }) => (
             <ScoreCard

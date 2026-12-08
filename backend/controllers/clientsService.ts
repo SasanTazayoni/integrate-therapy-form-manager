@@ -7,7 +7,6 @@ import { isFormTokenUsable } from "../utils/formUtils";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
 import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { SchemaType } from "../data/YSQBoundariesBackend";
 import { classifyScore } from "../utils/SMIScoreUtilsBackend";
 import { smiBoundaries } from "../data/SMIBoundariesBackend";
 import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
@@ -64,11 +63,10 @@ export const getClientFormsStatus = async (
   const ysq456Scores: Record<string, string | null> = {};
   if (ysq) {
     for (const code of YSQ_SCHEMAS) {
-      const schema = code.toUpperCase() as SchemaType;
       const rawScore = ysq[`ysq_${code}_score`];
       const score456 = ysq[`ysq_${code}_456`];
       ysqScores[`ysq_${code}_score`] = String(rawScore);
-      ysq456Scores[`ysq_${code}_456`] = labelled(score456, getScoreCategory(schema, score456));
+      ysq456Scores[`ysq_${code}_456`] = labelled(score456, getScoreCategory(code, score456));
     }
   }
 

@@ -1,4 +1,4 @@
-import { EmailDeliveryError } from "../utils/httpErrors";
+import { CLIENT_NOT_FOUND, EmailDeliveryError } from "../utils/httpErrors";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
 import prisma from "../prisma/client";
@@ -151,7 +151,7 @@ describe("formController", () => {
     const res = sendFormRes();
     await sendForm(sendFormReq("test@test.com", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
+    expect(res.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
   });
 
   test("sendForm returns 409 and sends nothing if the client is inactive", async () => {
@@ -359,7 +359,7 @@ describe("formController", () => {
     const res = revokeRes();
     await revokeFormToken(revokeReq("test@test.com", "YSQ"), res);
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
+    expect(res.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
   });
 
   test("revokeFormToken returns 404 if there is no pending form", async () => {
@@ -482,7 +482,7 @@ describe("formController", () => {
     const res = multiRes();
     await sendMultipleForms(multiReq("notfound@test.com"), res);
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
+    expect(res.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
   });
 
   test("sendMultipleForms returns 409 and sends nothing if the client is inactive", async () => {
@@ -635,7 +635,7 @@ describe("formController", () => {
     await getAllSubmittedSMIForms(req, res);
 
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({ error: "Client not found" });
+    expect(res.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
   });
 
   test("returns empty array if client has no submitted SMI forms", async () => {

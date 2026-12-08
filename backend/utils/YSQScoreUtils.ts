@@ -1,27 +1,27 @@
-import { SchemaType } from "../data/YSQBoundariesBackend";
+import type { YSQSchemaCode } from "../data/ysqSchemaCodes";
 
-export const YSQ_BOUNDARIES: Record<SchemaType, [number, number, number]> = {
-  ED: [8, 18, 30],
-  AB: [12, 25, 39],
-  MA: [12, 25, 39],
-  SI: [8, 18, 30],
-  DS: [12, 25, 39],
-  FA: [8, 18, 30],
-  DI: [12, 25, 39],
-  VU: [8, 18, 30],
-  EU: [8, 18, 30],
-  SB: [8, 18, 30],
-  SS: [12, 25, 39],
-  EI: [8, 18, 30],
-  US: [12, 25, 39],
-  ET: [8, 18, 30],
-  IS: [12, 25, 39],
-  AS: [12, 25, 39],
-  NP: [8, 18, 30],
-  PU: [12, 25, 39],
+export const YSQ_BOUNDARIES: Record<YSQSchemaCode, [number, number, number]> = {
+  ed: [8, 18, 30],
+  ab: [12, 25, 39],
+  ma: [12, 25, 39],
+  si: [8, 18, 30],
+  ds: [12, 25, 39],
+  fa: [8, 18, 30],
+  di: [12, 25, 39],
+  vu: [8, 18, 30],
+  eu: [8, 18, 30],
+  sb: [8, 18, 30],
+  ss: [12, 25, 39],
+  ei: [8, 18, 30],
+  us: [12, 25, 39],
+  et: [8, 18, 30],
+  is: [12, 25, 39],
+  as: [12, 25, 39],
+  np: [8, 18, 30],
+  pu: [12, 25, 39],
 };
 
-export function getScoreCategory(schema: SchemaType, score: number): string {
+export function getScoreCategory(schema: YSQSchemaCode, score: number): string {
   const [lowMax, medMax, highMax] = YSQ_BOUNDARIES[schema];
 
   if (score <= lowMax) return "Low";
