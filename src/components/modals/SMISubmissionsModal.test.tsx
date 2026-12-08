@@ -4,6 +4,7 @@ import SMISubmissionsModal from "./SMISubmissionsModal";
 import { useClientContext } from "../../context/ClientContext";
 import { fetchAllSmiForms } from "../../api/formsFrontend";
 import type { FetchAllSmiFormsResult } from "../../api/formsFrontend";
+import { formatDate } from "../../utils/formatDate";
 
 vi.mock("../../context/ClientContext");
 vi.mock("../../api/formsFrontend");
@@ -128,8 +129,44 @@ describe("SMISubmissionsModal", () => {
       expect(mockSetLocalSmiScores).toHaveBeenCalledWith({
         smi_vc_score: "1.5",
       });
-      expect(mockSetLocalSmiSubmittedAt).toHaveBeenCalledWith("6 Sept 2025");
+      expect(mockSetLocalSmiSubmittedAt).toHaveBeenCalledWith("2025-09-06T00:00:00Z");
     });
+    expect(formItem).toHaveTextContent(formatDate("2025-09-06T00:00:00Z"));
+  });
+
+  test("passes on a date that still formats correctly in a Japanese-language browser", async () => {
+    const toLocale = Date.prototype.toLocaleDateString;
+    const japaneseDates = vi
+      .spyOn(Date.prototype, "toLocaleDateString")
+      .mockImplementation(function (this: Date, _locales, options) {
+        return toLocale.call(this, "ja-JP", options);
+      });
+    vi.mocked(fetchAllSmiForms).mockResolvedValue({
+      ok: true,
+      data: { smiForms: [{ id: "1", submittedAt: "2025-09-06T00:00:00Z", smiScores: { vc: 1.5 } }] },
+    } as FetchAllSmiFormsResult);
+
+    try {
+      const { getByTestId } = render(
+        <SMISubmissionsModal
+          isOpen={true}
+          onClose={mockOnClose}
+          setLocalSmiScores={mockSetLocalSmiScores}
+          setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        />
+      );
+      const formItem = await waitFor(() => getByTestId("smi-form-item-1"));
+      expect(formItem).toHaveTextContent("2025年9月6日");
+
+      fireEvent.click(formItem);
+      await waitFor(() => expect(mockSetLocalSmiSubmittedAt).toHaveBeenCalled());
+
+      const calls = mockSetLocalSmiSubmittedAt.mock.calls;
+      const passedOn = calls[calls.length - 1]![0];
+      expect(formatDate(passedOn)).toBe("2025年9月6日");
+    } finally {
+      japaneseDates.mockRestore();
+    }
   });
 
   test("clicking close button calls onClose", () => {

@@ -60,7 +60,7 @@ export default function SMISubmissionsModal({
             setSmiForms(
               forms.map((f) => ({
                 id: f.id,
-                submittedAt: formatDate(f.submittedAt),
+                submittedAt: f.submittedAt,
                 smiScores: f.smiScores,
               })),
             );
@@ -147,7 +147,7 @@ export default function SMISubmissionsModal({
                   }`}
                   data-testid={`smi-form-item-${form.id}`}
                 >
-                  {form.submittedAt}
+                  {formatDate(form.submittedAt)}
                 </button>
               </li>
             );
