@@ -18,8 +18,8 @@ type AdminLoginModalProps = {
   error?: string;
   closing?: boolean;
   errorFading?: boolean;
-  onUsernameChange?: (val: string) => void;
-  onPasswordChange?: (val: string) => void;
+  onUsernameChange?: (value: string) => void;
+  onPasswordChange?: (value: string) => void;
   onSubmit?: () => void;
   onClear?: () => void;
 };

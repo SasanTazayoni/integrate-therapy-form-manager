@@ -63,7 +63,7 @@ const validForm = (form_type: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(prisma.$transaction).mockImplementation(((fn: (client: typeof tx) => unknown) => fn(tx)) as never);
+  vi.mocked(prisma.$transaction).mockImplementation(((callback: (client: typeof tx) => unknown) => callback(tx)) as never);
   tx.form.updateMany.mockResolvedValue({ count: 1 });
 });
 

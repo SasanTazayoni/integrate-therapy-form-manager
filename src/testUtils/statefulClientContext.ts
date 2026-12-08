@@ -3,13 +3,13 @@ import type { ClientContextType } from "../context/ClientContext";
 
 function useSpiedState<T>(initial: T, spy: (value: T) => void) {
   const [value, setValue] = useState(initial);
-  const set = (next: SetStateAction<T>) =>
-    setValue((prev) => {
-      const resolved = next instanceof Function ? next(prev) : next;
+  const setSpiedValue = (next: SetStateAction<T>) =>
+    setValue((previous) => {
+      const resolved = next instanceof Function ? next(previous) : next;
       spy(resolved);
       return resolved;
     });
-  return [value, set] as const;
+  return [value, setSpiedValue] as const;
 }
 
 export function useStatefulClientContext(base: ClientContextType): ClientContextType {

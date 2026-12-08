@@ -32,8 +32,8 @@ type SMITableProps = {
 
 type YSQTableProps = {
   selectedColumn: "raw" | "456" | null;
-  onHeaderClick: (col: "raw" | "456") => void;
-  onHeaderRightClick: (e: React.MouseEvent, col: "raw" | "456") => void;
+  onHeaderClick: (column: "raw" | "456") => void;
+  onHeaderRightClick: (event: React.MouseEvent, column: "raw" | "456") => void;
 };
 
 let smiTableProps: SMITableProps = { smiScores: {} };
@@ -63,7 +63,7 @@ vi.mock("../tables/YSQSchemasTable", () => ({
             <th
               data-testid="raw-header"
               onClick={() => props.onHeaderClick("raw")}
-              onContextMenu={(e) => props.onHeaderRightClick(e, "raw")}
+              onContextMenu={(event) => props.onHeaderRightClick(event, "raw")}
             >
               Raw Header
             </th>

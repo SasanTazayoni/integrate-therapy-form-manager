@@ -138,7 +138,7 @@ describe("Modal keyboard: Escape", () => {
   };
 
   afterEach(() => {
-    document.querySelectorAll("body > button").forEach((b) => b.remove());
+    document.querySelectorAll("body > button").forEach((button) => button.remove());
   });
 
   const focusIsInside = (modal: HTMLElement) =>

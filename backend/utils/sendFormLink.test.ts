@@ -83,14 +83,14 @@ describe("sendFormLink", () => {
     const resendError = { message: "API key is invalid", name: "validation_error", statusCode: 401 };
     sendMock.mockResolvedValueOnce({ data: null, error: resendError });
 
-    const err = await sendFormLink({
+    const error = await sendFormLink({
       to: "fail@example.com",
       token: "abc123",
       formType: "YSQ",
-    }).catch((e) => e);
+    }).catch((error) => error);
 
-    expect(err.message).toBe("Email delivery failed");
-    expect(err.cause).toBe(resendError);
+    expect(error.message).toBe("Email delivery failed");
+    expect(error.cause).toBe(resendError);
   });
 
   test("uses 'Sir/Madam' if clientName is undefined", async () => {

@@ -17,17 +17,17 @@ vi.mock("../components/SMIQuestions", () => ({
   }: {
     item: Item;
     value: number | undefined;
-    onChange: (val: number | undefined) => void;
+    onChange: (value: number | undefined) => void;
     showError?: boolean;
   }) => {
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const val = e.target.value;
-      if (val === "") {
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const value = event.target.value;
+      if (value === "") {
         onChange(undefined);
       } else {
-        const num = parseInt(val, 10);
-        if (!Number.isNaN(num) && num >= 1 && num <= 6) {
-          onChange(num);
+        const parsedValue = parseInt(value, 10);
+        if (!Number.isNaN(parsedValue) && parsedValue >= 1 && parsedValue <= 6) {
+          onChange(parsedValue);
         }
       }
     };
@@ -146,7 +146,7 @@ const baseSMIForm: SMIFormReturn = {
   resetModalOpen: false,
   resetModalClosing: false,
   handleChange: vi.fn(),
-  handleSubmit: (fn) => fn as unknown as (e: React.FormEvent) => void,
+  handleSubmit: (callback) => callback as unknown as (event: React.FormEvent) => void,
   handleResetClick: vi.fn(),
   confirmReset: vi.fn(),
   cancelReset: vi.fn(),
@@ -356,7 +356,7 @@ describe("SMI Component", () => {
         (({ item, onArrowDown, ref }: {
           item: Item;
           onArrowDown?: () => void;
-          ref?: (el: { focus: () => void } | null) => void;
+          ref?: (element: { focus: () => void } | null) => void;
         }) => {
           const inputRef = { focus: vi.fn() };
           if (ref) ref(inputRef);
@@ -365,8 +365,8 @@ describe("SMI Component", () => {
           return (
             <div
               data-testid={`question-${item.id}`}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown") onArrowDown?.();
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") onArrowDown?.();
               }}
             >
               {item.prompt}
@@ -403,7 +403,7 @@ describe("SMI Component", () => {
         (({ item, onArrowDown, ref }: {
           item: Item;
           onArrowDown?: () => void;
-          ref?: (el: { focus: () => void } | null) => void;
+          ref?: (element: { focus: () => void } | null) => void;
         }) => {
           const inputRef = { focus: vi.fn() };
           ref?.(null);
@@ -414,8 +414,8 @@ describe("SMI Component", () => {
           return (
             <div
               data-testid={`question-${item.id}`}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown") onArrowDown?.();
+              onKeyDown={(event) => {
+                if (event.key === "ArrowDown") onArrowDown?.();
               }}
             >
               {item.prompt}
@@ -449,7 +449,7 @@ describe("SMI Component", () => {
         (({ item, onArrowUp, ref }: {
           item: Item;
           onArrowUp?: () => void;
-          ref?: (el: { focus: () => void } | null) => void;
+          ref?: (element: { focus: () => void } | null) => void;
         }) => {
           const inputRef = { focus: vi.fn() };
           if (ref) ref(inputRef);
@@ -458,8 +458,8 @@ describe("SMI Component", () => {
           return (
             <div
               data-testid={`question-${item.id}`}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowUp") onArrowUp?.();
+              onKeyDown={(event) => {
+                if (event.key === "ArrowUp") onArrowUp?.();
               }}
             >
               {item.prompt}

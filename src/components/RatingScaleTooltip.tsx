@@ -34,7 +34,7 @@ const RatingScaleTooltip = ({ title, items }: RatingScaleTooltipProps) => {
     <>
       <button
         ref={buttonRef}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => setOpen((previous) => !previous)}
         className="fixed top-2 right-2 sm:top-4 sm:right-4 z-50 p-1 sm:p-1.5 rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none cursor-pointer"
         aria-label={`Show ${title}`}
       >
@@ -57,8 +57,8 @@ const RatingScaleTooltip = ({ title, items }: RatingScaleTooltipProps) => {
             </button>
           </div>
           <ul className="list-none space-y-1">
-            {items.map((item, idx) => (
-              <li key={idx}>{item}</li>
+            {items.map((item, index) => (
+              <li key={index}>{item}</li>
             ))}
           </ul>
         </div>

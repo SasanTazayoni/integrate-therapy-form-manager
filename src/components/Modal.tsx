@@ -75,9 +75,9 @@ export default function Modal({
         className={overlayClass}
         aria-hidden={false}
         onClick={() => onOverlayClick?.()}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && !closing) {
-            e.stopPropagation();
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && !closing) {
+            event.stopPropagation();
             onOverlayClick?.();
           }
         }}
@@ -90,7 +90,7 @@ export default function Modal({
           aria-modal="true"
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           {children}
         </div>

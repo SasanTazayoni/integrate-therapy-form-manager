@@ -7,9 +7,9 @@ vi.mock("react-router-dom", async (importOriginal) => {
   return {
     ...actual,
     useRouteError: vi.fn(),
-    isRouteErrorResponse: (err: unknown) =>
-      typeof (err as { status?: unknown })?.status === "number" &&
-      typeof (err as { statusText?: unknown })?.statusText === "string",
+    isRouteErrorResponse: (error: unknown) =>
+      typeof (error as { status?: unknown })?.status === "number" &&
+      typeof (error as { statusText?: unknown })?.statusText === "string",
   };
 });
 

@@ -164,7 +164,7 @@ describe("FormStatusMessage", () => {
 
   test("formatDate returns formatted date string for valid Date or ISO string", () => {
     const date = new Date("2025-09-01T12:00:00Z");
-    const iso = "2025-09-01T12:00:00Z";
+    const isoDate = "2025-09-01T12:00:00Z";
 
     const expected = new Date(date).toLocaleDateString(undefined, {
       year: "numeric",
@@ -173,6 +173,6 @@ describe("FormStatusMessage", () => {
     });
 
     expect(formatDate(date)).toBe(expected);
-    expect(formatDate(iso)).toBe(expected);
+    expect(formatDate(isoDate)).toBe(expected);
   });
 });

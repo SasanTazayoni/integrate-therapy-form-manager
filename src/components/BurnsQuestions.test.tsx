@@ -26,9 +26,9 @@ describe("BurnsQuestions", () => {
     );
 
     expect(getByText("q1: How often do you feel anxious?")).toBeInTheDocument();
-    sampleItem.options.forEach((opt) => {
+    sampleItem.options.forEach((option) => {
       expect(
-        getByLabelText(`${opt.value}${opt.text}`) || getByText(opt.text)
+        getByLabelText(`${option.value}${option.text}`) || getByText(option.text)
       ).toBeInTheDocument();
     });
   });

@@ -18,23 +18,23 @@ type SmiRating = "Very Low" | "Average" | "Moderate" | "High" | "Very High" | "S
 type SmiKey = keyof typeof smiBoundaries;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
 
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    let mixed = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }
 
 export async function seed(now = new Date()) {
   const random = mulberry32(20261205);
   const between = (min: number, max: number) => min + Math.floor(random() * (max - min + 1));
-  const pickOne = <T>(options: T[], what: string): T => {
-    if (options.length === 0) throw new Error(`Seed: no answers can produce ${what}`);
+  const pickOne = <T>(options: T[], description: string): T => {
+    if (options.length === 0) throw new Error(`Seed: no answers can produce ${description}`);
     return options[Math.floor(random() * options.length)]!;
   };
   const shuffle = <T>(items: T[]) => [...items].sort(() => random() - 0.5);
@@ -44,18 +44,18 @@ export async function seed(now = new Date()) {
     const values = ids.map(() => min);
     let remaining = total - min * ids.length;
     while (remaining > 0) {
-      const i = Math.floor(random() * ids.length);
-      const current = values[i]!;
+      const index = Math.floor(random() * ids.length);
+      const current = values[index]!;
       if (current < max) {
-        values[i] = current + 1;
+        values[index] = current + 1;
         remaining--;
       }
     }
-    return Object.fromEntries(ids.map((id, i) => [id, values[i]!]));
+    return Object.fromEntries(ids.map((id, index) => [id, values[index]!]));
   };
 
   const totalAnswers = (ids: string[], max: number, rated: (total: number) => string, rating: string): Answers => {
-    const total = pickOne(range(0, max * ids.length).filter((t) => rated(t) === rating), rating);
+    const total = pickOne(range(0, max * ids.length).filter((total) => rated(total) === rating), rating);
     return answersSumming(ids, 0, max, total);
   };
   const bdiAnswers = (rating: string) => totalAnswers(BDI_ITEM_IDS, 3, getBecksScoreCategory, rating);
@@ -87,7 +87,7 @@ export async function seed(now = new Date()) {
     if (!boundaries) throw new Error(`Seed: no SMI boundaries for ${key}`);
     const total = pickOne(
       range(ids.length, ids.length * 6).filter(
-        (t) => classifyScore(Number((t / ids.length).toFixed(2)), boundaries) === rating
+        (total) => classifyScore(Number((total / ids.length).toFixed(2)), boundaries) === rating
       ),
       `SMI ${key} ${rating}`
     );
@@ -158,11 +158,11 @@ export async function seed(now = new Date()) {
   };
 
   const deactivate = async (client_id: string, inactiveDaysAgo: number) => {
-    const at = daysAgo(inactiveDaysAgo);
-    await prisma.client.update({ where: { id: client_id }, data: { status: ClientStatus.inactive, inactivated_at: at } });
+    const inactivatedAt = daysAgo(inactiveDaysAgo);
+    await prisma.client.update({ where: { id: client_id }, data: { status: ClientStatus.inactive, inactivated_at: inactivatedAt } });
     const revoked = await prisma.form.updateManyAndReturn({
       where: { client_id, status: FormStatus.pending },
-      data: { status: FormStatus.revoked, revoked_at: at },
+      data: { status: FormStatus.revoked, revoked_at: inactivatedAt },
       select: { id: true, form_type: true },
     });
     await recordAudit(prisma, [

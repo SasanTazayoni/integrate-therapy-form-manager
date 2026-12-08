@@ -5,9 +5,9 @@ import ClientInfoModal from "./ClientInfoModal";
 beforeEach(() => {
   const modalRoot = document.getElementById("modal-root");
   if (!modalRoot) {
-    const div = document.createElement("div");
-    div.setAttribute("id", "modal-root");
-    document.body.appendChild(div);
+    const container = document.createElement("div");
+    container.setAttribute("id", "modal-root");
+    document.body.appendChild(container);
   }
 });
 

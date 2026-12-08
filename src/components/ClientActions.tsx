@@ -29,14 +29,14 @@ export default function ClientActions({
 
   const openModal = (type: Exclude<ModalType, null>) =>
     setModal({ type, closing: false });
-  const cancelModal = () => setModal((prev) => ({ ...prev, closing: true }));
+  const cancelModal = () => setModal((previous) => ({ ...previous, closing: true }));
 
   const closeModalFinished = () => setModal({ type: null, closing: false });
   const confirmModal = () => {
     if (modal.type === "remove") onDeleteClient();
     if (modal.type === "deactivate") onDeactivateClient?.();
     if (modal.type === "activate") onActivateClient?.();
-    setModal((prev) => ({ ...prev, closing: true }));
+    setModal((previous) => ({ ...previous, closing: true }));
   };
 
   const modalMap = {

@@ -65,9 +65,9 @@ export const getClientFormsStatus = async (
   if (ysq) {
     for (const code of YSQ_SCHEMAS) {
       const schema = code.toUpperCase() as SchemaType;
-      const raw = ysq[`ysq_${code}_score`];
+      const rawScore = ysq[`ysq_${code}_score`];
       const score456 = ysq[`ysq_${code}_456`];
-      ysqScores[`ysq_${code}_score`] = String(raw);
+      ysqScores[`ysq_${code}_score`] = String(rawScore);
       ysq456Scores[`ysq_${code}_456`] = labelled(score456, getScoreCategory(schema, score456));
     }
   }

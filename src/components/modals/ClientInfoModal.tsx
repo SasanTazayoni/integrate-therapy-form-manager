@@ -7,8 +7,8 @@ type Props = {
   error: string;
   errorFading: boolean;
   closing: boolean;
-  onNameChange: (val: string) => void;
-  onDobChange: (val: string) => void;
+  onNameChange: (value: string) => void;
+  onDobChange: (value: string) => void;
   onSubmit: () => void;
   onClear?: () => void;
   onCloseFinished?: () => void;
@@ -26,12 +26,12 @@ export default function ClientInfoModal({
   onClear,
   onCloseFinished,
 }: Props) {
-  function handleNameChange(e: React.ChangeEvent<HTMLInputElement>) {
-    onNameChange(e.target.value);
+  function handleNameChange(event: React.ChangeEvent<HTMLInputElement>) {
+    onNameChange(event.target.value);
   }
 
-  function handleDobChange(e: React.ChangeEvent<HTMLInputElement>) {
-    onDobChange(e.target.value);
+  function handleDobChange(event: React.ChangeEvent<HTMLInputElement>) {
+    onDobChange(event.target.value);
   }
 
   function handleClear() {
@@ -40,8 +40,8 @@ export default function ClientInfoModal({
     onDobChange("");
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     onSubmit();
   }
 

@@ -7,8 +7,8 @@ type Props = {
   error: string;
   closing: boolean;
   errorFading: boolean;
-  onUsernameChange: (val: string) => void;
-  onPasswordChange: (val: string) => void;
+  onUsernameChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
   onSubmit: () => void;
   onClear: () => void;
 };
@@ -24,16 +24,16 @@ export default function AdminLoginModal({
   onSubmit,
   onClear,
 }: Props) {
-  function handleUsernameChange(e: React.ChangeEvent<HTMLInputElement>) {
-    onUsernameChange(e.target.value);
+  function handleUsernameChange(event: React.ChangeEvent<HTMLInputElement>) {
+    onUsernameChange(event.target.value);
   }
 
-  function handlePasswordChange(e: React.ChangeEvent<HTMLInputElement>) {
-    onPasswordChange(e.target.value);
+  function handlePasswordChange(event: React.ChangeEvent<HTMLInputElement>) {
+    onPasswordChange(event.target.value);
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     onSubmit();
   }
 

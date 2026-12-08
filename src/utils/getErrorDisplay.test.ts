@@ -3,7 +3,7 @@ import type { AxiosError } from "axios";
 import { getErrorDisplay } from "./getErrorDisplay";
 
 type AppAxiosError = AxiosError<{ error?: string }>;
-const asAxios = (obj: unknown) => obj as AppAxiosError;
+const asAxios = (value: unknown) => value as AppAxiosError;
 
 describe("getErrorDisplay", () => {
   test("returns error from response.data.error", () => {

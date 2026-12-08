@@ -38,13 +38,13 @@ const SMIQuestion = forwardRef<HTMLInputElement, SMIQuestionProps>(
           min={1}
           max={6}
           value={value ?? ""}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => {
-            const val = e.target.value;
-            if (val === "") onChange(undefined);
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "") onChange(undefined);
             else {
-              const num = parseInt(val, 10);
-              if (!isNaN(num) && num >= 1 && num <= 6) onChange(num);
+              const parsedValue = parseInt(value, 10);
+              if (!isNaN(parsedValue) && parsedValue >= 1 && parsedValue <= 6) onChange(parsedValue);
             }
           }}
           onKeyDown={handleKeyDown}

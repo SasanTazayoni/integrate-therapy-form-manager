@@ -25,12 +25,12 @@ type Fixture = Record<string, unknown> & {
 type ResultKey = "bdiResult" | "baiResult" | "ysqResult" | "smiResult";
 
 const newestBy = (forms: Fixture[], date: (form: Fixture) => Date | null) =>
-  [...forms].sort((a, b) => (date(b)?.getTime() ?? 0) - (date(a)?.getTime() ?? 0))[0] ?? null;
+  [...forms].sort((first, second) => (date(second)?.getTime() ?? 0) - (date(first)?.getTime() ?? 0))[0] ?? null;
 
 const latestResult = (forms: Fixture[], key: ResultKey) => {
   const form = newestBy(
-    forms.filter((f) => f[key] !== null),
-    (f) => f.submitted_at
+    forms.filter((form) => form[key] !== null),
+    (form) => form.submitted_at
   );
   return form ? { ...(form[key] as object), form: { submitted_at: form.submitted_at } } : null;
 };
@@ -41,8 +41,8 @@ const asDashboardData = (forms: Fixture[]) =>
       FORM_TYPES.map((type) => [
         type,
         newestBy(
-          forms.filter((f) => f.form_type === type),
-          (f) => f.token_sent_at
+          forms.filter((form) => form.form_type === type),
+          (form) => form.token_sent_at
         ),
       ])
     ),
@@ -93,14 +93,14 @@ describe("getClientFormsStatus", () => {
   });
 
   test("throws a 400 if the email is missing", async () => {
-    const error = await getClientFormsStatus(undefined).catch((e) => e);
+    const error = await getClientFormsStatus(undefined).catch((error) => error);
     expect(error).toBeInstanceOf(BadRequestError);
     expect(error.message).toBe("Email is required");
   });
 
   test("throws a 404 'Client not found' if there is no such client", async () => {
     vi.mocked(clientsRepo.findClientByEmail).mockResolvedValue(null);
-    const error = await getClientFormsStatus("test@example.com").catch((e) => e);
+    const error = await getClientFormsStatus("test@example.com").catch((error) => error);
     expect(error).toBeInstanceOf(NotFoundError);
     expect(error.message).toBe(CLIENT_NOT_FOUND);
   });
@@ -152,19 +152,19 @@ describe("getClientFormsStatus", () => {
 
   test("YSQ raw totals are plain numbers; only 4/5/6 scores carry a rating", async () => {
     const ysqResult = Object.fromEntries(
-      YSQ_SCHEMAS.flatMap((code, i) => [
-        [`ysq_${code}_score`, 20 + i],
-        [`ysq_${code}_456`, i === 0 ? 0 : 10 + i],
+      YSQ_SCHEMAS.flatMap((code, index) => [
+        [`ysq_${code}_score`, 20 + index],
+        [`ysq_${code}_456`, index === 0 ? 0 : 10 + index],
       ])
     );
     setup([makeForm({ form_type: "YSQ", status: "submitted", submitted_at: now, ysqResult })]);
 
     const result = await getClientFormsStatus("test@example.com");
 
-    for (const [i, code] of YSQ_SCHEMAS.entries()) {
+    for (const [index, code] of YSQ_SCHEMAS.entries()) {
       const schema = code.toUpperCase() as SchemaType;
-      const score456 = i === 0 ? 0 : 10 + i;
-      expect(result.scores!.ysq[`ysq_${code}_score`]).toBe(String(20 + i));
+      const score456 = index === 0 ? 0 : 10 + index;
+      expect(result.scores!.ysq[`ysq_${code}_score`]).toBe(String(20 + index));
       expect(result.scores!.ysq456[`ysq_${code}_456`]).toBe(`${score456}-${getScoreCategory(schema, score456)}`);
     }
     expect(Object.keys(result.scores!.ysq)).toHaveLength(18);
@@ -187,7 +187,7 @@ describe("getClientFormsStatus", () => {
     setup([]);
     const result = await getClientFormsStatus("test@example.com");
     expect(result.formsCompleted).toBe(0);
-    expect(Object.values(result.formsStatus!).every((f) => !f.submitted && !f.activeToken)).toBe(true);
+    expect(Object.values(result.formsStatus!).every((progress) => !progress.submitted && !progress.activeToken)).toBe(true);
   });
 
   test("reports inactive clients from their status", async () => {
@@ -273,7 +273,7 @@ describe("createClient", () => {
   });
 
   test("throws a 400 if the email is missing", async () => {
-    const error = await createClient({ name: "Alice" }).catch((e) => e);
+    const error = await createClient({ name: "Alice" }).catch((error) => error);
     expect(error).toBeInstanceOf(BadRequestError);
     expect(error.message).toBe("Email is required");
     expect(clientsRepo.createNewClient).not.toHaveBeenCalled();
@@ -317,7 +317,7 @@ describe("createClient", () => {
     ["a date in the future", "2999-01-01"],
     ["a date before 1900", "1899-12-31"],
   ])("throws a 400 for %s as date of birth, before touching the database", async (_label, dob) => {
-    const error = await createClient({ email: "test@example.com", dob }).catch((e) => e);
+    const error = await createClient({ email: "test@example.com", dob }).catch((error) => error);
 
     expect(error).toBeInstanceOf(BadRequestError);
     expect(error.message).toBe(INVALID_DOB);
@@ -330,7 +330,7 @@ describe("createClient", () => {
       new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "7" })
     );
 
-    const error = await createClient({ email: "test@example.com" }).catch((e) => e);
+    const error = await createClient({ email: "test@example.com" }).catch((error) => error);
 
     expect(error).toBeInstanceOf(ConflictError);
     expect(error.status).toBe(409);

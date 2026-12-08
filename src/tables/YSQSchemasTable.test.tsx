@@ -109,11 +109,11 @@ describe("YSQSchemasTable", () => {
     );
 
     const rawHeader = getByText("Raw");
-    const h456 = getByText("4/5/6");
+    const highScoresHeader = getByText("4/5/6");
     fireEvent.click(rawHeader);
     fireEvent.contextMenu(rawHeader);
-    fireEvent.click(h456);
-    fireEvent.contextMenu(h456);
+    fireEvent.click(highScoresHeader);
+    fireEvent.contextMenu(highScoresHeader);
     expect(mockOnHeaderClick).toHaveBeenCalledTimes(2);
     expect(mockOnHeaderClick).toHaveBeenCalledWith("raw");
     expect(mockOnHeaderClick).toHaveBeenCalledWith("456");
@@ -233,7 +233,7 @@ describe("YSQSchemasTable", () => {
         expect(cell).toHaveClass("bg-red-300");
         expect(cell).not.toHaveClass("border-red-500");
       } else if (
-        ["high", "very high"].some((r) => rating.toLowerCase().includes(r))
+        ["high", "very high"].some((level) => rating.toLowerCase().includes(level))
       ) {
         expect(cell).toHaveClass("bg-yellow-200");
         expect(cell).not.toHaveClass("border-yellow-400");

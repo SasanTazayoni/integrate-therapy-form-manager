@@ -32,11 +32,11 @@ export function classifyBoundaryAndAlignment(
     if (score < Math.min(start, end) || score > Math.max(start, end)) continue;
 
     const dStart = Math.abs(score - start);
-    const dEnd = Math.abs(score - end);
-    const dMid = Math.abs(score - (start + end) / 2);
+    const distanceToEnd = Math.abs(score - end);
+    const distanceToMidpoint = Math.abs(score - (start + end) / 2);
 
     const alignment =
-      dMid <= Math.min(dStart, dEnd) ? "center" : dStart < dEnd ? "left" : "right";
+      distanceToMidpoint <= Math.min(dStart, distanceToEnd) ? "center" : dStart < distanceToEnd ? "left" : "right";
     return { column, alignment };
   }
 

@@ -121,8 +121,8 @@ export default function SMIModesTable({
   const CHUNK_SIZE = 5;
   const smiRows = Array.from(
     { length: Math.ceil(smiModes.length / CHUNK_SIZE) },
-    (_, i) => {
-      const chunk = smiModes.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+    (_, index) => {
+      const chunk = smiModes.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
       return chunk.length < CHUNK_SIZE
         ? [...chunk, ...Array<string>(CHUNK_SIZE - chunk.length).fill("")]
         : chunk;
@@ -143,10 +143,10 @@ export default function SMIModesTable({
       {/* Desktop Table */}
       <table className="hidden lg:table w-full table-fixed text-center text-sm rounded overflow-hidden shadow-sm">
         <tbody>
-          {smiRows.map((row, i) => (
-            <tr key={i} className="border-b border-gray-300">
-              {row.map((cell, idx) =>
-                renderTableCell(cell, i === smiRows.length - 1 && idx === row.length - 1)
+          {smiRows.map((row, rowIndex) => (
+            <tr key={rowIndex} className="border-b border-gray-300">
+              {row.map((cell, index) =>
+                renderTableCell(cell, rowIndex === smiRows.length - 1 && index === row.length - 1)
               )}
             </tr>
           ))}

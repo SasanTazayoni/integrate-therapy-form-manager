@@ -21,7 +21,7 @@ describe("deleteClientByEmail", () => {
   test("throws a 404 'Client not found', without the email, if there is no such client", async () => {
     mockPrisma.client.findUnique.mockResolvedValue(null);
 
-    const error = await deleteClientByEmail("test@example.com").catch((e) => e);
+    const error = await deleteClientByEmail("test@example.com").catch((error) => error);
 
     expect(error).toBeInstanceOf(NotFoundError);
     expect(error.status).toBe(404);

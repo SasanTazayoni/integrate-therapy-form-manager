@@ -18,12 +18,12 @@ const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
     { item, value, onChange, showError = false, onArrowUp, onArrowDown },
     ref
   ) => {
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
         onArrowDown?.();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
         onArrowUp?.();
       }
     };
@@ -40,13 +40,13 @@ const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
           min={1}
           max={6}
           value={value ?? ""}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => {
-            const val = e.target.value;
-            if (val === "") onChange(undefined);
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "") onChange(undefined);
             else {
-              const num = parseInt(val, 10);
-              if (!isNaN(num) && num >= 1 && num <= 6) onChange(num);
+              const parsedValue = parseInt(value, 10);
+              if (!isNaN(parsedValue) && parsedValue >= 1 && parsedValue <= 6) onChange(parsedValue);
             }
           }}
           onKeyDown={handleKeyDown}

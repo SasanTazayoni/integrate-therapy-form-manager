@@ -22,17 +22,17 @@ export default function BecksQuestions({
     <fieldset className={`question ${isMissing ? "missing" : ""}`}>
       <legend className="question-title">{item.prompt}</legend>
       <div className="options">
-        {item.options.map((opt) => {
-          const inputId = `q${item.id}-${opt.value}`;
+        {item.options.map((option) => {
+          const inputId = `q${item.id}-${option.value}`;
           const name = `q${item.id}`;
-          const isChecked = selectedValue === opt.value;
+          const isChecked = selectedValue === option.value;
 
           return (
             <div
               className="option"
-              key={opt.value}
-              onContextMenu={(e) => {
-                e.preventDefault();
+              key={option.value}
+              onContextMenu={(event) => {
+                event.preventDefault();
                 if (isChecked) {
                   handleChange(item.id, undefined);
                 }
@@ -43,13 +43,13 @@ export default function BecksQuestions({
                 className="option-input"
                 type="radio"
                 name={name}
-                value={opt.value.toString()}
-                checked={selectedValue?.toString() === opt.value.toString()}
-                onChange={(e) => handleChange(item.id, Number(e.target.value))}
+                value={option.value.toString()}
+                checked={selectedValue?.toString() === option.value.toString()}
+                onChange={(event) => handleChange(item.id, Number(event.target.value))}
               />
               <label htmlFor={inputId} className="option-label">
-                <span className="badge">{opt.value}</span>
-                <span>{opt.text}</span>
+                <span className="badge">{option.value}</span>
+                <span>{option.text}</span>
               </label>
             </div>
           );

@@ -56,12 +56,12 @@ export default function SMIModesScoreSummaryTable({
             return (
               <tr key={mode} className="border-t border-gray-400">
                 <td className="px-4 py-2 font-normal">{mode}</td>
-                {columns.map((col) => (
+                {columns.map((tableColumn) => (
                   <td
-                    key={col}
-                    className={getCellClass(col, column, alignment)}
+                    key={tableColumn}
+                    className={getCellClass(tableColumn, column, alignment)}
                   >
-                    {column === col ? (
+                    {column === tableColumn ? (
                       <span className="text-lg font-bold">X</span>
                     ) : (
                       ""

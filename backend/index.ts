@@ -70,13 +70,13 @@ if (process.env.NODE_ENV === "production") {
 // --- Error handler ---
 app.use(
   (
-    err: HttpError,
+    error: HttpError,
     _req: express.Request,
     res: express.Response,
     _next: express.NextFunction
   ) => {
     const requestId = crypto.randomUUID();
-    const statusCandidate = Number(err?.status);
+    const statusCandidate = Number(error?.status);
     const status =
       Number.isInteger(statusCandidate) &&
       statusCandidate >= 400 &&
@@ -85,17 +85,17 @@ app.use(
         : 500;
 
     if (process.env.NODE_ENV === "production") {
-      console.error(`[${requestId}]`, err?.message ?? err);
+      console.error(`[${requestId}]`, error?.message ?? error);
     } else {
-      console.error(`[${requestId}]`, err);
+      console.error(`[${requestId}]`, error);
     }
 
-    const error =
+    const clientMessage =
       status === 500
         ? "Internal server error"
-        : (typeof err?.message === "string" && err.message) || "Request failed";
+        : (typeof error?.message === "string" && error.message) || "Request failed";
 
-    res.status(status).json({ error });
+    res.status(status).json({ error: clientMessage });
   }
 );
 

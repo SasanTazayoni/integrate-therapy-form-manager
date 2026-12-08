@@ -103,7 +103,7 @@ const baseYSQForm: YSQFormReturn = {
   resetModalOpen: false,
   resetModalClosing: false,
   handleChange: vi.fn(),
-  handleSubmit: (fn) => fn as unknown as (e: React.FormEvent) => void,
+  handleSubmit: (callback) => callback as unknown as (event: React.FormEvent) => void,
   handleResetClick: vi.fn(),
   confirmReset: vi.fn(),
   cancelReset: vi.fn(),
@@ -119,7 +119,7 @@ describe("YSQ Component", () => {
   test("renders InvalidTokenModal when token triggers INVALID_TOKEN", async () => {
     vi.spyOn(useYSQFormHook, "default").mockReturnValue(baseYSQForm);
     vi.spyOn(YSQHelpers, "submitYSQWithToken").mockImplementation(
-      (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (v: boolean) => void }) => {
+      (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (show: boolean) => void }) => {
         setShowInvalidTokenModal(true);
       }) as never
     );
@@ -353,7 +353,7 @@ describe("YSQ Component", () => {
       onChange,
     }: {
       item: { id: number };
-      onChange: (v: unknown) => void;
+      onChange: (value: unknown) => void;
     }) => (
       <div
         data-testid={`question-${item.id}`}
@@ -385,7 +385,7 @@ describe("YSQ Component", () => {
     }: {
       item: { id: number; prompt: string };
       onArrowDown?: () => void;
-      ref?: (el: { focus: () => void } | null) => void;
+      ref?: (element: { focus: () => void } | null) => void;
     }) => {
       const inputRef = { focus: vi.fn() };
       if (ref) ref(inputRef);
@@ -393,8 +393,8 @@ describe("YSQ Component", () => {
       return (
         <div
           data-testid={`question-${item.id}`}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") onArrowDown?.();
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") onArrowDown?.();
           }}
         >
           {item.prompt}
@@ -433,7 +433,7 @@ describe("YSQ Component", () => {
     }: {
       item: { id: number; prompt: string };
       onArrowDown?: () => void;
-      ref?: (el: { focus: () => void } | null) => void;
+      ref?: (element: { focus: () => void } | null) => void;
     }) => {
       const inputRef = { focus: vi.fn() };
       ref?.(null);
@@ -443,8 +443,8 @@ describe("YSQ Component", () => {
       return (
         <div
           data-testid={`question-${item.id}`}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") onArrowDown?.();
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") onArrowDown?.();
           }}
         >
           {item.prompt}
@@ -481,7 +481,7 @@ describe("YSQ Component", () => {
     }: {
       item: { id: number; prompt: string };
       onArrowUp?: () => void;
-      ref?: (el: { focus: () => void } | null) => void;
+      ref?: (element: { focus: () => void } | null) => void;
     }) => {
       const inputRef = { focus: vi.fn() };
       if (ref) ref(inputRef);
@@ -489,8 +489,8 @@ describe("YSQ Component", () => {
       return (
         <div
           data-testid={`question-${item.id}`}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowUp") onArrowUp?.();
+          onKeyDown={(event) => {
+            if (event.key === "ArrowUp") onArrowUp?.();
           }}
         >
           {item.prompt}

@@ -21,17 +21,17 @@ export async function fetchClientStatus(
   email: string
 ): Promise<FetchClientStatusResult> {
   try {
-    const res = await api.get<ClientFormsStatus>("/clients/form-status", {
+    const response = await api.get<ClientFormsStatus>("/clients/form-status", {
       params: { email },
     });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
           error: getErrorDisplay(
-            err,
+            error,
             "Network error while fetching client status."
           ),
         },
@@ -48,14 +48,14 @@ export async function fetchClientStatus(
 
 export async function addClient(email: string): Promise<AddClientResult> {
   try {
-    const res = await api.post<ClientFormsStatus>("/clients/add", { email });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    const response = await api.post<ClientFormsStatus>("/clients/add", { email });
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
-          error: getErrorDisplay(err, "Network error while adding client."),
+          error: getErrorDisplay(error, "Network error while adding client."),
         },
       };
     }
@@ -72,16 +72,16 @@ type DeleteClientResult =
 
 export async function deleteClient(email: string): Promise<DeleteClientResult> {
   try {
-    const res = await api.delete<{ message: string }>("/clients/by-email", {
+    const response = await api.delete<{ message: string }>("/clients/by-email", {
       params: { email },
     });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
-          error: getErrorDisplay(err, "Network error while deleting client."),
+          error: getErrorDisplay(error, "Network error while deleting client."),
         },
       };
     }
@@ -113,19 +113,19 @@ export async function deactivateClient(
   email: string
 ): Promise<ClientStatusResult> {
   try {
-    const res = await api.patch<ClientStatusResponse>(
+    const response = await api.patch<ClientStatusResponse>(
       "/clients/deactivate",
       null,
       { params: { email } }
     );
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
           error: getErrorDisplay(
-            err,
+            error,
             "Network error while deactivating client."
           ),
         },
@@ -144,18 +144,18 @@ export async function activateClient(
   email: string
 ): Promise<ClientStatusResult> {
   try {
-    const res = await api.patch<ClientStatusResponse>(
+    const response = await api.patch<ClientStatusResponse>(
       "/clients/activate",
       null,
       { params: { email } }
     );
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
-          error: getErrorDisplay(err, "Network error while activating client."),
+          error: getErrorDisplay(error, "Network error while activating client."),
         },
       };
     }

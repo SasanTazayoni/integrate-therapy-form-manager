@@ -5,8 +5,8 @@ import * as SMIHelpers from "../utils/SMIHelpers";
 import { ClientProvider } from "../context/ClientProvider";
 import type { RenderOptions } from "@testing-library/react";
 
-function renderWithClient(ui: React.ReactNode, options: RenderOptions = {}) {
-  return render(<ClientProvider>{ui}</ClientProvider>, options);
+function renderWithClient(component: React.ReactNode, options: RenderOptions = {}) {
+  return render(<ClientProvider>{component}</ClientProvider>, options);
 }
 
 describe("SMIModesTable", () => {
@@ -25,11 +25,11 @@ describe("SMIModesTable", () => {
     mockSetLocalSmiSubmittedAt = vi.fn();
 
     vi.spyOn(SMIHelpers, "getCellData").mockImplementation((cell) => {
-      const val = smiScores[cell];
-      if (!val) return null;
-      const [num = "", rating = ""] = val.split("-");
+      const value = smiScores[cell];
+      if (!value) return null;
+      const [score = "", rating = ""] = value.split("-");
       return {
-        display: num,
+        display: score,
         rating,
         score: 0,
         highlightLevel: (
@@ -77,9 +77,9 @@ describe("SMIModesTable", () => {
       />
     );
 
-    const td = getAllByText("Detached Protector")[0]!.closest("td");
-    expect(td).toHaveClass("bg-yellow-200");
-    expect(td).not.toHaveClass("border-yellow-400");
+    const cell = getAllByText("Detached Protector")[0]!.closest("td");
+    expect(cell).toHaveClass("bg-yellow-200");
+    expect(cell).not.toHaveClass("border-yellow-400");
   });
 
   test("applies red highlight for severe-rated cells", () => {
@@ -92,9 +92,9 @@ describe("SMIModesTable", () => {
       />
     );
 
-    const td = getAllByText("Self-Aggrandizer")[0]!.closest("td");
-    expect(td).toHaveClass("bg-red-300");
-    expect(td).not.toHaveClass("border-red-500");
+    const cell = getAllByText("Self-Aggrandizer")[0]!.closest("td");
+    expect(cell).toHaveClass("bg-red-300");
+    expect(cell).not.toHaveClass("border-red-500");
   });
 
   test("clicking summary sheet icon calls openModal", () => {

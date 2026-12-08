@@ -14,10 +14,10 @@ vi.mock("../api/clientsFrontend");
 vi.mock("../api/formsFrontend");
 vi.mock("../utils/validators");
 vi.mock("../utils/normalizeEmail");
-vi.mock("../utils/truncateEmail", () => ({ default: (e: string) => e }));
+vi.mock("../utils/truncateEmail", () => ({ default: (error: string) => error }));
 
-vi.mock("react-router-dom", async (orig) => {
-  const actual = await orig();
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal();
   return { ...(actual as object), useNavigate: () => vi.fn() };
 });
 
@@ -78,7 +78,7 @@ describe("Dashboard", () => {
       clientFormsStatus: null,
       setClientFormsStatus: vi.fn(),
     }));
-    vi.mocked(normalizeEmail).mockImplementation((e: string) => e?.toLowerCase().trim() ?? "");
+    vi.mocked(normalizeEmail).mockImplementation((error: string) => error?.toLowerCase().trim() ?? "");
     vi.mocked(validateEmail).mockReturnValue(true);
   });
 

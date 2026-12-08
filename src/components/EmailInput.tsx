@@ -33,8 +33,8 @@ export default function EmailInput({
         id={id}
         type="email"
         value={email}
-        onChange={(e) => {
-          setEmail(e.target.value);
+        onChange={(event) => {
+          setEmail(event.target.value);
           setError("");
           setShowAddClientPrompt(false);
         }}

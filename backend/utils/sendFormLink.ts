@@ -37,8 +37,8 @@ export async function sendFormLink({
   const resend = new Resend(getEnvVar("RESEND_API_KEY"));
   const formTitle = FORM_TITLES[formType];
   const link = `${baseUrl}${formPath}/${token}`;
-  const escapeHtml = (s: string) =>
-    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const escapeHtml = (text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   const nameToUse = escapeHtml(clientName ?? "Sir/Madam");
   const fromEmail = getFromEmail();

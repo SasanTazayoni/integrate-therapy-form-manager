@@ -10,10 +10,10 @@ import {
 
 type YSQSchemasTableProps = {
   selectedColumn: SelectedColumn;
-  onHeaderClick: (col: "raw" | "456") => void;
+  onHeaderClick: (column: "raw" | "456") => void;
   onHeaderRightClick: (
-    e: React.MouseEvent<HTMLElement>,
-    col: "raw" | "456"
+    event: React.MouseEvent<HTMLElement>,
+    column: "raw" | "456"
   ) => void;
   ysqSubmittedAt?: string;
   ysqScores?: Record<string, string | null>;
@@ -72,7 +72,7 @@ export default function YSQSchemasTable({
                 selectedColumn
               )}`}
               onClick={() => onHeaderClick("raw")}
-              onContextMenu={(e) => onHeaderRightClick(e, "raw")}
+              onContextMenu={(event) => onHeaderRightClick(event, "raw")}
             >
               Raw
             </th>
@@ -83,7 +83,7 @@ export default function YSQSchemasTable({
                 selectedColumn
               )}`}
               onClick={() => onHeaderClick("456")}
-              onContextMenu={(e) => onHeaderRightClick(e, "456")}
+              onContextMenu={(event) => onHeaderRightClick(event, "456")}
             >
               4/5/6
             </th>

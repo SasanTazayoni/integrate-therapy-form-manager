@@ -28,8 +28,8 @@ describe("cron callback execution", () => {
   test("should run the cleanup inside cron.schedule", async () => {
     let scheduledFn: (() => Promise<void>) | null = null;
 
-    cron.schedule.mockImplementation((_schedule: string, fn: () => Promise<void>) => {
-      scheduledFn = fn;
+    cron.schedule.mockImplementation((_schedule: string, callback: () => Promise<void>) => {
+      scheduledFn = callback;
       return { start: vi.fn() };
     });
 
@@ -47,8 +47,8 @@ describe("cron callback execution", () => {
     cleanupModule.deleteInactiveClientsOlderThanOneYear.mockRejectedValue(error);
 
     let scheduledFn: (() => Promise<void>) | null = null;
-    cron.schedule.mockImplementation((_schedule: string, fn: () => Promise<void>) => {
-      scheduledFn = fn;
+    cron.schedule.mockImplementation((_schedule: string, callback: () => Promise<void>) => {
+      scheduledFn = callback;
       return { start: vi.fn() };
     });
 

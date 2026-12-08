@@ -24,8 +24,8 @@ describe("readAnswers", () => {
     ["a value above range", { 1: 4, 2: 1, 3: 2 }],
     ["a decimal", { 1: 1.5, 2: 1, 3: 2 }],
     ["a string number", { 1: "1", 2: 1, 3: 2 }],
-  ])("rejects %s", (_label, raw) => {
-    expect(readAnswers(raw, ids, 0, 3)).toBeNull();
+  ])("rejects %s", (_label, submittedAnswers) => {
+    expect(readAnswers(submittedAnswers, ids, 0, 3)).toBeNull();
   });
 });
 
@@ -59,7 +59,7 @@ describe("scoreYsq", () => {
   test("only answers of 4, 5 or 6 count toward the 4/5/6 score", () => {
     const answers = fill(ALL_YSQ, 1);
     const edAnswers = [2, 2, 2, 2, 2, 1, 1, 2, 5];
-    YSQ_ITEM_IDS.ed.forEach((id, i) => (answers[id] = edAnswers[i]!));
+    YSQ_ITEM_IDS.ed.forEach((id, index) => (answers[id] = edAnswers[index]!));
 
     const scores = scoreYsq(answers)!;
     expect(scores.ysq_ed_score).toBe(19);
@@ -91,7 +91,7 @@ describe("scoreSmi", () => {
   test("each mode is the average of its answers, to 2 decimal places", () => {
     const answers = fill(ALL_SMI, 1);
     const dss = SMI_ITEM_IDS.smi_dss_score!;
-    [1, 2, 2, 2].forEach((value, i) => (answers[dss[i]!] = value));
+    [1, 2, 2, 2].forEach((value, index) => (answers[dss[index]!] = value));
     const uc = SMI_ITEM_IDS.smi_uc_score!;
     answers[uc[0]!] = 2;
 

@@ -23,7 +23,7 @@ const email = "test@example.com";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.$transaction.mockImplementation((fn: (client: typeof tx) => unknown) => fn(tx));
+  mockPrisma.$transaction.mockImplementation((callback: (client: typeof tx) => unknown) => callback(tx));
 });
 
 describe("deactivateClient", () => {
@@ -79,7 +79,7 @@ describe("deactivateClient", () => {
   test("throws a 404 'Client not found' and records nothing when there is no such client", async () => {
     tx.client.update.mockRejectedValue(notFound());
 
-    const error = await deactivateClient(email).catch((e) => e);
+    const error = await deactivateClient(email).catch((error) => error);
 
     expect(error).toBeInstanceOf(NotFoundError);
     expect(error.message).toBe(CLIENT_NOT_FOUND);

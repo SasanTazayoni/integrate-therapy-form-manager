@@ -27,7 +27,7 @@ const mockPrisma = prisma as unknown as {
 describe("createAndSendForms", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockPrisma.$transaction.mockImplementation((fn: (client: typeof tx) => Promise<unknown>) => fn(tx));
+    mockPrisma.$transaction.mockImplementation((callback: (client: typeof tx) => Promise<unknown>) => callback(tx));
     tx.form.updateMany.mockResolvedValue({ count: 0 });
     tx.form.create.mockImplementation(({ data }) =>
       Promise.resolve({ id: `form-${data.form_type}`, ...data })
@@ -56,10 +56,10 @@ describe("createAndSendForms", () => {
     expect(links.map((link) => link.formType)).toEqual(["YSQ", "BECKS"]);
 
     const stored = tx.form.create.mock.calls.map(([args]) => args.data);
-    stored.forEach((data, i) => {
+    stored.forEach((data, index) => {
       expect(data).not.toHaveProperty("token");
-      expect(data.token_hash).toBe(hashToken(links[i]!.token));
-      expect(data.token_hash).not.toBe(links[i]!.token);
+      expect(data.token_hash).toBe(hashToken(links[index]!.token));
+      expect(data.token_hash).not.toBe(links[index]!.token);
     });
   });
 

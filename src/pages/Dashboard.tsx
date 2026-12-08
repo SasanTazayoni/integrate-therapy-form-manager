@@ -140,7 +140,7 @@ export default function Dashboard() {
     const normalizedEmail = normalizeEmail(confirmedEmail);
     if (formActionLoading[formType]) return;
 
-    setFormActionLoading((prev) => ({ ...prev, [formType]: true }));
+    setFormActionLoading((previous) => ({ ...previous, [formType]: true }));
     setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
 
     const { ok, data } = await sendFormToken(normalizedEmail, formType);
@@ -155,7 +155,7 @@ export default function Dashboard() {
       if (fetchOk) setClientFormsStatus(updatedStatus);
     }
 
-    setFormActionLoading((prev) => ({ ...prev, [formType]: false }));
+    setFormActionLoading((previous) => ({ ...previous, [formType]: false }));
   };
 
   const handleSendAllForms = async (formTypes: FormType[]) => {
@@ -163,8 +163,8 @@ export default function Dashboard() {
 
     const normalizedEmail = normalizeEmail(confirmedEmail);
 
-    setFormActionLoading((prev) => {
-      const updated = { ...prev };
+    setFormActionLoading((previous) => {
+      const updated = { ...previous };
       formTypes.forEach((type) => (updated[type] = true));
       return updated;
     });
@@ -185,13 +185,13 @@ export default function Dashboard() {
 
       setSuccessMessage("All eligible forms have been sent successfully");
       setError("");
-    } catch (err) {
-      console.error("Error sending all forms:", err);
+    } catch (error) {
+      console.error("Error sending all forms:", error);
       setError("Unexpected error occurred while sending all forms");
       setSuccessMessage("");
     } finally {
-      setFormActionLoading((prev) => {
-        const updated = { ...prev };
+      setFormActionLoading((previous) => {
+        const updated = { ...previous };
         formTypes.forEach((type) => (updated[type] = false));
         return updated;
       });
@@ -222,7 +222,7 @@ export default function Dashboard() {
 
     const normalizedEmail = normalizeEmail(confirmedEmail);
 
-    setFormActionLoading((prev) => ({ ...prev, [formType]: true }));
+    setFormActionLoading((previous) => ({ ...previous, [formType]: true }));
     setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
 
     const { ok, data } = await revokeFormToken(normalizedEmail, formType);
@@ -236,7 +236,7 @@ export default function Dashboard() {
       );
     }
 
-    setFormActionLoading((prev) => ({ ...prev, [formType]: false }));
+    setFormActionLoading((previous) => ({ ...previous, [formType]: false }));
   };
 
   const handleDeleteClient = async () => {

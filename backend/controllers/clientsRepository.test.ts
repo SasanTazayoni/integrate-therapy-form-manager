@@ -128,7 +128,7 @@ describe("clientsRepository", () => {
   });
 
   const useTransaction = () => {
-    mockPrisma.$transaction = vi.fn((fn: (client: typeof mockPrisma) => unknown) => fn(mockPrisma));
+    mockPrisma.$transaction = vi.fn((callback: (client: typeof mockPrisma) => unknown) => callback(mockPrisma));
     mockPrisma.auditEvent = { createMany: vi.fn() };
   };
 

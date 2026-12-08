@@ -1,12 +1,12 @@
 import type { AxiosError } from "axios";
 
 export function getErrorDisplay(
-  err: AxiosError<{ error?: string }>,
+  error: AxiosError<{ error?: string }>,
   fallbackMessage = "Something went wrong"
 ): string {
   return (
-    err?.response?.data?.error ||
-    (!err?.response ? err?.message : null) ||
+    error?.response?.data?.error ||
+    (!error?.response ? error?.message : null) ||
     fallbackMessage
   );
 }

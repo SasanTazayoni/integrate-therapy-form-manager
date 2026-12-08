@@ -19,7 +19,7 @@ type QuestionnaireFormProps = {
   questionnaire: FormType;
   token?: string;
   children: React.ReactNode;
-  onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
+  onSubmit?: (event: React.FormEvent<HTMLFormElement>) => void;
 };
 
 export default function QuestionnaireForm({
@@ -51,8 +51,8 @@ export default function QuestionnaireForm({
     }
   };
 
-  const showModalError = (msg: string) => {
-    modalDispatch({ type: "SET_ERROR", payload: msg });
+  const showModalError = (message: string) => {
+    modalDispatch({ type: "SET_ERROR", payload: message });
     setErrorTimers(
       modalDispatch,
       "BEGIN_ERROR_FADE_OUT",
@@ -98,11 +98,11 @@ export default function QuestionnaireForm({
 
         dispatch({ type: "VALID" });
       })
-      .catch((err) => {
+      .catch((error) => {
         if (!active) return;
         dispatch({
           type: "INVALID",
-          payload: err.message || DEFAULT_INVALID_MSG,
+          payload: error.message || DEFAULT_INVALID_MSG,
         });
       });
 
@@ -202,11 +202,11 @@ export default function QuestionnaireForm({
           error={modalState.error}
           errorFading={modalState.errorFading}
           closing={closing}
-          onNameChange={(val) =>
-            modalDispatch({ type: "SET_NAME", payload: val })
+          onNameChange={(value) =>
+            modalDispatch({ type: "SET_NAME", payload: value })
           }
-          onDobChange={(val) =>
-            modalDispatch({ type: "SET_DOB", payload: val })
+          onDobChange={(value) =>
+            modalDispatch({ type: "SET_DOB", payload: value })
           }
           onSubmit={handleClientInfoSubmit}
         />

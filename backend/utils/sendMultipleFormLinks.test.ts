@@ -80,14 +80,14 @@ describe("sendMultipleFormLinks", () => {
     const links = [{ formType: "SMI" as const, token: "token2" }];
     sendMock.mockResolvedValueOnce({ data: null, error: resendError });
 
-    const err = await sendMultipleFormLinks({
+    const error = await sendMultipleFormLinks({
       email: "fail@example.com",
       clientName: "Carol",
       links,
-    }).catch((e) => e);
+    }).catch((error) => error);
 
-    expect(err.message).toBe("Email delivery failed");
-    expect(err.cause).toBe(resendError);
+    expect(error.message).toBe("Email delivery failed");
+    expect(error.cause).toBe(resendError);
   });
 
   test("does nothing if there are no links", async () => {

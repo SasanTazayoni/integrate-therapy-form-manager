@@ -2,7 +2,7 @@ import { smiBoundaries, categoryKeyMap } from "../data/SMIBoundaries";
 import { classifyScore } from "./SMIUtils";
 
 export const shouldHighlight = (rating: string) =>
-  ["high", "very high"].some((r) => rating.toLowerCase().includes(r));
+  ["high", "very high"].some((level) => rating.toLowerCase().includes(level));
 
 export type HighlightLevel = "none" | "highlight" | "severe";
 

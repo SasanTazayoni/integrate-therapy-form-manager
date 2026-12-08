@@ -6,10 +6,10 @@ import { createLoginRateLimiter } from "../utils/loginRateLimiter";
 
 const rateLimiter = createLoginRateLimiter();
 
-function safeCompare(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+function safeCompare(received: string, expected: string): boolean {
+  const receivedBuffer = Buffer.from(received);
+  const expectedBuffer = Buffer.from(expected);
+  return receivedBuffer.length === expectedBuffer.length && timingSafeEqual(receivedBuffer, expectedBuffer);
 }
 
 export const _resetRateLimitForTesting = () => rateLimiter.clear();

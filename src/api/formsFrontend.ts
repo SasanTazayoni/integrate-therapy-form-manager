@@ -6,15 +6,15 @@ export type Answers = Record<string | number, number>;
 
 export async function sendFormToken(email: string, formType: string) {
   try {
-    const res = await api.post(`/forms/send-token/${formType}`, { email });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    const response = await api.post(`/forms/send-token/${formType}`, { email });
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
           error: getErrorDisplay(
-            err,
+            error,
             "Network error while sending form token."
           ),
         },
@@ -26,15 +26,15 @@ export async function sendFormToken(email: string, formType: string) {
 
 export async function sendMultipleFormTokens(email: string) {
   try {
-    const res = await api.post("/forms/send-multiple", { email });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    const response = await api.post("/forms/send-multiple", { email });
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
           error: getErrorDisplay(
-            err,
+            error,
             "Network error while sending multiple form tokens."
           ),
         },
@@ -46,13 +46,13 @@ export async function sendMultipleFormTokens(email: string) {
 
 export async function validateFormToken(token: string) {
   try {
-    const res = await api.get("/forms/validate-token", { params: { token } });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    const response = await api.get("/forms/validate-token", { params: { token } });
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
-        data: { error: getErrorDisplay(err, "Unknown error validating token") },
+        data: { error: getErrorDisplay(error, "Unknown error validating token") },
       };
     }
     return { ok: false, data: { error: "Unexpected error occurred." } };
@@ -61,15 +61,15 @@ export async function validateFormToken(token: string) {
 
 export async function revokeFormToken(email: string, formType: string) {
   try {
-    const res = await api.post(`/forms/revoke-token/${formType}`, { email });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    const response = await api.post(`/forms/revoke-token/${formType}`, { email });
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
           error: getErrorDisplay(
-            err,
+            error,
             "Network error while revoking form token."
           ),
         },
@@ -87,9 +87,9 @@ const submitAnswers =
     try {
       await api.post(path, { token, answers });
       return { ok: true };
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        return { ok: false, error: getErrorDisplay(err, networkError), code: err.response?.data?.code };
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        return { ok: false, error: getErrorDisplay(error, networkError), code: error.response?.data?.code };
       }
       return { ok: false, error: "Unexpected error occurred." };
     }
@@ -112,11 +112,11 @@ export async function updateClientInfo({
   try {
     await api.post("/forms/update-client-info", { token, name, dob });
     return { ok: true };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
-        error: getErrorDisplay(err, "Unknown error updating client info"),
+        error: getErrorDisplay(error, "Unknown error updating client info"),
       };
     }
     return { ok: false, error: "Unexpected error occurred." };
@@ -142,18 +142,18 @@ export async function fetchAllSmiForms(
   email: string
 ): Promise<FetchAllSmiFormsResult> {
   try {
-    const res = await api.get<{
+    const response = await api.get<{
       clientName: string | null;
       smiForms: SmiForm[];
     }>("/forms/smi/all", { params: { email } });
-    return { ok: true, data: res.data };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
+    return { ok: true, data: response.data };
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
       return {
         ok: false,
         data: {
           error: getErrorDisplay(
-            err,
+            error,
             "Network error while fetching SMI forms."
           ),
         },

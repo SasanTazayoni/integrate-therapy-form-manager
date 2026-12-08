@@ -34,17 +34,17 @@ describe("classifyBoundaryAndAlignment", () => {
   test("classifies a score inside a boundary range (ascending boundaries)", () => {
     const categoryKey = Object.keys(smiBoundaries)[0]!;
     const boundaries = smiBoundaries[categoryKey]!;
-    const lo = Math.min(boundaries[0]!, boundaries[1]!);
-    const hi = Math.max(boundaries[0]!, boundaries[1]!);
-    const mid = (lo + hi) / 2;
+    const lower = Math.min(boundaries[0]!, boundaries[1]!);
+    const upper = Math.max(boundaries[0]!, boundaries[1]!);
+    const midpoint = (lower + upper) / 2;
 
-    const resultMid = classifyBoundaryAndAlignment(`${mid}`, categoryKey);
+    const resultMid = classifyBoundaryAndAlignment(`${midpoint}`, categoryKey);
     expect(resultMid.alignment).toBe("center");
 
-    const resultLeft = classifyBoundaryAndAlignment(`${lo}`, categoryKey);
+    const resultLeft = classifyBoundaryAndAlignment(`${lower}`, categoryKey);
     expect(resultLeft.alignment).toBe("left");
 
-    const resultRight = classifyBoundaryAndAlignment(`${hi}`, categoryKey);
+    const resultRight = classifyBoundaryAndAlignment(`${upper}`, categoryKey);
     expect(resultRight.alignment).toBe("right");
   });
 

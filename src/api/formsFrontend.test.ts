@@ -28,9 +28,9 @@ const mockedApi = api as unknown as {
 };
 
 function makeAxiosError(responseData: unknown): AxiosError {
-  const err = new AxiosError("Request failed");
-  err.response = { data: responseData } as unknown as AxiosResponse;
-  return err;
+  const error = new AxiosError("Request failed");
+  error.response = { data: responseData } as unknown as AxiosResponse;
+  return error;
 }
 
 describe("sendFormToken", () => {
@@ -150,7 +150,7 @@ describe("revokeFormToken", () => {
 });
 
 type FormEntry = {
-  fn: (args: never) => Promise<{ ok: boolean; error?: string; code?: unknown }>;
+  submit: (args: never) => Promise<{ ok: boolean; error?: string; code?: unknown }>;
   path: string;
   args: unknown;
   name: string;
@@ -158,39 +158,39 @@ type FormEntry = {
 
 describe.each<FormEntry>([
   {
-    fn: submitBecksForm as FormEntry["fn"],
+    submit: submitBecksForm as FormEntry["submit"],
     path: "/forms/submit/becks",
     args: { token: "t", answers: { 1: 2 } },
     name: "Becks",
   },
   {
-    fn: submitBurnsForm as FormEntry["fn"],
+    submit: submitBurnsForm as FormEntry["submit"],
     path: "/forms/submit/burns",
     args: { token: "t", answers: { 1: 2 } },
     name: "Burns",
   },
   {
-    fn: submitYSQForm as FormEntry["fn"],
+    submit: submitYSQForm as FormEntry["submit"],
     path: "/forms/submit/ysq",
     args: { token: "t", answers: { 1: 6 } },
     name: "YSQ",
   },
   {
-    fn: submitSMIForm as FormEntry["fn"],
+    submit: submitSMIForm as FormEntry["submit"],
     path: "/forms/submit/smi",
     args: { token: "t", answers: { 1: 3 } },
     name: "SMI",
   },
-])("$name form submission", ({ fn, path, args }) => {
+])("$name form submission", ({ submit: callback, path, args }) => {
   beforeEach(() => vi.clearAllMocks());
 
   test("returns ok true on success", async () => {
     const mockData = { submitted: true };
     mockedApi.post.mockResolvedValueOnce({ data: mockData });
 
-    const res = await fn(args as never);
+    const result = await callback(args as never);
     expect(mockedApi.post).toHaveBeenCalledWith(path, args);
-    expect(res).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true });
   });
 
   test("returns ok false with code and error on axios error", async () => {
@@ -199,15 +199,15 @@ describe.each<FormEntry>([
       "Mocked submit error"
     );
 
-    const res = await fn(args as never);
-    expect(res).toEqual({ ok: false, error: "Mocked submit error", code: 400 });
+    const result = await callback(args as never);
+    expect(result).toEqual({ ok: false, error: "Mocked submit error", code: 400 });
   });
 
   test("returns ok false with generic error for non-axios error", async () => {
     mockedApi.post.mockRejectedValueOnce(new Error("Unexpected error"));
 
-    const res = await fn(args as never);
-    expect(res.ok).toBe(false);
+    const result = await callback(args as never);
+    expect(result.ok).toBe(false);
   });
 });
 
@@ -218,12 +218,12 @@ describe("updateClientInfo", () => {
 
   test("returns ok true on success", async () => {
     mockedApi.post.mockResolvedValueOnce({});
-    const res = await updateClientInfo(args);
+    const result = await updateClientInfo(args);
     expect(mockedApi.post).toHaveBeenCalledWith(
       "/forms/update-client-info",
       args
     );
-    expect(res).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true });
   });
 
   test("returns ok false with getErrorDisplay on axios error", async () => {
@@ -232,14 +232,14 @@ describe("updateClientInfo", () => {
       "Mocked update error"
     );
 
-    const res = await updateClientInfo(args);
-    expect(res).toEqual({ ok: false, error: "Mocked update error" });
+    const result = await updateClientInfo(args);
+    expect(result).toEqual({ ok: false, error: "Mocked update error" });
   });
 
   test("returns ok false with generic error for non-axios error", async () => {
     mockedApi.post.mockRejectedValueOnce(new Error("Unexpected error"));
-    const res = await updateClientInfo(args);
-    expect(res).toEqual({ ok: false, error: "Unexpected error occurred." });
+    const result = await updateClientInfo(args);
+    expect(result).toEqual({ ok: false, error: "Unexpected error occurred." });
   });
 });
 
@@ -252,11 +252,11 @@ describe("sendMultipleFormTokens", () => {
     const data = { sent: ["YSQ", "SMI"] };
     mockedApi.post.mockResolvedValueOnce({ data });
 
-    const res = await sendMultipleFormTokens(email);
+    const result = await sendMultipleFormTokens(email);
     expect(mockedApi.post).toHaveBeenCalledWith("/forms/send-multiple", {
       email,
     });
-    expect(res).toEqual({ ok: true, data });
+    expect(result).toEqual({ ok: true, data });
   });
 
   test("returns ok false with getErrorDisplay on axios error", async () => {
@@ -265,14 +265,14 @@ describe("sendMultipleFormTokens", () => {
       "Mocked multiple send"
     );
 
-    const res = await sendMultipleFormTokens(email);
-    expect(res).toEqual({ ok: false, data: { error: "Mocked multiple send" } });
+    const result = await sendMultipleFormTokens(email);
+    expect(result).toEqual({ ok: false, data: { error: "Mocked multiple send" } });
   });
 
   test("returns ok false with generic error for non-axios error", async () => {
     mockedApi.post.mockRejectedValueOnce(new Error("Unexpected error"));
-    const res = await sendMultipleFormTokens(email);
-    expect(res).toEqual({
+    const result = await sendMultipleFormTokens(email);
+    expect(result).toEqual({
       ok: false,
       data: { error: "Unexpected error occurred." },
     });
@@ -288,11 +288,11 @@ describe("fetchAllSmiForms", () => {
     const data = { clientName: "John", smiForms: [] };
     mockedApi.get.mockResolvedValueOnce({ data });
 
-    const res = await fetchAllSmiForms(email);
+    const result = await fetchAllSmiForms(email);
     expect(mockedApi.get).toHaveBeenCalledWith("/forms/smi/all", {
       params: { email },
     });
-    expect(res).toEqual({ ok: true, data });
+    expect(result).toEqual({ ok: true, data });
   });
 
   test("returns ok false with getErrorDisplay on axios error", async () => {
@@ -301,14 +301,14 @@ describe("fetchAllSmiForms", () => {
       "Mocked fetch SMI"
     );
 
-    const res = await fetchAllSmiForms(email);
-    expect(res).toEqual({ ok: false, data: { error: "Mocked fetch SMI" } });
+    const result = await fetchAllSmiForms(email);
+    expect(result).toEqual({ ok: false, data: { error: "Mocked fetch SMI" } });
   });
 
   test("returns ok false with generic error for non-axios error", async () => {
     mockedApi.get.mockRejectedValueOnce(new Error("Unexpected error"));
-    const res = await fetchAllSmiForms(email);
-    expect(res).toEqual({
+    const result = await fetchAllSmiForms(email);
+    expect(result).toEqual({
       ok: false,
       data: { error: "An unexpected error occurred while fetching SMI forms." },
     });

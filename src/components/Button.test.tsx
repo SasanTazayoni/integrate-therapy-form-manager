@@ -49,16 +49,16 @@ describe("Button component", () => {
 
   test("applies disabled styles correctly", () => {
     const { getByText } = render(<Button disabled>Disabled</Button>);
-    const btn = getByText("Disabled");
+    const button = getByText("Disabled");
 
-    expect(btn).toBeDisabled();
+    expect(button).toBeDisabled();
 
-    expect(btn).toHaveClass("bg-gray-300");
-    expect(btn).toHaveClass("text-gray-600");
-    expect(btn).toHaveClass("cursor-not-allowed");
+    expect(button).toHaveClass("bg-gray-300");
+    expect(button).toHaveClass("text-gray-600");
+    expect(button).toHaveClass("cursor-not-allowed");
 
     const onClick = vi.fn();
-    fireEvent.click(btn);
+    fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
 
@@ -67,7 +67,7 @@ describe("Button component", () => {
 
     expect(getByText("Loading...")).toBeInTheDocument();
 
-    const btn = getByText("Loading...");
-    expect(btn).toBeDisabled();
+    const button = getByText("Loading...");
+    expect(button).toBeDisabled();
   });
 });

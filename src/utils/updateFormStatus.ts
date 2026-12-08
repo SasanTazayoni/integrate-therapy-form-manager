@@ -3,8 +3,8 @@ import type { ClientFormsStatus, FormStatus } from "../types/formStatusTypes";
 
 export const updateFormStatus =
   (formType: FormType, changes: Partial<FormStatus>) =>
-  (prev: ClientFormsStatus | null): ClientFormsStatus | null =>
-    prev && {
-      ...prev,
-      forms: { ...prev.forms, [formType]: { ...prev.forms[formType], ...changes } },
+  (previous: ClientFormsStatus | null): ClientFormsStatus | null =>
+    previous && {
+      ...previous,
+      forms: { ...previous.forms, [formType]: { ...previous.forms[formType], ...changes } },
     };

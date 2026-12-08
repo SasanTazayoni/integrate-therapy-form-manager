@@ -36,7 +36,7 @@ const baseBecksForm: BecksFormReturn = {
   resetModalOpen: false,
   resetModalClosing: false,
   handleChange: vi.fn(),
-  handleSubmit: (fn) => fn,
+  handleSubmit: (callback) => callback,
   handleResetClick: vi.fn(),
   confirmReset: vi.fn(),
   cancelReset: vi.fn(),
@@ -61,7 +61,7 @@ describe("BECKS component", () => {
 
   test("renders InvalidTokenModal when showInvalidTokenModal becomes true", async () => {
     vi.spyOn(becksBurnsHelpers, "submitFormWithToken").mockImplementation(
-      (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (v: boolean) => void }) => {
+      (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (show: boolean) => void }) => {
         setShowInvalidTokenModal(true);
       }) as never
     );

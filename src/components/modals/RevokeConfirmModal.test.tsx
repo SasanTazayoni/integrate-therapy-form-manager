@@ -40,8 +40,8 @@ describe("RevokeConfirmModal", () => {
     expect(title).toBeTruthy();
     expect(title!.textContent).toBe("Confirm Revoke");
 
-    const message = Array.from(container.querySelectorAll("p")).find((p) =>
-      p.textContent?.startsWith(
+    const message = Array.from(container.querySelectorAll("p")).find((paragraph) =>
+      paragraph.textContent?.startsWith(
         "This action will deactivate the form sent to the client"
       )
     );
@@ -54,7 +54,7 @@ describe("RevokeConfirmModal", () => {
     });
 
     const revokeBtn = Array.from(container.querySelectorAll("button")).find(
-      (btn) => btn.textContent === "Revoke"
+      (button) => button.textContent === "Revoke"
     );
     expect(revokeBtn).toBeTruthy();
     fireEvent.click(revokeBtn!);
@@ -68,7 +68,7 @@ describe("RevokeConfirmModal", () => {
     });
 
     const cancelBtn = Array.from(container.querySelectorAll("button")).find(
-      (btn) => btn.textContent === "Cancel"
+      (button) => button.textContent === "Cancel"
     );
     expect(cancelBtn).toBeTruthy();
     fireEvent.click(cancelBtn!);

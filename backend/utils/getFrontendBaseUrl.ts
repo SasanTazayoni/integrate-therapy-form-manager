@@ -11,10 +11,10 @@ export function getFrontendBaseUrl(): string {
     );
   }
 
-  const raw = getEnvVar("FRONTEND_BASE_URL", isDevelopment ? LOCALHOST_FALLBACK : undefined);
+  const configuredUrl = getEnvVar("FRONTEND_BASE_URL", isDevelopment ? LOCALHOST_FALLBACK : undefined);
 
   try {
-    const url = new URL(raw);
+    const url = new URL(configuredUrl);
 
     return `${url.protocol}//${url.host}`;
   } catch {
@@ -22,7 +22,7 @@ export function getFrontendBaseUrl(): string {
       throw new Error("FRONTEND_BASE_URL is not a valid URL. Set it to your deployed frontend URL.");
     }
     console.warn(
-      `Invalid FRONTEND_BASE_URL: ${raw}, using fallback ${LOCALHOST_FALLBACK}`
+      `Invalid FRONTEND_BASE_URL: ${configuredUrl}, using fallback ${LOCALHOST_FALLBACK}`
     );
     return LOCALHOST_FALLBACK;
   }

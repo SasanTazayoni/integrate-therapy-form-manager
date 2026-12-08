@@ -49,19 +49,19 @@ export default function SMISubmissionsModal({
       setError(null);
 
       try {
-        const res = await fetchAllSmiForms(email);
-        const forms = res.data.smiForms ?? [];
+        const result = await fetchAllSmiForms(email);
+        const forms = result.data.smiForms ?? [];
 
-        if (res.ok) {
+        if (result.ok) {
           if (forms.length === 0) {
             setSmiForms([]);
             setError("No SMI submissions found.");
           } else {
             setSmiForms(
-              forms.map((f) => ({
-                id: f.id,
-                submittedAt: f.submittedAt,
-                smiScores: f.smiScores,
+              forms.map((smiForm) => ({
+                id: smiForm.id,
+                submittedAt: smiForm.submittedAt,
+                smiScores: smiForm.smiScores,
               })),
             );
           }

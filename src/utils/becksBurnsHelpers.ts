@@ -9,7 +9,7 @@ export type SubmitFormParams = {
   token?: string;
   answers: Answers;
   submitFn: (payload: SubmitPayload) => Promise<SubmitAnswersResult>;
-  setFormError: (msg: string) => void;
+  setFormError: (message: string) => void;
   setShowInvalidTokenModal: (show: boolean) => void;
   navigate: (path: string) => void;
 };

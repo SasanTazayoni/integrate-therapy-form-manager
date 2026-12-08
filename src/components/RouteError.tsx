@@ -12,14 +12,14 @@ function isErrorDataObject(data: unknown): data is { message: string } {
 }
 
 export default function RouteError() {
-  const err = useRouteError();
+  const error = useRouteError();
 
   let title = "Something went wrong";
   let message = "An unexpected error occurred. Please try again.";
 
-  if (isRouteErrorResponse(err)) {
-    title = `${err.status} ${err.statusText}`;
-    const data = err.data;
+  if (isRouteErrorResponse(error)) {
+    title = `${error.status} ${error.statusText}`;
+    const data = error.data;
 
     if (typeof data === "string") {
       message = data || message;

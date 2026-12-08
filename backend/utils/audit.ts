@@ -9,9 +9,9 @@ export type AuditEntry = {
 
 type AuditWriter = Pick<Prisma.TransactionClient, "auditEvent">;
 
-export async function recordAudit(db: AuditWriter, entries: AuditEntry[]): Promise<void> {
+export async function recordAudit(writer: AuditWriter, entries: AuditEntry[]): Promise<void> {
   if (entries.length === 0) return;
-  await db.auditEvent.createMany({
+  await writer.auditEvent.createMany({
     data: entries.map((entry) => ({
       event: entry.event,
       client_id: entry.client_id ?? null,

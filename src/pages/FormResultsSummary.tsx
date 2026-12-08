@@ -26,14 +26,14 @@ const FormResultsSummary = () => {
 
   const navigate = useNavigate();
 
-  const onHeaderClick = (col: "raw" | "456") => setSelectedColumn(col);
+  const onHeaderClick = (column: "raw" | "456") => setSelectedColumn(column);
 
   const onHeaderRightClick = (
-    e: React.MouseEvent<HTMLElement>,
-    col: "raw" | "456"
+    event: React.MouseEvent<HTMLElement>,
+    column: "raw" | "456"
   ) => {
-    e.preventDefault();
-    if (selectedColumn === col) setSelectedColumn(null);
+    event.preventDefault();
+    if (selectedColumn === column) setSelectedColumn(null);
   };
 
   const openModal = () => setIsModalOpen(true);

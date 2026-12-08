@@ -31,12 +31,12 @@ const STORAGE_NAMES = ["localStorage", "sessionStorage"] as const;
 
 const isWorkingStorage = (storage: unknown): boolean => {
   try {
-    const s = storage as Partial<Storage> | undefined;
+    const candidate = storage as Partial<Storage> | undefined;
     return (
-      typeof s?.getItem === "function" &&
-      typeof s.setItem === "function" &&
-      typeof s.removeItem === "function" &&
-      typeof s.clear === "function"
+      typeof candidate?.getItem === "function" &&
+      typeof candidate.setItem === "function" &&
+      typeof candidate.removeItem === "function" &&
+      typeof candidate.clear === "function"
     );
   } catch {
     return false;

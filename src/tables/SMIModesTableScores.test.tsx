@@ -29,8 +29,8 @@ describe("SMIModesScoreSummaryTable", () => {
 
     expect(getByText("Child Modes")).toBeDefined();
 
-    columns.forEach((col) => {
-      expect(getByText(col)).toBeDefined();
+    columns.forEach((column) => {
+      expect(getByText(column)).toBeDefined();
     });
   });
 

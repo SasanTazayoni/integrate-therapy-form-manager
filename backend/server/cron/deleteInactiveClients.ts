@@ -17,8 +17,8 @@ export async function deleteInactiveClientsOlderThanOneYear(now = new Date()): P
 
     console.log(`[cleanup] Deleted ${count} inactive client(s)`);
     return count;
-  } catch (err) {
-    console.error("[cleanup] Failed to delete inactive clients:", err);
+  } catch (error) {
+    console.error("[cleanup] Failed to delete inactive clients:", error);
     return 0;
   }
 }

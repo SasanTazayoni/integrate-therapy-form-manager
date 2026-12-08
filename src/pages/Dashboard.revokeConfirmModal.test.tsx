@@ -106,8 +106,8 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     vi.mocked(formsApi.revokeFormToken).mockImplementation(
       () =>
-        new Promise((res) => {
-          resolveRevoke = res as typeof resolveRevoke;
+        new Promise((result) => {
+          resolveRevoke = result as typeof resolveRevoke;
         })
     );
 

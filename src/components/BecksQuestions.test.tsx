@@ -36,10 +36,10 @@ describe("BecksQuestions", () => {
       />
     );
 
-    mockItem.options.forEach((opt) => {
-      const input = getByLabelText(new RegExp(opt.text, "i"));
+    mockItem.options.forEach((option) => {
+      const input = getByLabelText(new RegExp(option.text, "i"));
       expect(input).toBeInTheDocument();
-      expect(input).toHaveAttribute("value", opt.value.toString());
+      expect(input).toHaveAttribute("value", option.value.toString());
       expect(input).toHaveAttribute("type", "radio");
     });
   });

@@ -26,9 +26,9 @@ const mockedApi = api as unknown as {
 };
 
 function makeAxiosError(responseData: unknown): AxiosError {
-  const err = new AxiosError("Request failed");
-  err.response = { data: responseData } as unknown as AxiosResponse;
-  return err;
+  const error = new AxiosError("Request failed");
+  error.response = { data: responseData } as unknown as AxiosResponse;
+  return error;
 }
 
 describe("fetchClientStatus", () => {

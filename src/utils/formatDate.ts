@@ -2,8 +2,8 @@ const DISPLAY: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", d
 
 const toDate = (value?: string | Date | null): Date | null => {
   if (!value) return null;
-  const d = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 };
 
 export const formatDate = (value?: string | Date | null): string =>

@@ -24,19 +24,19 @@ vi.mock("./clientStatus");
 type MockResponse = { status: Mock; json: Mock };
 
 const mockRes = (): MockResponse => {
-  const res = {} as MockResponse;
-  res.status = vi.fn().mockReturnValue(res);
-  res.json = vi.fn().mockReturnValue(res);
-  return res;
+  const result = {} as MockResponse;
+  result.status = vi.fn().mockReturnValue(result);
+  result.json = vi.fn().mockReturnValue(result);
+  return result;
 };
 
 const call = async (
   handler: (req: Request, res: Response) => Promise<unknown>,
   req: Partial<Request>
 ) => {
-  const res = mockRes();
-  await handler(req as Request, res as unknown as Response);
-  return res;
+  const result = mockRes();
+  await handler(req as Request, result as unknown as Response);
+  return result;
 };
 
 const client = { id: "client-1", email: "x@test.com" };
@@ -59,11 +59,11 @@ describe("clientsController", () => {
         scores: {},
       } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
 
-      const res = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
+      const result = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
 
       expect(getClientFormsStatus).toHaveBeenCalledWith("x@test.com");
-      expect(res.status).not.toHaveBeenCalled();
-      expect(res.json).toHaveBeenCalledWith({
+      expect(result.status).not.toHaveBeenCalled();
+      expect(result.json).toHaveBeenCalledWith({
         exists: true,
         clientName: "John",
         clientDob: "2000-01-01",
@@ -80,19 +80,19 @@ describe("clientsController", () => {
     ])("returns the error's own status and message for %s", async (_label, error, status) => {
       vi.mocked(getClientFormsStatus).mockRejectedValue(error);
 
-      const res = await call(getClientFormsStatusHandler, { query: {} });
+      const result = await call(getClientFormsStatusHandler, { query: {} });
 
-      expect(res.status).toHaveBeenCalledWith(status);
-      expect(res.json).toHaveBeenCalledWith({ error: error.message });
+      expect(result.status).toHaveBeenCalledWith(status);
+      expect(result.json).toHaveBeenCalledWith({ error: error.message });
     });
 
     test("returns a generic 500 for an unexpected error, without leaking its message", async () => {
       vi.mocked(getClientFormsStatus).mockRejectedValue(new Error("connection reset"));
 
-      const res = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
+      const result = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
 
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
+      expect(result.status).toHaveBeenCalledWith(500);
+      expect(result.json).toHaveBeenCalledWith({ error: "Internal server error" });
     });
   });
 
@@ -100,13 +100,13 @@ describe("clientsController", () => {
     test("creates the client from the request body and returns 201", async () => {
       vi.mocked(createClient).mockResolvedValue(client as never);
 
-      const res = await call(createClientHandler, {
+      const result = await call(createClientHandler, {
         body: { email: "x@test.com", name: "John", dob: "2000-01-01" },
       });
 
       expect(createClient).toHaveBeenCalledWith({ email: "x@test.com", name: "John", dob: "2000-01-01" });
-      expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith(client);
+      expect(result.status).toHaveBeenCalledWith(201);
+      expect(result.json).toHaveBeenCalledWith(client);
     });
 
     test.each([
@@ -116,19 +116,19 @@ describe("clientsController", () => {
     ])("returns the error's own status and message for %s", async (_label, error, status) => {
       vi.mocked(createClient).mockRejectedValue(error);
 
-      const res = await call(createClientHandler, { body: {} });
+      const result = await call(createClientHandler, { body: {} });
 
-      expect(res.status).toHaveBeenCalledWith(status);
-      expect(res.json).toHaveBeenCalledWith({ error: error.message });
+      expect(result.status).toHaveBeenCalledWith(status);
+      expect(result.json).toHaveBeenCalledWith({ error: error.message });
     });
 
     test("returns a generic 500 for an unexpected error", async () => {
       vi.mocked(createClient).mockRejectedValue(new Error("DB down"));
 
-      const res = await call(createClientHandler, { body: { email: "x@test.com" } });
+      const result = await call(createClientHandler, { body: { email: "x@test.com" } });
 
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: "Failed to create client" });
+      expect(result.status).toHaveBeenCalledWith(500);
+      expect(result.json).toHaveBeenCalledWith({ error: "Failed to create client" });
     });
   });
 
@@ -138,39 +138,39 @@ describe("clientsController", () => {
     ["activateClientHandler", activateClientHandler, activateClient, "Client activated", "Failed to activate client"],
   ] as const)("%s", (_name, handler, service, successMessage, failureMessage) => {
     test("returns 400 without calling the service if the email is missing", async () => {
-      const res = await call(handler, { query: {} });
+      const result = await call(handler, { query: {} });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({ error: "Email is required" });
+      expect(result.status).toHaveBeenCalledWith(400);
+      expect(result.json).toHaveBeenCalledWith({ error: "Email is required" });
       expect(service).not.toHaveBeenCalled();
     });
 
     test("returns the client and a confirmation", async () => {
       vi.mocked(service).mockResolvedValue(client as never);
 
-      const res = await call(handler, { query: { email: "x@test.com" } });
+      const result = await call(handler, { query: { email: "x@test.com" } });
 
       expect(service).toHaveBeenCalledWith("x@test.com");
-      expect(res.status).not.toHaveBeenCalled();
-      expect(res.json).toHaveBeenCalledWith({ message: successMessage, client });
+      expect(result.status).not.toHaveBeenCalled();
+      expect(result.json).toHaveBeenCalledWith({ message: successMessage, client });
     });
 
     test("returns 404 'Client not found' for an unknown email", async () => {
       vi.mocked(service).mockRejectedValue(new NotFoundError(CLIENT_NOT_FOUND));
 
-      const res = await call(handler, { query: { email: "nobody@test.com" } });
+      const result = await call(handler, { query: { email: "nobody@test.com" } });
 
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
+      expect(result.status).toHaveBeenCalledWith(404);
+      expect(result.json).toHaveBeenCalledWith({ error: CLIENT_NOT_FOUND });
     });
 
     test("returns a generic 500 for an unexpected error", async () => {
       vi.mocked(service).mockRejectedValue(new Error("DB down"));
 
-      const res = await call(handler, { query: { email: "x@test.com" } });
+      const result = await call(handler, { query: { email: "x@test.com" } });
 
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ error: failureMessage });
+      expect(result.status).toHaveBeenCalledWith(500);
+      expect(result.json).toHaveBeenCalledWith({ error: failureMessage });
     });
   });
 });

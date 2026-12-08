@@ -26,8 +26,8 @@ vi.mock("./modals/AdminLoginModal", () => ({
     username: string;
     password: string;
     error: string;
-    onUsernameChange: (val: string) => void;
-    onPasswordChange: (val: string) => void;
+    onUsernameChange: (value: string) => void;
+    onPasswordChange: (value: string) => void;
     onSubmit: () => void;
     onClear: () => void;
   }) => (
@@ -35,12 +35,12 @@ vi.mock("./modals/AdminLoginModal", () => ({
       <input
         aria-label="username"
         value={username}
-        onChange={(e) => onUsernameChange(e.target.value)}
+        onChange={(event) => onUsernameChange(event.target.value)}
       />
       <input
         aria-label="password"
         value={password}
-        onChange={(e) => onPasswordChange(e.target.value)}
+        onChange={(event) => onPasswordChange(event.target.value)}
       />
       <div>{error}</div>
       <button type="submit" onClick={onSubmit}>

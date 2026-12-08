@@ -14,7 +14,7 @@ export type YSQCellData = {
 };
 
 export const shouldHighlight = (rating: string): boolean =>
-  ["high", "very high"].some((r) => rating.toLowerCase().includes(r));
+  ["high", "very high"].some((level) => rating.toLowerCase().includes(level));
 
 export const getHighlightLevel = (rating: string): HighlightLevel => {
   if (rating.toLowerCase().includes("severe")) return "severe";
@@ -33,8 +33,8 @@ export const extractNumber = (scoreString: string | null | undefined): string =>
 
 export const extractRating = (scoreString: string | null | undefined): string => {
   if (!scoreString) return "";
-  const dash = scoreString.indexOf("-");
-  return dash === -1 ? "" : scoreString.slice(dash + 1);
+  const dashIndex = scoreString.indexOf("-");
+  return dashIndex === -1 ? "" : scoreString.slice(dashIndex + 1);
 };
 
 export const submitYSQWithToken = async ({
@@ -46,8 +46,8 @@ export const submitYSQWithToken = async ({
 }: {
   token?: string;
   answers: Answers;
-  setFormError: (msg: string) => void;
-  setShowInvalidTokenModal: (val: boolean) => void;
+  setFormError: (message: string) => void;
+  setShowInvalidTokenModal: (value: boolean) => void;
   navigate: NavigateFunction;
 }) => {
   if (!token) {
@@ -75,14 +75,14 @@ export type SelectedColumn = "raw" | "456" | null;
 export type YSQTableSchema = { name: string; code: string; max: number };
 
 export const headerTextClass = (
-  col: "raw" | "456",
+  column: "raw" | "456",
   selectedColumn: SelectedColumn
-): string => (selectedColumn === col ? "text-gray-900" : "text-gray-500");
+): string => (selectedColumn === column ? "text-gray-900" : "text-gray-500");
 
 export const cellTextClass = (
-  col: "raw" | "456",
+  column: "raw" | "456",
   selectedColumn: SelectedColumn
-): string => (selectedColumn === col ? "text-gray-900" : "text-gray-300");
+): string => (selectedColumn === column ? "text-gray-900" : "text-gray-300");
 
 export const getSchemaRowScores = (
   schema: YSQTableSchema,

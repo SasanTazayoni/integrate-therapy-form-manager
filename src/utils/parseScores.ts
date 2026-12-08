@@ -1,13 +1,13 @@
-export function parseScore(raw: string | null): {
+export function parseScore(rawScore: string | null): {
   score: number | null;
   label: string;
 } {
-  if (!raw) return { score: null, label: "" };
+  if (!rawScore) return { score: null, label: "" };
 
-  const match = raw.match(/^(\d+)[\s-]*(.*)$/);
-  if (!match) return { score: null, label: raw };
+  const match = rawScore.match(/^(\d+)[\s-]*(.*)$/);
+  if (!match) return { score: null, label: rawScore };
 
-  const score = parseInt(raw, 10);
+  const score = parseInt(rawScore, 10);
   const label = match[2]?.trim() || "";
 
   return { score, label };

@@ -15,16 +15,16 @@ export async function login(
     });
     saveToken(response.data.token);
     return { ok: true };
-  } catch (err: unknown) {
-    if (axios.isAxiosError(err)) {
-      if (err.response?.status === 429) {
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      if (error.response?.status === 429) {
         return {
           ok: false,
-          error: err.response.data?.error ?? "Too many attempts, please wait",
-          retryAfter: err.response.data?.retryAfter as number | undefined,
+          error: error.response.data?.error ?? "Too many attempts, please wait",
+          retryAfter: error.response.data?.retryAfter as number | undefined,
         };
       }
-      if (err.response?.status === 401) {
+      if (error.response?.status === 401) {
         return { ok: false, error: "Invalid credentials" };
       }
     }

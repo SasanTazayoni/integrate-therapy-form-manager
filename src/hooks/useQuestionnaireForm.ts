@@ -15,24 +15,24 @@ export default function useQuestionnaireForm<
     [answers, items]
   );
 
-  const handleChange = (id: ItemId, val: number | undefined) => {
-    if (val === undefined) {
-      setAnswers((prev) => {
-        const { [id]: _, ...rest } = prev;
+  const handleChange = (id: ItemId, value: number | undefined) => {
+    if (value === undefined) {
+      setAnswers((previous) => {
+        const { [id]: _, ...rest } = previous;
         return rest as Record<ItemId, AnswerValue>;
       });
     } else {
-      if (!(validValues as readonly number[]).includes(val)) {
-        console.warn(`Invalid answer value: ${val}`);
+      if (!(validValues as readonly number[]).includes(value)) {
+        console.warn(`Invalid answer value: ${value}`);
         return;
       }
-      setAnswers((prev) => ({ ...prev, [id]: val as AnswerValue }));
-      setMissingIds((prev) => prev.filter((mid) => mid !== id));
+      setAnswers((previous) => ({ ...previous, [id]: value as AnswerValue }));
+      setMissingIds((previous) => previous.filter((missingId) => missingId !== id));
     }
   };
 
-  const handleSubmit = (onValidSubmit: () => void) => (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (onValidSubmit: () => void) => (event: React.FormEvent) => {
+    event.preventDefault();
     const unansweredIds = items
       .filter((item) => answers[item.id] === undefined)
       .map((item) => item.id);

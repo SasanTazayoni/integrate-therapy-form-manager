@@ -46,7 +46,7 @@ const baseBurnsForm: BurnsFormReturn = {
   resetModalOpen: false,
   resetModalClosing: false,
   handleChange: vi.fn(),
-  handleSubmit: (fn) => fn as unknown as (e: React.FormEvent) => void,
+  handleSubmit: (callback) => callback as unknown as (event: React.FormEvent) => void,
   handleResetClick: vi.fn(),
   confirmReset: vi.fn(),
   cancelReset: vi.fn(),
@@ -63,7 +63,7 @@ describe("BURNS component", () => {
 
   test("renders InvalidTokenModal when showInvalidTokenModal becomes true", async () => {
     vi.spyOn(becksBurnsHelpers, "submitFormWithToken").mockImplementation(
-      (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (v: boolean) => void }) => {
+      (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (show: boolean) => void }) => {
         setShowInvalidTokenModal(true);
       }) as never
     );

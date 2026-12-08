@@ -20,7 +20,7 @@ vi.mock("../../tables/SMIModesTableScores", () => ({
 
 vi.mock("../../tables/SMIModesScoreSummaryCards", () => ({
   default: ({ modeGroups }: { modeGroups: { label: string }[] }) => (
-    <div data-testid="cards">{modeGroups.map((g) => g.label).join(",")}</div>
+    <div data-testid="cards">{modeGroups.map((group) => group.label).join(",")}</div>
   ),
 }));
 

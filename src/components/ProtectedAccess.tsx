@@ -34,8 +34,8 @@ type Props = {
 };
 
 export default function ProtectedAccess({ children }: Props) {
-  const [state, dispatch] = useReducer(authReducer, initialState, (s) => ({
-    ...s,
+  const [state, dispatch] = useReducer(authReducer, initialState, (initialAuthState) => ({
+    ...initialAuthState,
     authenticated: hasValidSession(),
   }));
 
@@ -78,10 +78,10 @@ export default function ProtectedAccess({ children }: Props) {
     return () => clearTimeout(timer);
   }, [state.authenticated]);
 
-  const handleUsernameChange = (val: string) =>
-    dispatch({ type: "SET_USERNAME", payload: val });
-  const handlePasswordChange = (val: string) =>
-    dispatch({ type: "SET_PASSWORD", payload: val });
+  const handleUsernameChange = (value: string) =>
+    dispatch({ type: "SET_USERNAME", payload: value });
+  const handlePasswordChange = (value: string) =>
+    dispatch({ type: "SET_PASSWORD", payload: value });
   const handleClearForm = () => dispatch({ type: "CLEAR_FORM" });
 
   const handleSubmit = async () => {
@@ -115,14 +115,14 @@ export default function ProtectedAccess({ children }: Props) {
       setCountdown(result.retryAfter);
       dispatch({ type: "SET_ERROR", payload: result.error });
       countdownIntervalRef.current = window.setInterval(() => {
-        setCountdown((prev) => {
-          if (prev <= 1) {
+        setCountdown((previous) => {
+          if (previous <= 1) {
             clearInterval(countdownIntervalRef.current!);
             countdownIntervalRef.current = null;
             dispatch({ type: "CLEAR_ERROR" });
             return 0;
           }
-          return prev - 1;
+          return previous - 1;
         });
       }, 1000);
     } else {

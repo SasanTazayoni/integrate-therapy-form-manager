@@ -96,7 +96,7 @@ const mockPrisma = prisma as unknown as {
 beforeEach(() => {
   vi.clearAllMocks();
 
-  mockPrisma.$transaction.mockImplementation((fn: (client: typeof mockPrisma) => unknown) => fn(mockPrisma));
+  mockPrisma.$transaction.mockImplementation((callback: (client: typeof mockPrisma) => unknown) => callback(mockPrisma));
 
   vi.mocked(createAndSendForms).mockImplementation(
     async (_clientId: string, formTypes: FormType[], sendEmail: (links: FormLink[]) => Promise<void>) => {
@@ -140,9 +140,9 @@ describe("formController", () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ error: "Invalid input" });
 
-    const res2 = sendFormRes();
-    await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), res2);
-    expect(res2.status).toHaveBeenCalledWith(400);
+    const secondRes = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), secondRes);
+    expect(secondRes.status).toHaveBeenCalledWith(400);
     expect(createAndSendForms).not.toHaveBeenCalled();
   });
 
@@ -672,7 +672,7 @@ describe("formController", () => {
 
     const [{ smiForms }] = vi.mocked(res.json).mock.calls[0] as [{ smiForms: { smiScores: Record<string, unknown> }[] }];
     expect(Object.keys(smiForms[0]!.smiScores)).toHaveLength(14);
-    expect(Object.values(smiForms[0]!.smiScores).every((v) => v === null)).toBe(true);
+    expect(Object.values(smiForms[0]!.smiScores).every((score) => score === null)).toBe(true);
   });
 
   test("returns submitted SMI forms correctly", async () => {

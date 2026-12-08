@@ -40,19 +40,19 @@ vi.mock("./modals/ClientInfoModal", () => ({
     errorFading?: boolean;
     closing?: boolean;
     onSubmit: () => void;
-    onNameChange: (val: string) => void;
-    onDobChange: (val: string) => void;
+    onNameChange: (value: string) => void;
+    onDobChange: (value: string) => void;
   }) => (
     <div data-testid="client-info-modal">
       <input
         data-testid="modal-name"
         value={name}
-        onChange={(e) => onNameChange(e.target.value)}
+        onChange={(event) => onNameChange(event.target.value)}
       />
       <input
         data-testid="modal-dob"
         value={dob}
-        onChange={(e) => onDobChange(e.target.value)}
+        onChange={(event) => onDobChange(event.target.value)}
       />
       {error && <span data-testid="client-info-error">{error}</span>}
       <button onClick={onSubmit}>Submit</button>
@@ -141,7 +141,7 @@ describe("QuestionnaireForm component", () => {
 
     const childDivs = Array.from(container.querySelectorAll("div"));
     const childContent = childDivs.find(
-      (el) => el.textContent === "Child Content"
+      (element) => element.textContent === "Child Content"
     );
     expect(childContent).toBeUndefined();
   });
@@ -308,9 +308,9 @@ describe("QuestionnaireForm component", () => {
     );
 
     expect(dispatch).not.toHaveBeenCalled();
-    await new Promise((r) => setTimeout(r, 60));
+    await new Promise((resolve) => setTimeout(resolve, 60));
     expect(dispatch).toHaveBeenCalledWith({ type: "BEGIN_ERROR_FADE_OUT" });
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(dispatch).toHaveBeenCalledWith({ type: "CLEAR_ERROR" });
   });
 
@@ -350,9 +350,9 @@ describe("QuestionnaireForm component", () => {
     fireEvent.click(modal.querySelector("button")!);
     const errorEl = await waitFor(() => getByTestId("client-info-error"));
     expect(errorEl.textContent).toBe("Inputs cannot be empty");
-    await new Promise((r) => setTimeout(r, 2600));
+    await new Promise((resolve) => setTimeout(resolve, 2600));
     expect(getByTestId("client-info-error")).toBeTruthy();
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     await waitFor(() => {
       expect(queryByTestId("client-info-error")).toBeNull();
@@ -583,7 +583,7 @@ describe("QuestionnaireForm component", () => {
       target: { value: "1990-01-01" },
     });
     fireEvent.click(modal.querySelector("button")!);
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((resolve) => setTimeout(resolve, 600));
     expect(queryByTestId("client-info-modal")).toBeNull();
   });
 
@@ -679,7 +679,7 @@ describe("QuestionnaireForm component", () => {
   });
 
   test("does nothing if component unmounts before validateFormToken resolves", async () => {
-    let resolveToken!: (v: Awaited<ReturnType<typeof api.validateFormToken>>) => void;
+    let resolveToken!: (result: Awaited<ReturnType<typeof api.validateFormToken>>) => void;
     vi.spyOn(api, "validateFormToken").mockImplementation(
       () => new Promise((resolve) => { resolveToken = resolve; })
     );
@@ -706,7 +706,7 @@ describe("QuestionnaireForm component", () => {
       data: { valid: true, questionnaire: TEST_FORM, client: { name: "John", dob: "1990-01-01" } },
     });
 
-    await new Promise((r) => setTimeout(r, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
   test("uses DEFAULT_INVALID_MSG in catch block when thrown object has no message", async () => {
@@ -751,10 +751,10 @@ describe("QuestionnaireForm component", () => {
       </QuestionnaireForm>
     );
 
-    const t1 = setTimeout(() => {}, 1000);
-    const t2 = setTimeout(() => {}, 2000);
-    const fadeRef: { current: number | null } = { current: t1 };
-    const clearRef: { current: number | null } = { current: t2 };
+    const firstTimer = setTimeout(() => {}, 1000);
+    const secondTimer = setTimeout(() => {}, 2000);
+    const fadeRef: { current: number | null } = { current: firstTimer };
+    const clearRef: { current: number | null } = { current: secondTimer };
     timersUtil.default(
       (() => {}) as unknown as Dispatch<{ type: string }>,
       "",
@@ -766,8 +766,8 @@ describe("QuestionnaireForm component", () => {
     );
     unmount();
 
-    expect(clearSpy).toHaveBeenCalledWith(t1);
-    expect(clearSpy).toHaveBeenCalledWith(t2);
+    expect(clearSpy).toHaveBeenCalledWith(firstTimer);
+    expect(clearSpy).toHaveBeenCalledWith(secondTimer);
   });
 
   test("showModalError should call setErrorTimers", () => {

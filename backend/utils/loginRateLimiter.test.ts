@@ -9,7 +9,7 @@ import {
 } from "./loginRateLimiter";
 
 const fail = (limiter: ReturnType<typeof createLoginRateLimiter>, key: string, times: number, now: number) => {
-  for (let i = 0; i < times; i++) limiter.recordFailure(key, now);
+  for (let attempt = 0; attempt < times; attempt++) limiter.recordFailure(key, now);
 };
 
 describe("createLoginRateLimiter", () => {
@@ -30,7 +30,7 @@ describe("createLoginRateLimiter", () => {
     const lockouts: number[] = [];
     let now = 0;
 
-    for (let i = 0; i < 6; i++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
       fail(limiter, "ip", MAX_ATTEMPTS, now);
       const lockout = limiter.retryAfterMs("ip", now);
       lockouts.push(lockout / 60_000);
@@ -86,7 +86,7 @@ describe("createLoginRateLimiter", () => {
 
   test("never tracks more than the maximum number of keys, dropping the least recently failed", () => {
     const limiter = createLoginRateLimiter();
-    for (let i = 0; i <= MAX_TRACKED; i++) limiter.recordFailure(`ip-${i}`, 0);
+    for (let attempt = 0; attempt <= MAX_TRACKED; attempt++) limiter.recordFailure(`ip-${attempt}`, 0);
 
     expect(limiter.size()).toBe(MAX_TRACKED);
     fail(limiter, "ip-0", MAX_ATTEMPTS - 1, 0);
