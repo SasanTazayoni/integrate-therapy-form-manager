@@ -77,24 +77,27 @@ export const getClientFormsStatus = async (
     }
   }
 
-  const formsStatus = {} as Record<FormType, FormProgress>;
   const now = new Date();
 
-  for (const type of FORM_TYPES) {
+  const progressOf = (type: FormType): FormProgress => {
     const mostRecent = latestForms[type];
-    const everSubmitted = type === "SMI" ? smi !== null : !!mostRecent?.submitted_at;
+    if (!mostRecent) return { activeToken: false, submitted: false, revokedAt: null };
+    return {
+      activeToken: isFormTokenUsable(mostRecent, now),
+      submitted: type === "SMI" ? smi !== null : !!mostRecent.submitted_at,
+      submittedAt: mostRecent.submitted_at,
+      tokenSentAt: mostRecent.token_sent_at,
+      tokenExpiresAt: mostRecent.token_expires_at,
+      revokedAt: mostRecent.revoked_at,
+    };
+  };
 
-    formsStatus[type] = mostRecent
-      ? {
-          activeToken: isFormTokenUsable(mostRecent, now),
-          submitted: everSubmitted,
-          submittedAt: mostRecent.submitted_at,
-          tokenSentAt: mostRecent.token_sent_at,
-          tokenExpiresAt: mostRecent.token_expires_at,
-          revokedAt: mostRecent.revoked_at,
-        }
-      : { activeToken: false, submitted: false, revokedAt: null };
-  }
+  const formsStatus: Record<FormType, FormProgress> = {
+    YSQ: progressOf("YSQ"),
+    SMI: progressOf("SMI"),
+    BECKS: progressOf("BECKS"),
+    BURNS: progressOf("BURNS"),
+  };
 
   const formsCompleted = FORM_TYPES.reduce(
     (count, type) => (formsStatus[type].submitted ? count + 1 : count),
