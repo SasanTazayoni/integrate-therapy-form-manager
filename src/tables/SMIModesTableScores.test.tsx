@@ -1,21 +1,15 @@
 import { describe, test, expect } from "vitest";
 import { render } from "@testing-library/react";
 import SMIModesScoreSummaryTable from "./SMIModesTableScores";
+import { SMI_MODE_NAMES, type SmiScoreKey } from "../../backend/data/smiModes";
+import { SMI_COLUMNS } from "../utils/SMIUtils";
 
 describe("SMIModesScoreSummaryTable", () => {
-  const columns = [
-    "Very Low - Average",
-    "Average - Moderate",
-    "Moderate - High",
-    "High - Very High",
-    "Very High - Severe",
-  ];
-
-  const items = ["Vulnerable Child", "Angry Child", "Enraged Child"];
+  const items: SmiScoreKey[] = ["smi_vc_score", "smi_ac_score", "smi_ec_score"];
   const smiTableData = {
-    "Vulnerable Child": { column: "Moderate - High", alignment: "center" as const },
-    "Angry Child": { column: "High - Very High", alignment: "right" as const },
-    "Enraged Child": { column: "Average - Moderate", alignment: "left" as const },
+    smi_vc_score: { column: "Moderate - High", alignment: "center" as const },
+    smi_ac_score: { column: "High - Very High", alignment: "right" as const },
+    smi_ec_score: { column: "Average - Moderate", alignment: "left" as const },
   };
 
   test("renders table with correct headers", () => {
@@ -29,7 +23,14 @@ describe("SMIModesScoreSummaryTable", () => {
 
     expect(getByText("Child Modes")).toBeDefined();
 
-    columns.forEach((column) => {
+    expect(SMI_COLUMNS).toEqual([
+      "Very Low - Average",
+      "Average - Moderate",
+      "Moderate - High",
+      "High - Very High",
+      "Very High - Severe",
+    ]);
+    SMI_COLUMNS.forEach((column) => {
       expect(getByText(column)).toBeDefined();
     });
   });
@@ -44,7 +45,7 @@ describe("SMIModesScoreSummaryTable", () => {
     );
 
     items.forEach((mode) => {
-      expect(getByText(mode)).toBeDefined();
+      expect(getByText(SMI_MODE_NAMES[mode])).toBeDefined();
     });
   });
 
@@ -96,9 +97,9 @@ describe("SMIModesScoreSummaryTable", () => {
   });
 
   test("handles mode with missing smiTableData entry", () => {
-    const itemsWithMissing = ["Vulnerable Child", "Missing Mode"];
+    const itemsWithMissing: SmiScoreKey[] = ["smi_vc_score", "smi_ac_score"];
     const smiDataPartial = {
-      "Vulnerable Child": { column: "Moderate - High", alignment: "center" as const },
+      smi_vc_score: { column: "Moderate - High", alignment: "center" as const },
     };
 
     const { container, getByText } = render(
@@ -110,7 +111,7 @@ describe("SMIModesScoreSummaryTable", () => {
     );
 
     expect(getByText("Vulnerable Child")).toBeDefined();
-    expect(getByText("Missing Mode")).toBeDefined();
+    expect(getByText("Angry Child")).toBeDefined();
 
     const missingModeRow = container.querySelector("tr:nth-child(2)");
     expect(missingModeRow?.textContent).not.toContain("X");

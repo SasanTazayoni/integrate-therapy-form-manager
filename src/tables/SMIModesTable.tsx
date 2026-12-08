@@ -1,7 +1,8 @@
 import { FileText, Database } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
 import { useState } from "react";
-import { getCellData, type HighlightLevel } from "../utils/SMIHelpers";
+import { getCellData, smiModeLabel, type HighlightLevel } from "../utils/SMIHelpers";
+import type { SmiScoreKey } from "../../backend/data/smiModes";
 import SMISubmissionsModal from "../components/modals/SMISubmissionsModal";
 
 type SMIModesTableProps = {
@@ -16,6 +17,33 @@ type SMIModesTableProps = {
   >;
 };
 
+const TABLE_ORDER: SmiScoreKey[] = [
+  "smi_dp_score",
+  "smi_ba_score",
+  "smi_sa_score",
+  "smi_ic_score",
+  "smi_uc_score",
+  "smi_vc_score",
+  "smi_ac_score",
+  "smi_ec_score",
+  "smi_dss_score",
+  "smi_cs_score",
+  "smi_cc_score",
+  "smi_dc_score",
+  "smi_pp_score",
+  "smi_ha_score",
+];
+
+const CHUNK_SIZE = 5;
+
+const TABLE_ROWS: (SmiScoreKey | null)[][] = Array.from(
+  { length: Math.ceil(TABLE_ORDER.length / CHUNK_SIZE) },
+  (_, index) => {
+    const chunk = TABLE_ORDER.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
+    return [...chunk, ...Array<null>(CHUNK_SIZE - chunk.length).fill(null)];
+  }
+);
+
 const CELL_BACKGROUND: Record<HighlightLevel, string> = {
   severe: "bg-red-300",
   highlight: "bg-yellow-200",
@@ -29,41 +57,26 @@ export default function SMIModesTable({
   setLocalSmiScores,
   setLocalSmiSubmittedAt,
 }: SMIModesTableProps) {
-  const smiModes = [
-    "Detached Protector",
-    "Bully and Attack",
-    "Self-Aggrandizer",
-    "Impulsive Child",
-    "Undisciplined Child",
-    "Vulnerable Child",
-    "Angry Child",
-    "Enraged Child",
-    "Detached Self-Soother",
-    "Compliant Surrenderer",
-    "Contented Child *",
-    "Demanding Parent",
-    "Punitive Parent",
-    "Healthy Adult *",
-  ];
-
   const [isSmiModalOpen, setIsSmiModalOpen] = useState(false);
 
   const handleOpenSmiModal = () => setIsSmiModalOpen(true);
   const handleCloseSmiModal = () => setIsSmiModalOpen(false);
   const handleOpenSummarySheet = () => openModal();
 
-  const renderTableCell = (cell: string, isLastCell: boolean) => {
-    const data = getCellData(cell, smiScores);
+  const renderTableCell = (cell: SmiScoreKey | null, isLastCell: boolean) => {
+    const data = cell ? getCellData(cell, smiScores) : null;
     const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
 
     return (
       <td
-        key={cell}
+        key={cell ?? "actions"}
         className={`border-r border-gray-300 p-3 align-center ${
           isLastCell ? "bg-gray-100" : bgClass
         }`}
       >
-        <div className="font-semibold text-sm text-gray-600">{cell}</div>
+        <div className="font-semibold text-sm text-gray-600">
+          {cell && smiModeLabel(cell)}
+        </div>
         {cell && (
           <div className="mt-4 text-[var(--color-secondary)] font-bold">
             {data?.display ?? "—"}
@@ -102,32 +115,19 @@ export default function SMIModesTable({
     );
   };
 
-  const renderMobileCell = (cell: string) => {
+  const renderMobileCell = (cell: SmiScoreKey) => {
     const data = getCellData(cell, smiScores);
     const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
 
     return (
       <div key={cell} className={`p-4 rounded ${bgClass}`}>
-        <div className="font-semibold text-sm text-gray-600">{cell}</div>
-        {cell && (
-          <div className="mt-2 text-[var(--color-secondary)] font-bold">
-            {data?.display ?? "—"}
-          </div>
-        )}
+        <div className="font-semibold text-sm text-gray-600">{smiModeLabel(cell)}</div>
+        <div className="mt-2 text-[var(--color-secondary)] font-bold">
+          {data?.display ?? "—"}
+        </div>
       </div>
     );
   };
-
-  const CHUNK_SIZE = 5;
-  const smiRows = Array.from(
-    { length: Math.ceil(smiModes.length / CHUNK_SIZE) },
-    (_, index) => {
-      const chunk = smiModes.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
-      return chunk.length < CHUNK_SIZE
-        ? [...chunk, ...Array<string>(CHUNK_SIZE - chunk.length).fill("")]
-        : chunk;
-    }
-  );
 
   return (
     <section className="mb-12">
@@ -143,10 +143,10 @@ export default function SMIModesTable({
       {/* Desktop Table */}
       <table className="hidden lg:table w-full table-fixed text-center text-sm rounded overflow-hidden shadow-sm">
         <tbody>
-          {smiRows.map((row, rowIndex) => (
+          {TABLE_ROWS.map((row, rowIndex) => (
             <tr key={rowIndex} className="border-b border-gray-300">
               {row.map((cell, index) =>
-                renderTableCell(cell, rowIndex === smiRows.length - 1 && index === row.length - 1)
+                renderTableCell(cell, rowIndex === TABLE_ROWS.length - 1 && index === row.length - 1)
               )}
             </tr>
           ))}
@@ -155,7 +155,7 @@ export default function SMIModesTable({
 
       {/* Mobile Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:hidden text-center gap-2 mt-4">
-        {smiModes.map(renderMobileCell)}
+        {TABLE_ORDER.map(renderMobileCell)}
 
         <div className="p-4 rounded bg-gray-100 border border-gray-300 flex flex-col items-center justify-center col-span-2 sm:col-span-1 gap-4">
           <button

@@ -1,6 +1,6 @@
-import { labels } from "../data/SMIBoundariesBackend";
+import { SMI_LABELS } from "../data/smiModes";
 
-export function classifyScore(score: number, boundaries: number[]): string {
+export function classifyScore(score: number, boundaries: readonly number[]): string {
   let closestIndex = 0;
   let smallestDiff = Infinity;
   boundaries.forEach((boundary, index) => {
@@ -10,9 +10,9 @@ export function classifyScore(score: number, boundaries: number[]): string {
       closestIndex = index;
     }
   });
-  const label = labels[closestIndex];
+  const label = SMI_LABELS[closestIndex];
   if (label === undefined) {
-    throw new Error(`No SMI label for boundary ${closestIndex}; there are only ${labels.length} labels`);
+    throw new Error(`No SMI label for boundary ${closestIndex}; there are only ${SMI_LABELS.length} labels`);
   }
   return label;
 }

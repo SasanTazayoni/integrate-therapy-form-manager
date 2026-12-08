@@ -3,7 +3,7 @@ import { Loader } from "lucide-react";
 import { useClientContext } from "../../context/ClientContext";
 import { fetchAllSmiForms } from "../../api/formsFrontend";
 import { formatDate } from "../../utils/formatDate";
-import { smiBoundaries } from "../../data/SMIBoundaries";
+import { isSmiScoreKey } from "../../../backend/data/smiModes";
 import Modal from "../Modal";
 import Button from "../Button";
 
@@ -88,7 +88,7 @@ export default function SMISubmissionsModal({
 
     Object.entries(form.smiScores).forEach(([shortKey, value]) => {
       const fullKey = `smi_${shortKey}_score`;
-      if (fullKey in smiBoundaries) normalizedScores[fullKey] = value != null ? String(value) : null;
+      if (isSmiScoreKey(fullKey)) normalizedScores[fullKey] = value != null ? String(value) : null;
     });
 
     setLocalSmiScores(normalizedScores);

@@ -1,17 +1,18 @@
 import { describe, test, expect } from "vitest";
 import { render } from "@testing-library/react";
 import SMIModesScoreSummaryCards from "./SMIModesScoreSummaryCards";
+import type { SmiScoreKey } from "../../backend/data/smiModes";
 
 describe("SMIModesScoreSummaryCards", () => {
-  const modeGroups = [
-    { label: "Child Modes", items: ["Vulnerable Child", "Angry Child"] },
-    { label: "Coping Modes", items: ["Compliant Surrenderer"] },
+  const modeGroups: { label: string; items: SmiScoreKey[] }[] = [
+    { label: "Child Modes", items: ["smi_vc_score", "smi_ac_score"] },
+    { label: "Coping Modes", items: ["smi_cs_score"] },
   ];
 
   const smiTableData = {
-    "Vulnerable Child": { column: "Average - Moderate", alignment: "center" as const },
-    "Angry Child": { column: "High - Very High", alignment: "left" as const },
-    "Compliant Surrenderer": { column: null, alignment: null },
+    smi_vc_score: { column: "Average - Moderate", alignment: "center" as const },
+    smi_ac_score: { column: "High - Very High", alignment: "left" as const },
+    smi_cs_score: { column: null, alignment: null },
   };
 
   test("renders the correct number of cards", () => {
@@ -67,8 +68,8 @@ describe("SMIModesScoreSummaryCards", () => {
 
   test("renders all modes with their columns", () => {
     const smiTableData = {
-      "Vulnerable Child": { column: "Average - Moderate", alignment: "center" as const },
-      "Angry Child": { column: "Moderate - High", alignment: "right" as const },
+      smi_vc_score: { column: "Average - Moderate", alignment: "center" as const },
+      smi_ac_score: { column: "Moderate - High", alignment: "right" as const },
     };
 
     const { container } = render(

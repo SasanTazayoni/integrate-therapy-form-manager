@@ -2,10 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { formatDate, formatDateOnly } from "../../utils/formatDate";
 import Modal from "../Modal";
 import Button from "../Button";
-import { categoryKeyMap } from "../../data/SMIBoundaries";
-import { classifyBoundaryAndAlignment } from "../../utils/SMIUtils";
+import { SMI_SCORE_KEYS, type SmiScoreKey } from "../../../backend/data/smiModes";
+import { classifyBoundaryAndAlignment, type BoundaryResult } from "../../utils/SMIUtils";
 import SMIModesScoreSummaryTable from "../../tables/SMIModesTableScores";
 import SMIModesScoreSummaryCards from "../../tables/SMIModesScoreSummaryCards";
+
+const MODE_GROUPS: { label: string; items: SmiScoreKey[] }[] = [
+  {
+    label: "Child Modes",
+    items: ["smi_vc_score", "smi_ac_score", "smi_ec_score", "smi_ic_score", "smi_uc_score", "smi_cc_score"],
+  },
+  { label: "Coping Modes", items: ["smi_cs_score", "smi_dp_score", "smi_dss_score"] },
+  { label: "Overcompensating Modes", items: ["smi_sa_score", "smi_ba_score"] },
+  { label: "Parent Modes", items: ["smi_pp_score", "smi_dc_score"] },
+  { label: "Healthy Adult Mode", items: ["smi_ha_score"] },
+];
 
 type SMISummaryModalProps = {
   isOpen: boolean;
@@ -50,49 +61,9 @@ export default function SMISummaryModal({
 
   if (!isOpen) return null;
 
-  const smiTableData: Record<
-    string,
-    { column: string | null; alignment: "left" | "center" | "right" | null }
-  > = Object.fromEntries(
-    Object.entries(categoryKeyMap).map(([mode, key]) => [
-      mode,
-      classifyBoundaryAndAlignment(smiScores[key], key),
-    ]),
+  const smiTableData: Record<string, BoundaryResult> = Object.fromEntries(
+    SMI_SCORE_KEYS.map((key) => [key, classifyBoundaryAndAlignment(smiScores[key], key)])
   );
-
-  const modeGroups = [
-    {
-      label: "Child Modes",
-      items: [
-        "Vulnerable Child",
-        "Angry Child",
-        "Enraged Child",
-        "Impulsive Child",
-        "Undisciplined Child",
-        "Contented Child *",
-      ],
-    },
-    {
-      label: "Coping Modes",
-      items: [
-        "Compliant Surrenderer",
-        "Detached Protector",
-        "Detached Self-Soother",
-      ],
-    },
-    {
-      label: "Overcompensating Modes",
-      items: ["Self-Aggrandizer", "Bully and Attack"],
-    },
-    {
-      label: "Parent Modes",
-      items: ["Punitive Parent", "Demanding Parent"],
-    },
-    {
-      label: "Healthy Adult Mode",
-      items: ["Healthy Adult *"],
-    },
-  ];
 
   return (
     <Modal
@@ -126,7 +97,7 @@ export default function SMISummaryModal({
         </div>
 
         <section className="mt-4 text-sm text-left space-y-8">
-          {modeGroups.map(({ label, items }) => (
+          {MODE_GROUPS.map(({ label, items }) => (
             <SMIModesScoreSummaryTable
               key={label}
               label={label}
@@ -136,7 +107,7 @@ export default function SMISummaryModal({
           ))}
 
           <SMIModesScoreSummaryCards
-            modeGroups={modeGroups}
+            modeGroups={MODE_GROUPS}
             smiTableData={smiTableData}
           />
 

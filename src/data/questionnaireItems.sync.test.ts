@@ -9,8 +9,7 @@ import {
   SMI_ITEM_IDS,
   YSQ_ITEM_IDS,
 } from "../../backend/data/questionnaireItems";
-import { labelToBoundaryKey } from "../../backend/data/SMIBoundariesBackend";
-import { normalizeLabel } from "../../backend/utils/SMIScoreUtilsBackend";
+import { SMI_MODE_NAMES, SMI_SCORE_KEYS } from "../../backend/data/smiModes";
 
 const optionValues = (items: { options: { value: number }[] }[]) =>
   [...new Set(items.flatMap((item) => item.options.map((option) => option.value)))].sort();
@@ -42,7 +41,8 @@ describe("backend scoring definitions match the questions the client answers", (
   });
 
   test("SMI: every question scored under its own mode, answered 1-6", () => {
-    const frontend = groupIds(SMIItems, (item) => String(labelToBoundaryKey[normalizeLabel(item.category)]));
+    const keyByName = Object.fromEntries(SMI_SCORE_KEYS.map((key) => [SMI_MODE_NAMES[key], key]));
+    const frontend = groupIds(SMIItems, (item) => String(keyByName[item.category]));
     expect(frontend).not.toHaveProperty("undefined");
     expect(sortGroups(SMI_ITEM_IDS)).toEqual(sortGroups(frontend));
     expect(optionValues(SMIItems)).toEqual([1, 2, 3, 4, 5, 6]);

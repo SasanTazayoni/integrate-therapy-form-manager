@@ -10,8 +10,8 @@ import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
 import getBecksScoreCategory, { BECKS_NORMAL_MAX, BECKS_MILD_MAX } from "../utils/becksScoreUtils";
 import getBurnsScoreCategory, { BURNS_BORDERLINE_MAX } from "../utils/burnsScoreUtils";
 import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { classifyScore } from "../utils/SMIScoreUtilsBackend";
-import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import { classifyScore } from "../utils/classifyScore";
+import { SMI_BOUNDARIES, SMI_SCORE_KEYS } from "../data/smiModes";
 
 vi.mock("./clientsRepository");
 vi.mock("../utils/normalizeEmail");
@@ -170,13 +170,13 @@ describe("getClientFormsStatus", () => {
   });
 
   test("SMI modes are labelled from their result row", async () => {
-    const smiResult = Object.fromEntries(Object.keys(smiBoundaries).map((key) => [key, 3.25]));
+    const smiResult = Object.fromEntries(SMI_SCORE_KEYS.map((key) => [key, 3.25]));
     setup([makeForm({ form_type: "SMI", status: "submitted", submitted_at: new Date("2024-03-01"), smiResult })]);
 
     const result = await getClientFormsStatus("test@example.com");
 
-    for (const [key, boundaries] of Object.entries(smiBoundaries)) {
-      expect(result.scores!.smi[key]).toBe(`3.25-${classifyScore(3.25, boundaries)}`);
+    for (const key of SMI_SCORE_KEYS) {
+      expect(result.scores!.smi[key]).toBe(`3.25-${classifyScore(3.25, SMI_BOUNDARIES[key])}`);
     }
     expect(result.scores!.smi.submitted_at).toBe("2024-03-01T00:00:00.000Z");
   });
@@ -228,7 +228,7 @@ describe("getClientFormsStatus", () => {
         status: "submitted",
         submitted_at: new Date(now.getTime() - 10_000),
         token_sent_at: new Date(now.getTime() - 20_000),
-        smiResult: Object.fromEntries(Object.keys(smiBoundaries).map((key) => [key, 2])),
+        smiResult: Object.fromEntries(SMI_SCORE_KEYS.map((key) => [key, 2])),
       }),
       makeForm({ id: "f2", form_type: "SMI", status: "pending", token_sent_at: now }),
     ]);

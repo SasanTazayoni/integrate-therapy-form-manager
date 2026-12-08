@@ -1,4 +1,5 @@
 import type { YSQSchemaCode } from "./ysqSchemaCodes";
+import type { SmiScoreKey } from "./smiModes";
 
 export const BDI_ITEM_IDS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"];
 
@@ -25,7 +26,7 @@ export const YSQ_ITEM_IDS: Record<YSQSchemaCode, string[]> = {
   pu: ["219", "220", "221", "222", "223", "224", "225", "226", "227", "228", "229", "230", "231", "232"],
 };
 
-export const SMI_ITEM_IDS: Record<string, string[]> = {
+export const SMI_ITEM_IDS: Record<SmiScoreKey, string[]> = {
   smi_ba_score: ["1", "24", "32", "53", "77", "93", "99", "102", "112"],
   smi_cc_score: ["2", "17", "19", "48", "61", "68", "95", "96", "113", "122"],
   smi_pp_score: ["3", "5", "9", "16", "58", "72", "84", "87", "94", "118"],

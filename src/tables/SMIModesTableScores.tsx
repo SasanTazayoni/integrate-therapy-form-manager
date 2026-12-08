@@ -1,19 +1,12 @@
+import type { SmiScoreKey } from "../../backend/data/smiModes";
+import { smiModeLabel } from "../utils/SMIHelpers";
+import { SMI_COLUMNS, type BoundaryResult } from "../utils/SMIUtils";
+
 type SMIModesScoreSummaryTableProps = {
   label: string;
-  items: string[];
-  smiTableData: Record<
-    string,
-    { column: string | null; alignment: "left" | "center" | "right" | null }
-  >;
+  items: SmiScoreKey[];
+  smiTableData: Record<string, BoundaryResult>;
 };
-
-const columns = [
-  "Very Low - Average",
-  "Average - Moderate",
-  "Moderate - High",
-  "High - Very High",
-  "Very High - Severe",
-];
 
 function getCellClass(
   columnName: string,
@@ -40,7 +33,7 @@ export default function SMIModesScoreSummaryTable({
         <thead className="bg-gray-100 text-sm font-semibold text-gray-800">
           <tr>
             <th className="w-1/4 px-4 py-2 text-center">{label}</th>
-            {columns.map((heading) => (
+            {SMI_COLUMNS.map((heading) => (
               <th
                 key={heading}
                 className="w-1/5 px-2 py-2 text-center border-l border-gray-500"
@@ -55,8 +48,8 @@ export default function SMIModesScoreSummaryTable({
             const { column, alignment } = smiTableData[mode] || {};
             return (
               <tr key={mode} className="border-t border-gray-400">
-                <td className="px-4 py-2 font-normal">{mode}</td>
-                {columns.map((tableColumn) => (
+                <td className="px-4 py-2 font-normal">{smiModeLabel(mode)}</td>
+                {SMI_COLUMNS.map((tableColumn) => (
                   <td
                     key={tableColumn}
                     className={getCellClass(tableColumn, column, alignment)}

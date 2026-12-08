@@ -12,9 +12,9 @@ function renderWithClient(component: React.ReactNode, options: RenderOptions = {
 describe("SMIModesTable", () => {
   const mockOpenModal = vi.fn();
   const smiScores: Record<string, string | null> = {
-    "Detached Protector": "3-high",
-    "Bully and Attack": "1-low",
-    "Self-Aggrandizer": "5-severe",
+    smi_dp_score: "3-high",
+    smi_ba_score: "1-low",
+    smi_sa_score: "5-severe",
   };
   let mockSetLocalSmiScores: Mock;
   let mockSetLocalSmiSubmittedAt: Mock;
@@ -159,8 +159,8 @@ describe("SMIModesTable", () => {
 
   test("renders fallback '-' for missing data", () => {
     vi.spyOn(SMIHelpers, "getCellData").mockImplementation((cell) => {
-      if (cell === "Vulnerable Child") return null;
-      if (cell === "Healthy Adult *") return {} as ReturnType<typeof SMIHelpers.getCellData>;
+      if (cell === "smi_vc_score") return null;
+      if (cell === "smi_ha_score") return {} as ReturnType<typeof SMIHelpers.getCellData>;
       return { display: smiScores[cell] ?? "", rating: "low", score: 0, highlightLevel: "none" };
     });
 

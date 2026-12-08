@@ -90,9 +90,9 @@ describe("scoreYsq", () => {
 describe("scoreSmi", () => {
   test("each mode is the average of its answers, to 2 decimal places", () => {
     const answers = fill(ALL_SMI, 1);
-    const dss = SMI_ITEM_IDS.smi_dss_score!;
+    const dss = SMI_ITEM_IDS.smi_dss_score;
     [1, 2, 2, 2].forEach((value, index) => (answers[dss[index]!] = value));
-    const uc = SMI_ITEM_IDS.smi_uc_score!;
+    const uc = SMI_ITEM_IDS.smi_uc_score;
     answers[uc[0]!] = 2;
 
     const scores = scoreSmi(answers)!;

@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import prisma from "../prisma/client";
 import { AuditEventType, ClientStatus, FormStatus } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
-import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import { SMI_SCORE_KEYS } from "../data/smiModes";
 import { sendFormLink } from "../utils/sendFormLink";
 import { FORM_TYPES, FormType } from "../data/formTypes";
 import { findClientByEmail } from "./clientsRepository";
@@ -272,10 +272,7 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
       id: form.id,
       submittedAt: form.submitted_at,
       smiScores: Object.fromEntries(
-        Object.keys(smiBoundaries).map((key) => [
-          key.replace(/^smi_|_score$/g, ""),
-          form.smiResult?.[key as keyof NonNullable<typeof form.smiResult>] ?? null,
-        ])
+        SMI_SCORE_KEYS.map((key) => [key.replace(/^smi_|_score$/g, ""), form.smiResult?.[key] ?? null])
       ),
     }));
 

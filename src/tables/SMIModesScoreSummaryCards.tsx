@@ -1,16 +1,17 @@
+import type { SmiScoreKey } from "../../backend/data/smiModes";
+import { smiModeLabel } from "../utils/SMIHelpers";
+import type { BoundaryResult } from "../utils/SMIUtils";
+
 type SMIModesScoreSummaryCardsProps = {
-  modeGroups: { label: string; items: string[] }[];
-  smiTableData: Record<
-    string,
-    { column: string | null; alignment: "left" | "center" | "right" | null }
-  >;
+  modeGroups: { label: string; items: SmiScoreKey[] }[];
+  smiTableData: Record<string, BoundaryResult>;
 };
 
 export default function SMIModesScoreSummaryCards({
   modeGroups,
   smiTableData,
 }: SMIModesScoreSummaryCardsProps) {
-  function getColumn(mode: string) {
+  function getColumn(mode: SmiScoreKey) {
     return smiTableData[mode]?.column || "";
   }
 
@@ -30,7 +31,7 @@ export default function SMIModesScoreSummaryCards({
                 key={mode}
                 className="flex flex-row items-center max-[480px]:flex-col max-[480px]:items-start"
               >
-                <span className="font-medium">{mode}:</span>
+                <span className="font-medium">{smiModeLabel(mode)}:</span>
                 <span className="font-bold text-gray-500">
                   {getColumn(mode)}
                 </span>

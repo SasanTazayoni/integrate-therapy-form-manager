@@ -1,10 +1,10 @@
 import { describe, test, expect } from "vitest";
 import { classifyScore } from "./classifyScore";
-import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import { SMI_BOUNDARIES } from "../data/smiModes";
 
 describe("classifyScore", () => {
   test("returns correct label for ascending scale (smi_vc_score)", () => {
-    const boundaries = smiBoundaries.smi_vc_score!;
+    const boundaries = SMI_BOUNDARIES.smi_vc_score;
 
     expect(classifyScore(1, boundaries)).toBe("Very Low");
     expect(classifyScore(1.48, boundaries)).toBe("Average");
@@ -14,7 +14,7 @@ describe("classifyScore", () => {
   });
 
   test("returns correct label for reversed scale (smi_cc_score)", () => {
-    const boundaries = smiBoundaries.smi_cc_score!;
+    const boundaries = SMI_BOUNDARIES.smi_cc_score;
 
     expect(classifyScore(6, boundaries)).toBe("Very Low");
     expect(classifyScore(4.5, boundaries)).toBe("Moderate");

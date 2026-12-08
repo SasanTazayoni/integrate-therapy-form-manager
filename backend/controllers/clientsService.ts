@@ -7,8 +7,8 @@ import { isFormTokenUsable } from "../utils/formUtils";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
 import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { classifyScore } from "../utils/SMIScoreUtilsBackend";
-import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import { classifyScore } from "../utils/classifyScore";
+import { SMI_BOUNDARIES, SMI_SCORE_KEYS } from "../data/smiModes";
 import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
 import {
   BadRequestError,
@@ -72,9 +72,8 @@ export const getClientFormsStatus = async (
 
   const smiScores: Record<string, string | null> = {};
   if (smi) {
-    for (const [key, boundaries] of Object.entries(smiBoundaries)) {
-      const value = smi[key as keyof typeof smi] as number;
-      smiScores[key] = labelled(value, classifyScore(value, boundaries));
+    for (const key of SMI_SCORE_KEYS) {
+      smiScores[key] = labelled(smi[key], classifyScore(smi[key], SMI_BOUNDARIES[key]));
     }
   }
 

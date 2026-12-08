@@ -5,16 +5,15 @@ import { computeExpiry, generateToken, hashToken } from "../utils/tokens";
 import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
 import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
 import type { YSQSchemaCode } from "../data/ysqSchemaCodes";
-import { smiBoundaries } from "../data/SMIBoundariesBackend";
+import { SMI_BOUNDARIES, SMI_LABELS, SMI_SCORE_KEYS, type SmiScoreKey } from "../data/smiModes";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
 import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { classifyScore } from "../utils/SMIScoreUtilsBackend";
+import { classifyScore } from "../utils/classifyScore";
 
 type Answers = Record<string, number>;
 type YsqRating = "Low" | "Medium" | "High" | "Very High";
-type SmiRating = "Very Low" | "Average" | "Moderate" | "High" | "Very High" | "Severe";
-type SmiKey = keyof typeof smiBoundaries;
+type SmiRating = (typeof SMI_LABELS)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
@@ -81,9 +80,8 @@ export async function seed(now = new Date()) {
       )
     );
 
-  const smiModeAnswers = (key: SmiKey, ids: string[], rating: SmiRating): Answers => {
-    const boundaries = smiBoundaries[key];
-    if (!boundaries) throw new Error(`Seed: no SMI boundaries for ${key}`);
+  const smiModeAnswers = (key: SmiScoreKey, ids: string[], rating: SmiRating): Answers => {
+    const boundaries = SMI_BOUNDARIES[key];
     const total = pickOne(
       range(ids.length, ids.length * 6).filter(
         (total) => classifyScore(Number((total / ids.length).toFixed(2)), boundaries) === rating
@@ -92,10 +90,10 @@ export async function seed(now = new Date()) {
     );
     return answersSumming(ids, 1, 6, total);
   };
-  const smiAnswers = (ratings: Partial<Record<SmiKey, SmiRating>>, fallback: SmiRating = "Average"): Answers =>
+  const smiAnswers = (ratings: Partial<Record<SmiScoreKey, SmiRating>>, fallback: SmiRating = "Average"): Answers =>
     Object.assign(
       {},
-      ...Object.entries(SMI_ITEM_IDS).map(([key, ids]) => smiModeAnswers(key, ids, ratings[key] ?? fallback))
+      ...SMI_SCORE_KEYS.map((key) => smiModeAnswers(key, SMI_ITEM_IDS[key], ratings[key] ?? fallback))
     );
 
   const createClient = async (data: { email: string; name?: string; dob?: string; createdDaysAgo: number }) => {
@@ -183,7 +181,7 @@ export async function seed(now = new Date()) {
   await submit(aliceYsq.form, ysqAnswers({ ab: "Very High", us: "Very High", ed: "High", ss: "High", ds: "Medium", fa: "Medium", as: "Medium" }), 2);
 
   const bob = await createClient({ email: "bob@smi.com", name: "Bob Turner", dob: "1985-05-10", createdDaysAgo: 120 });
-  const bobSmiHistory: [number, Partial<Record<SmiKey, SmiRating>>][] = [
+  const bobSmiHistory: [number, Partial<Record<SmiScoreKey, SmiRating>>][] = [
     [90, { smi_vc_score: "Severe", smi_pp_score: "Severe", smi_ec_score: "Severe", smi_ha_score: "Severe", smi_ac_score: "Very High", smi_cc_score: "Very High" }],
     [60, { smi_vc_score: "Very High", smi_pp_score: "Very High", smi_ha_score: "Very High", smi_ac_score: "High", smi_cc_score: "High" }],
     [30, { smi_vc_score: "High", smi_pp_score: "High", smi_ha_score: "High", smi_ac_score: "Moderate", smi_cc_score: "Moderate" }],
