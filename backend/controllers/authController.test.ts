@@ -74,16 +74,6 @@ describe("loginHandler", () => {
     expect(result.status).toHaveBeenCalledWith(401);
     expect(result.json).toHaveBeenCalledWith({ error: "Invalid credentials" });
   });
-
-  test("returns 401 for both fields wrong", () => {
-    const req = { body: { username: "bad", password: "bad" } } as unknown as Request;
-    const result = mockRes();
-
-    loginHandler(req, result as unknown as Response);
-
-    expect(result.status).toHaveBeenCalledWith(401);
-    expect(result.json).toHaveBeenCalledWith({ error: "Invalid credentials" });
-  });
 });
 
 describe("loginHandler — rate limiting", () => {

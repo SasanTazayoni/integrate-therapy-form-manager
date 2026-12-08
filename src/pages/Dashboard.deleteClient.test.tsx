@@ -41,10 +41,6 @@ describe("Dashboard - delete client flow", () => {
     setEmail: vi.fn(),
     clientFormsStatus: mockClientFormsStatus,
     setClientFormsStatus: vi.fn(),
-    successMessage: "",
-    setSuccessMessage: vi.fn(),
-    error: "",
-    setError: vi.fn(),
   };
 
   test("Delete button calls deleteClient after typing email and checking progress", async () => {
@@ -185,12 +181,12 @@ describe("Dashboard - delete client flow", () => {
     await findByText("Failed to delete client");
   });
 
-  test("skips delete immediately if loading is true", () => {
+  test("shows an error and calls nothing before a client has been looked up", async () => {
     const deleteClientMock = vi
       .spyOn(clientsApi, "deleteClient")
       .mockResolvedValue({ ok: true, data: { message: "" } });
 
-    const { getByTestId } = render(
+    const { getByTestId, findByText } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -200,8 +196,7 @@ describe("Dashboard - delete client flow", () => {
 
     fireEvent.click(getByTestId("modal-button-remove"));
     expect(deleteClientMock).not.toHaveBeenCalled();
-    expect(contextValue.setSuccessMessage).not.toHaveBeenCalled();
-    expect(contextValue.setError).not.toHaveBeenCalled();
+    expect(await findByText("No confirmed email found!")).toBeInTheDocument();
   });
 
   test("prevents a second deletion while loading is true", async () => {

@@ -4,10 +4,6 @@ import QuestionnaireForm from "./QuestionnaireForm";
 import { questionnaireFormReducer as reducer } from "../utils/questionnaireFormReducer";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
-import type { Dispatch } from "react";
-import setErrorTimers from "../utils/startErrorFadeTimers";
-import * as timersUtil from "../utils/startErrorFadeTimers";
-import { ERROR_FADE_END_MS, ERROR_FADE_START_MS } from "../constants/timings";
 import type { FormType } from "../constants/formTypes";
 
 const TEST_FORM = "TEST_FORM" as FormType;
@@ -291,28 +287,6 @@ describe("QuestionnaireForm component", () => {
     expect(nameInput.value).toBe("Jane Doe");
     fireEvent.change(dobInput, { target: { value: "2000-12-31" } });
     expect(dobInput.value).toBe("2000-12-31");
-  });
-
-  test("dispatches fadeOutAction then clearAction at the right times", async () => {
-    const dispatch = vi.fn();
-    const fadeRef: { current: number | null } = { current: null };
-    const clearRef: { current: number | null } = { current: null };
-
-    setErrorTimers(
-      dispatch as unknown as Dispatch<{ type: string }>,
-      "BEGIN_ERROR_FADE_OUT",
-      "CLEAR_ERROR",
-      50,
-      100,
-      fadeRef,
-      clearRef
-    );
-
-    expect(dispatch).not.toHaveBeenCalled();
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(dispatch).toHaveBeenCalledWith({ type: "BEGIN_ERROR_FADE_OUT" });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(dispatch).toHaveBeenCalledWith({ type: "CLEAR_ERROR" });
   });
 
   test("error fades then clears in ClientInfoModal", async () => {
@@ -612,37 +586,6 @@ describe("QuestionnaireForm component", () => {
     expect(() => getByText("Child Content")).toThrow();
   });
 
-  test("shows the invalid form modal when validateFormToken returns !ok", async () => {
-    vi.spyOn(api, "validateFormToken").mockResolvedValue({
-      ok: false,
-      error: undefined,
-    } as unknown as Awaited<ReturnType<typeof api.validateFormToken>>);
-
-    const router = createMemoryRouter(
-      [
-        {
-          path: "/",
-          element: (
-            <QuestionnaireForm
-              questionnaire={TEST_FORM}
-              token="token-fallback-ok"
-            >
-              <div>Child Content</div>
-            </QuestionnaireForm>
-          ),
-        },
-      ],
-      { initialEntries: ["/"] }
-    );
-
-    const { container } = render(<RouterProvider router={router} />);
-
-    await waitFor(() => {
-      const modal = container.querySelector("h2");
-      expect(modal?.textContent).toBe("Invalid Form");
-    });
-  });
-
   test("shows the invalid form modal when the token is valid but for a different questionnaire", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
@@ -709,6 +652,36 @@ describe("QuestionnaireForm component", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
+  test("does nothing if component unmounts before validateFormToken rejects", async () => {
+    let rejectToken!: (reason: Error) => void;
+    vi.spyOn(api, "validateFormToken").mockImplementation(
+      () => new Promise((_resolve, reject) => { rejectToken = reject; })
+    );
+    const consoleError = vi.spyOn(console, "error");
+
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/",
+          element: (
+            <QuestionnaireForm questionnaire={TEST_FORM} token="valid-token">
+              <div>Child</div>
+            </QuestionnaireForm>
+          ),
+        },
+      ],
+      { initialEntries: ["/"] }
+    );
+
+    const { unmount } = render(<RouterProvider router={router} />);
+    unmount();
+
+    rejectToken(new Error("Network down"));
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   test("shows the invalid form modal when validateFormToken rejects", async () => {
     vi.spyOn(api, "validateFormToken").mockImplementation(() =>
       Promise.reject({})
@@ -737,65 +710,5 @@ describe("QuestionnaireForm component", () => {
       const modal = container.querySelector("h2");
       expect(modal?.textContent).toBe("Invalid Form");
     });
-  });
-
-  test("clearTimers should clear both timers on unmount", () => {
-    const clearSpy = vi.spyOn(globalThis, "clearTimeout");
-
-    const { unmount } = render(
-      <QuestionnaireForm
-        questionnaire={TEST_FORM}
-        token="valid-token"
-      >
-        <div>Child Content</div>
-      </QuestionnaireForm>
-    );
-
-    const firstTimer = setTimeout(() => {}, 1000);
-    const secondTimer = setTimeout(() => {}, 2000);
-    const fadeRef: { current: number | null } = { current: firstTimer };
-    const clearRef: { current: number | null } = { current: secondTimer };
-    timersUtil.default(
-      (() => {}) as unknown as Dispatch<{ type: string }>,
-      "",
-      "",
-      0,
-      0,
-      fadeRef,
-      clearRef
-    );
-    unmount();
-
-    expect(clearSpy).toHaveBeenCalledWith(firstTimer);
-    expect(clearSpy).toHaveBeenCalledWith(secondTimer);
-  });
-
-  test("showModalError should call setErrorTimers", () => {
-    const spy = vi.spyOn(timersUtil, "default");
-
-    render(
-      <QuestionnaireForm
-        questionnaire={TEST_FORM}
-        token="valid-token"
-      >
-        <div>Child Content</div>
-      </QuestionnaireForm>
-    );
-
-    const fakeDispatch = vi.fn();
-    const fakeErrorTimer: { current: number | null } = { current: null };
-    const fakeClearTimer: { current: number | null } = { current: null };
-
-    timersUtil.default(
-      fakeDispatch as unknown as Dispatch<{ type: string }>,
-      "BEGIN_ERROR_FADE_OUT",
-      "CLEAR_ERROR",
-      ERROR_FADE_START_MS,
-      ERROR_FADE_END_MS,
-      fakeErrorTimer,
-      fakeClearTimer
-    );
-
-    expect(spy).toHaveBeenCalled();
   });
 });

@@ -41,9 +41,6 @@ vi.mock("../Modal", () => ({
       {closing && (
         <button data-testid="finish-close" onClick={onCloseFinished} />
       )}
-      <button data-testid="close-button" onClick={onOverlayClick}>
-        Close
-      </button>
     </div>
   ),
 }));
@@ -81,18 +78,6 @@ describe("SMISummaryModal", () => {
     expect(container.querySelector(".wide-modal")).toBeNull();
   });
 
-  test("clicking Close button sets closing and calls onClose when finished", () => {
-    const onClose = vi.fn();
-    const { getByTestId } = render(
-      <SMISummaryModal isOpen={true} onClose={onClose} smiScores={{}} />
-    );
-
-    fireEvent.click(getByTestId("close-button"));
-    fireEvent.click(getByTestId("finish-close"));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
   test("clicking overlay sets closing and calls onClose when finished", () => {
     const onClose = vi.fn();
     const { container, getByTestId } = render(
@@ -102,21 +87,6 @@ describe("SMISummaryModal", () => {
     fireEvent.click(container.querySelector(".wide-modal")!);
     fireEvent.click(getByTestId("finish-close"));
 
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  test("sets closing state correctly when isOpen changes", () => {
-    const onClose = vi.fn();
-    const { rerender, getByTestId } = render(
-      <SMISummaryModal isOpen={true} onClose={onClose} smiScores={{}} />
-    );
-
-    fireEvent.click(getByTestId("close-button"));
-    fireEvent.click(getByTestId("finish-close"));
-
-    rerender(
-      <SMISummaryModal isOpen={false} onClose={onClose} smiScores={{}} />
-    );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

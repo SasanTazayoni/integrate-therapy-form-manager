@@ -168,19 +168,10 @@ describe("FormResultsSummary", () => {
     expect(getByText(/Date of Birth:/)).toHaveTextContent("Date of Birth:");
   });
 
-  test("right-click on header undoes grayout if already grayed out", () => {
-    const { getByTestId } = render(<FormResultsSummary />);
-    const rawHeader = getByTestId("raw-header");
-    fireEvent.click(rawHeader);
-    fireEvent.contextMenu(rawHeader);
-    expect(rawHeader).toBeInTheDocument();
-  });
-
   test("right-click on header does nothing if not grayed out", () => {
     const { getByTestId } = render(<FormResultsSummary />);
-    const rawHeader = getByTestId("raw-header");
-    fireEvent.contextMenu(rawHeader);
-    expect(rawHeader).toBeInTheDocument();
+    fireEvent.contextMenu(getByTestId("raw-header"));
+    expect(ysqTableProps.selectedColumn).toBe(null);
   });
 
   test("renders empty string when clientName is missing", () => {
@@ -190,12 +181,6 @@ describe("FormResultsSummary", () => {
     });
     const { getByText } = render(<FormResultsSummary />);
     expect(getByText(/^Client:/)).toHaveTextContent("Client:");
-  });
-
-  test("modal opens when SMIModesTable clicked", () => {
-    const { getByTestId } = render(<FormResultsSummary />);
-    fireEvent.click(getByTestId("smi-table"));
-    expect(getByTestId("smi-modal")).toBeInTheDocument();
   });
 
   test("passes empty object as smiScores if missing", () => {

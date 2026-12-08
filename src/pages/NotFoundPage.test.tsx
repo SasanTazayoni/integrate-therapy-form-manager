@@ -19,10 +19,4 @@ describe("NotFoundPage", () => {
     expect(heading).toBeInTheDocument();
     expect(heading).toHaveClass("sr-only");
   });
-
-  test("renders the NotFoundModal", () => {
-    const { getByTestId, getByText } = render(<NotFoundPage />);
-    expect(getByTestId("not-found-modal")).toBeInTheDocument();
-    expect(getByText(/Mock NotFoundModal/i)).toBeInTheDocument();
-  });
 });

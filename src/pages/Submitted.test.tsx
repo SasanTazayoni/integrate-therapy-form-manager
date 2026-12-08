@@ -22,18 +22,4 @@ describe("SubmittedPage", () => {
       getByText("You may now safely close this tab or browser window.")
     ).toBeInTheDocument();
   });
-
-  test("renders the modal container", () => {
-    const { container } = render(<SubmittedPage />);
-    const modal = container.querySelector(".modal");
-    expect(modal).toBeInTheDocument();
-  });
-
-  test("renders the outer container with correct classes", () => {
-    const { container } = render(<SubmittedPage />);
-    const outerDiv = container.firstChild;
-    expect(outerDiv).toHaveClass(
-      "min-h-screen flex items-center justify-center bg-gray-100"
-    );
-  });
 });

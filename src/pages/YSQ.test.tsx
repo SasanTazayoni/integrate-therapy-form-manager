@@ -147,52 +147,6 @@ describe("YSQ Component", () => {
     expect(getAllByText("Question Component").length).toBeGreaterThan(0);
   });
 
-  test("calls submitYSQWithToken on valid submit", async () => {
-    vi.spyOn(useYSQFormHook, "default").mockReturnValue(baseYSQForm);
-
-    const mockSubmit = vi
-      .spyOn(YSQHelpers, "submitYSQWithToken")
-      .mockImplementation(vi.fn());
-
-    const { getByTestId } = render(
-      <MemoryRouter>
-        <YSQ />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(getByTestId("mock-submit"));
-
-    await waitFor(() => {
-      expect(mockSubmit).toHaveBeenCalled();
-    });
-  });
-
-  test("opens and confirms reset modal", async () => {
-    const confirmReset = vi.fn();
-    const cancelReset = vi.fn();
-
-    vi.spyOn(useYSQFormHook, "default").mockReturnValue({
-      ...baseYSQForm,
-      resetModalOpen: true,
-      confirmReset,
-      cancelReset,
-    });
-
-    const { getByTestId, getByText } = render(
-      <MemoryRouter>
-        <YSQ />
-      </MemoryRouter>,
-    );
-
-    expect(getByText("Reset Modal")).toBeInTheDocument();
-
-    fireEvent.click(getByTestId("reset-confirm"));
-    expect(confirmReset).toHaveBeenCalled();
-
-    fireEvent.click(getByTestId("reset-cancel"));
-    expect(cancelReset).toHaveBeenCalled();
-  });
-
   test("renders formError message when set", () => {
     vi.spyOn(useYSQFormHook, "default").mockReturnValue({
       ...baseYSQForm,

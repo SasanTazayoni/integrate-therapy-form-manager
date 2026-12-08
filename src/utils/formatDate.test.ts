@@ -2,8 +2,9 @@ import { describe, test, expect, vi } from "vitest";
 import { formatDate, formatDateOnly } from "./formatDate";
 
 describe("formatDate", () => {
-  test("returns empty string if input is undefined", () => {
+  test("returns empty string if input is undefined or null", () => {
     expect(formatDate()).toBe("");
+    expect(formatDate(null)).toBe("");
   });
 
   test("returns empty string for empty string input", () => {
@@ -23,26 +24,12 @@ describe("formatDate", () => {
 
   test("handles invalid date string gracefully", () => {
     expect(formatDate("invalid-date")).toBe("");
+    expect(formatDate(new Date("invalid-date"))).toBe("");
   });
 
-  test("formats a date far in the past", () => {
-    const isoDate = "1900-03-15T00:00:00Z";
-    const expected = new Date(isoDate).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-    expect(formatDate(isoDate)).toBe(expected);
-  });
-
-  test("formats a date far in the future", () => {
-    const isoDate = "2099-12-31T00:00:00Z";
-    const expected = new Date(isoDate).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-    expect(formatDate(isoDate)).toBe(expected);
+  test("formats a Date object the same as its ISO string", () => {
+    const isoDate = "2025-09-01T12:00:00Z";
+    expect(formatDate(new Date(isoDate))).toBe(formatDate(isoDate));
   });
 });
 

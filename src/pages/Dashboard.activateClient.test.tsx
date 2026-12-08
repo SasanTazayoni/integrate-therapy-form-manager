@@ -41,10 +41,6 @@ describe("Dashboard - activate client flow", () => {
     setEmail: vi.fn(),
     clientFormsStatus: mockClientFormsStatus,
     setClientFormsStatus: vi.fn(),
-    successMessage: "",
-    setSuccessMessage: vi.fn(),
-    error: "",
-    setError: vi.fn(),
   };
 
   test("activates client successfully", async () => {
@@ -154,12 +150,12 @@ describe("Dashboard - activate client flow", () => {
     await findByText("Failed to activate client");
   });
 
-  test("skips activation immediately if loading is true", async () => {
+  test("shows an error and calls nothing before a client has been looked up", async () => {
     const activateClientMock = vi
       .spyOn(clientsApi, "activateClient")
       .mockResolvedValue({ ok: true, data: { message: "", client: { id: "", email: "", name: "", status: "", inactivated_at: null, delete_inactive: null } } });
 
-    const { getByTestId } = render(
+    const { getByTestId, findByText } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -169,8 +165,7 @@ describe("Dashboard - activate client flow", () => {
 
     fireEvent.click(getByTestId("modal-button-activate"));
     expect(activateClientMock).not.toHaveBeenCalled();
-    expect(contextValue.setSuccessMessage).not.toHaveBeenCalled();
-    expect(contextValue.setError).not.toHaveBeenCalled();
+    expect(await findByText("No confirmed email found!")).toBeInTheDocument();
   });
 
   test("prevents a second activation while loading is true", async () => {

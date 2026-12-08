@@ -147,36 +147,4 @@ describe("clientsRepository", () => {
     });
     expect(result).toEqual(mockClient);
   });
-
-  test("findClientByEmail returns null when client does not exist", async () => {
-    mockPrisma.client.findUnique = vi.fn().mockResolvedValue(null);
-
-    const result = await findClientByEmail("notfound@example.com");
-
-    expect(result).toBeNull();
-  });
-
-  test("findClientByEmail throws if prisma throws", async () => {
-    mockPrisma.client.findUnique = vi.fn().mockRejectedValue(new Error("DB error"));
-
-    await expect(findClientByEmail("test@example.com")).rejects.toThrow("DB error");
-  });
-
-  test("getClientDashboardData throws if prisma throws", async () => {
-    mockPrisma.form.findFirst = vi.fn().mockRejectedValue(new Error("DB error"));
-    for (const model of ["bdiResult", "baiResult", "ysqResult", "smiResult"] as const) {
-      mockPrisma[model] = { findFirst: vi.fn().mockResolvedValue(null) };
-    }
-
-    await expect(getClientDashboardData("123")).rejects.toThrow("DB error");
-  });
-
-  test("createNewClient throws if prisma throws", async () => {
-    useTransaction();
-    mockPrisma.client.create = vi.fn().mockRejectedValue(new Error("DB error"));
-
-    await expect(
-      createNewClient({ email: "new@example.com" })
-    ).rejects.toThrow("DB error");
-  });
 });

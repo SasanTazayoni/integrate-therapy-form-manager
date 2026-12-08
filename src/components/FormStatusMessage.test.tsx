@@ -154,25 +154,4 @@ describe("FormStatusMessage", () => {
 
     expect(getByText(/form not yet sent/i)).toBeInTheDocument();
   });
-
-  test("formatDate returns empty string for undefined, null, or invalid date", () => {
-    expect(formatDate(undefined)).toBe("");
-    expect(formatDate(null)).toBe("");
-    expect(formatDate("invalid-date")).toBe("");
-    expect(formatDate(new Date("invalid-date"))).toBe("");
-  });
-
-  test("formatDate returns formatted date string for valid Date or ISO string", () => {
-    const date = new Date("2025-09-01T12:00:00Z");
-    const isoDate = "2025-09-01T12:00:00Z";
-
-    const expected = new Date(date).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-
-    expect(formatDate(date)).toBe(expected);
-    expect(formatDate(isoDate)).toBe(expected);
-  });
 });

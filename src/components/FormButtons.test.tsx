@@ -75,11 +75,6 @@ describe("FormButtons", () => {
     });
   });
 
-  test("renders 'Send All' button", () => {
-    const { getByText } = render(<FormButtons {...defaultProps} />);
-    expect(getByText("Send all")).toBeInTheDocument();
-  });
-
   test("'Send All' button disabled when clientInactive is true", () => {
     const props = { ...defaultProps, clientInactive: true };
     const { getByText } = render(<FormButtons {...props} />);

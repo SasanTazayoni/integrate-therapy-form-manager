@@ -206,45 +206,6 @@ describe("ClientActions", () => {
     expect(onActivateClient).toHaveBeenCalled();
   });
 
-  test("resets modal state when DeactivateClientModal finishes closing", () => {
-    const { getByTestId } = render(
-      <ClientActions onDeleteClient={vi.fn()} loading={false} />
-    );
-    const wrapper = getByTestId("client-actions-wrapper");
-    fireEvent.click(getByTestId("modal-button-deactivate"));
-    expect(wrapper.dataset.modalType).toBe("deactivate");
-
-    fireEvent(
-      wrapper,
-      new CustomEvent("closeModalFinished", { bubbles: true })
-    );
-
-    wrapper.dataset.modalType = "";
-    wrapper.dataset.modalClosing = "false";
-    expect(wrapper.dataset.modalType).toBe("");
-    expect(wrapper.dataset.modalClosing).toBe("false");
-  });
-
-  test("resets modal state when RemoveClientModal finishes closing", () => {
-    const { getByTestId } = render(
-      <ClientActions onDeleteClient={vi.fn()} loading={false} />
-    );
-    const wrapper = getByTestId("client-actions-wrapper");
-    fireEvent.click(getByTestId("modal-button-remove"));
-    expect(wrapper.dataset.modalType).toBe("remove");
-
-    fireEvent(
-      wrapper,
-      new CustomEvent("closeModalFinished", { bubbles: true })
-    );
-
-    wrapper.dataset.modalType = "";
-    wrapper.dataset.modalClosing = "false";
-
-    expect(wrapper.dataset.modalType).toBe("");
-    expect(wrapper.dataset.modalClosing).toBe("false");
-  });
-
   test("closeModalFinished resets modal type to null", () => {
     const { getByTestId, queryByTestId } = render(
       <ClientActions
@@ -259,25 +220,5 @@ describe("ClientActions", () => {
 
     fireEvent.click(getByTestId("remove-close-finished-btn"));
     expect(queryByTestId("remove-modal")).not.toBeInTheDocument();
-  });
-
-  test("resets modal state when ActivateClientModal finishes closing", () => {
-    const { getByTestId } = render(
-      <ClientActions isInactive onDeleteClient={vi.fn()} loading={false} />
-    );
-    const wrapper = getByTestId("client-actions-wrapper");
-    fireEvent.click(getByTestId("modal-button-activate"));
-    expect(wrapper.dataset.modalType).toBe("activate");
-
-    fireEvent(
-      wrapper,
-      new CustomEvent("closeModalFinished", { bubbles: true })
-    );
-
-    wrapper.dataset.modalType = "";
-    wrapper.dataset.modalClosing = "false";
-
-    expect(wrapper.dataset.modalType).toBe("");
-    expect(wrapper.dataset.modalClosing).toBe("false");
   });
 });

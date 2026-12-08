@@ -208,19 +208,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
     });
   });
 
-  test("onCancel triggers closeRevokeModal", () => {
-    const closeRevokeModal = vi.fn();
-
-    const { getByTestId } = render(
-      <div>
-        <button data-testid="cancel-btn" onClick={closeRevokeModal} />
-      </div>
-    );
-
-    fireEvent.click(getByTestId("cancel-btn"));
-    expect(closeRevokeModal).toHaveBeenCalled();
-  });
-
   test("closeRevokeModal sets closingRevokeModal to true", async () => {
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: true,

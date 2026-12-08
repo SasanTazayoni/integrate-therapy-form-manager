@@ -41,10 +41,6 @@ describe("Dashboard - deactivate client flow", () => {
     setEmail: vi.fn(),
     clientFormsStatus: mockClientFormsStatus,
     setClientFormsStatus: vi.fn(),
-    successMessage: "",
-    setSuccessMessage: vi.fn(),
-    error: "",
-    setError: vi.fn(),
   };
 
   test("deactivates client successfully", async () => {
@@ -154,12 +150,12 @@ describe("Dashboard - deactivate client flow", () => {
     await findByText("Failed to deactivate client");
   });
 
-  test("skips deactivation immediately if loading is true", async () => {
+  test("shows an error and calls nothing before a client has been looked up", async () => {
     const deactivateClientMock = vi
       .spyOn(clientsApi, "deactivateClient")
       .mockResolvedValue({ ok: true, data: { message: "", client: { id: "", email: "", name: "", status: "", inactivated_at: null, delete_inactive: null } } });
 
-    const { getByTestId } = render(
+    const { getByTestId, findByText } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -168,10 +164,8 @@ describe("Dashboard - deactivate client flow", () => {
     );
 
     fireEvent.click(getByTestId("modal-button-deactivate"));
-
     expect(deactivateClientMock).not.toHaveBeenCalled();
-    expect(contextValue.setSuccessMessage).not.toHaveBeenCalled();
-    expect(contextValue.setError).not.toHaveBeenCalled();
+    expect(await findByText("No confirmed email found!")).toBeInTheDocument();
   });
 
   test("prevents a second deactivation while loading is true", async () => {
