@@ -3,6 +3,7 @@ import { getEnvVar } from "./requiredEnv";
 import { getFrontendBaseUrl } from "./getFrontendBaseUrl";
 import { FORM_TITLES, type FormType } from "../data/formTypes";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
+import { DATA_NOTICE } from "./dataNotice";
 import { EmailDeliveryError } from "./httpErrors";
 
 export type FormLink = { formType: FormType; token: string };
@@ -21,6 +22,7 @@ async function sendClientEmail(to: string, clientName: string | undefined, subje
     html: `
     <p>Dear ${escapeHtml(clientName ?? "Sir/Madam")},</p>
     ${content}
+    ${DATA_NOTICE}
     ${THERAPIST_SIGNATURE}
   `,
   });

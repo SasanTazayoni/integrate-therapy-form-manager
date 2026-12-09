@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { sendFormLink, sendMultipleFormLinks } from "./formEmails";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
+import { DATA_NOTICE, PRIVACY_CONTACT_EMAIL, PRIVACY_POLICY_URL } from "./dataNotice";
+import { RETENTION_YEARS } from "../server/cron/deleteInactiveClients";
 
 vi.mock("./requiredEnv", () => ({
   getEnvVar: vi.fn((key: string) => {
@@ -35,6 +37,11 @@ beforeEach(async () => {
 
 const sentEmail = () => sendMock.mock.calls[0]![0];
 
+const expectDataNoticeBeforeSignature = (html: string, lastLink: string) => {
+  expect(html.indexOf(lastLink)).toBeLessThan(html.indexOf(DATA_NOTICE));
+  expect(html.indexOf(DATA_NOTICE)).toBeLessThan(html.indexOf(THERAPIST_SIGNATURE));
+};
+
 describe("sendFormLink", () => {
   test("sends one form's link to the client", async () => {
     await sendFormLink({
@@ -53,6 +60,7 @@ describe("sendFormLink", () => {
     expect(email.html).toContain("<strong>Young Schema Questionnaire (YSQ)</strong>");
     expect(email.html).toContain('href="https://test.com/YSQ/abc123"');
     expect(email.html).toContain(THERAPIST_SIGNATURE);
+    expectDataNoticeBeforeSignature(email.html, "https://test.com/YSQ/abc123");
   });
 
   test("uses 'Sir/Madam' if clientName is undefined", async () => {
@@ -88,6 +96,17 @@ describe("sendFormLink", () => {
   });
 });
 
+describe("data notice", () => {
+  test("tells the client how long the links last, who processes their data, and how to contact the practice", () => {
+    expect(DATA_NOTICE).toContain("expire after 14 days");
+    expect(RETENTION_YEARS).toBe(1);
+    expect(DATA_NOTICE).toContain("deleted automatically one year after");
+    for (const service of ["Render", "Neon", "Resend"]) expect(DATA_NOTICE).toContain(service);
+    expect(DATA_NOTICE).toContain(`href="mailto:${PRIVACY_CONTACT_EMAIL}"`);
+    expect(DATA_NOTICE).toContain(`href="${PRIVACY_POLICY_URL}"`);
+  });
+});
+
 describe("sendMultipleFormLinks", () => {
   test("sends every form's link in one email", async () => {
     await sendMultipleFormLinks({
@@ -109,6 +128,7 @@ describe("sendMultipleFormLinks", () => {
     expect(email.html).toContain('href="https://test.com/YSQ/token1"');
     expect(email.html).toContain('href="https://test.com/SMI/token2"');
     expect(email.html).toContain(THERAPIST_SIGNATURE);
+    expectDataNoticeBeforeSignature(email.html, "https://test.com/SMI/token2");
   });
 
   test("does nothing if there are no links", async () => {
