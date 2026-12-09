@@ -1,107 +1,11 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import QuestionnaireForm from "../components/QuestionnaireForm";
-import FormResetModal from "../components/modals/FormResetModal";
-import InvalidTokenModal from "../components/modals/InvalidTokenModal";
-import BURNS_ITEMS from "../data/BURNSItems";
-import useBurnsForm from "../hooks/useBURNSForm";
-import BurnsQuestions from "../components/BurnsQuestions";
+import ChoiceQuestionnaire from "../components/ChoiceQuestionnaire";
+import BURNS_ITEMS, { type Item } from "../data/BURNSItems";
 import { submitBurnsForm } from "../api/formsFrontend";
-import Button from "../components/Button";
-import { submitFormWithToken } from "../utils/submitFormWithToken";
 
-const BURNS = () => {
-  const { token } = useParams<{ token: string }>();
-  const navigate = useNavigate();
-  const [showInvalidTokenModal, setShowInvalidTokenModal] = useState(false);
+const titleOf = (item: Item) => `${item.id}: ${item.text}`;
 
-  const {
-    answers,
-    formError,
-    resetModalOpen,
-    resetModalClosing,
-    handleChange,
-    handleSubmit,
-    handleResetClick,
-    confirmReset,
-    cancelReset,
-    handleModalCloseFinished,
-    setFormError,
-    missingIds,
-  } = useBurnsForm();
-
-  const onValidSubmit = () =>
-    submitFormWithToken({
-      token,
-      answers,
-      submitFn: submitBurnsForm,
-      setFormError,
-      setShowInvalidTokenModal,
-      navigate,
-    });
-
-  if (showInvalidTokenModal) {
-    return <InvalidTokenModal />;
-  }
-
-  return (
-    <QuestionnaireForm
-      questionnaire="BURNS"
-      token={token}
-      onSubmit={handleSubmit(onValidSubmit)}
-    >
-      <div className="questionnaire">
-        {BURNS_ITEMS.map((item, index) => {
-          const isFirstOfCategory =
-            BURNS_ITEMS[index - 1]?.category !== item.category;
-
-          return (
-            <div key={item.id} className="mb-2 md:mb-6 sm:mb-4">
-              {isFirstOfCategory && (
-                <h2 className="text-gray-600 text-base md:text-2xl mt-5 mb-6 font-semibold text-center">
-                  {item.category}
-                </h2>
-              )}
-
-              <BurnsQuestions
-                item={item}
-                answers={answers}
-                handleChange={handleChange}
-                missingIds={missingIds}
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="min-h-[1.5rem] text-center mt-4">
-        {formError && (
-          <p role="alert" className="text-red-600 font-bold">
-            {formError}
-          </p>
-        )}
-      </div>
-
-      <div className="flex justify-center mt-2 space-x-4">
-        <Button type="submit" variant="primary">
-          Submit
-        </Button>
-
-        <Button type="button" variant="danger" onClick={handleResetClick}>
-          Reset
-        </Button>
-      </div>
-
-      {resetModalOpen && (
-        <FormResetModal
-          onConfirm={confirmReset}
-          onCancel={cancelReset}
-          closing={resetModalClosing}
-          onCloseFinished={handleModalCloseFinished}
-        />
-      )}
-    </QuestionnaireForm>
-  );
-};
+const BURNS = () => (
+  <ChoiceQuestionnaire questionnaire="BURNS" items={BURNS_ITEMS} titleOf={titleOf} submitFn={submitBurnsForm} />
+);
 
 export default BURNS;

@@ -1,0 +1,192 @@
+import { render, fireEvent } from "@testing-library/react";
+import { describe, test, expect, vi, beforeEach } from "vitest";
+import React from "react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import ChoiceQuestionnaire from "./ChoiceQuestionnaire";
+import * as questionnaireFormHook from "../hooks/useQuestionnaireForm";
+import * as submitHelpers from "../utils/submitFormWithToken";
+
+vi.mock("./QuestionnaireForm", () => ({
+  default: (props: { questionnaire: string; onSubmit: () => void; children: React.ReactNode }) => (
+    <div data-testid="questionnaire-form" data-questionnaire={props.questionnaire}>
+      <button data-testid="submit-btn" onClick={props.onSubmit}></button>
+      {props.children}
+    </div>
+  ),
+}));
+
+vi.mock("./modals/FormResetModal", () => ({
+  default: (props: { closing: boolean; onConfirm: () => void; onCancel: () => void; onCloseFinished: () => void }) => (
+    <div data-testid="reset-modal" data-closing={props.closing ? "true" : "false"}>
+      <button data-testid="confirm-btn" onClick={props.onConfirm}></button>
+      <button data-testid="cancel-btn" onClick={props.onCancel}></button>
+      <button data-testid="close-btn" onClick={props.onCloseFinished}></button>
+    </div>
+  ),
+}));
+
+vi.mock("./modals/InvalidTokenModal", () => ({
+  default: () => <div data-testid="invalid-token-modal" />,
+}));
+
+const OPTIONS = [
+  { value: 0, text: "Not at all" },
+  { value: 1, text: "A lot" },
+];
+
+const plainItems = [
+  { id: 1, prompt: "1.", options: OPTIONS },
+  { id: 2, prompt: "2.", options: OPTIONS },
+];
+
+const groupedItems = [
+  { id: "1", text: "Worry", category: "FEELINGS", options: OPTIONS },
+  { id: "2", text: "Panic", category: "FEELINGS", options: OPTIONS },
+  { id: "3", text: "Dizziness", category: "SYMPTOMS", options: OPTIONS },
+];
+
+type FormReturn = ReturnType<typeof questionnaireFormHook.default<string | number, 0 | 1 | 2 | 3>>;
+
+const baseForm: FormReturn = {
+  answers: { 1: 1 } as FormReturn["answers"],
+  total: 1,
+  formError: null,
+  resetModalOpen: false,
+  resetModalClosing: false,
+  handleChange: vi.fn(),
+  handleSubmit: (callback) => callback as unknown as (event: React.FormEvent) => void,
+  handleResetClick: vi.fn(),
+  confirmReset: vi.fn(),
+  cancelReset: vi.fn(),
+  handleModalCloseFinished: vi.fn(),
+  setFormError: vi.fn(),
+  missingIds: [],
+};
+
+const submitFn = vi.fn();
+
+const renderPlain = (path = "/BECKS/abc123") =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route
+          path="/BECKS/:token"
+          element={
+            <ChoiceQuestionnaire
+              questionnaire="BECKS"
+              items={plainItems}
+              titleOf={(item) => item.prompt}
+              submitFn={submitFn}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+const renderGrouped = () =>
+  render(
+    <MemoryRouter>
+      <ChoiceQuestionnaire
+        questionnaire="BURNS"
+        items={groupedItems}
+        titleOf={(item) => `${item.id}: ${item.text}`}
+        submitFn={submitFn}
+      />
+    </MemoryRouter>
+  );
+
+describe("ChoiceQuestionnaire", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue(baseForm as never);
+  });
+
+  test("runs the form with the given items and answer values 0 to 3", () => {
+    renderPlain();
+
+    expect(questionnaireFormHook.default).toHaveBeenCalledWith(plainItems, [0, 1, 2, 3]);
+  });
+
+  test("renders one titled question per item inside the right questionnaire", () => {
+    const { getByTestId, getByText, getAllByRole } = renderPlain();
+
+    expect(getByTestId("questionnaire-form")).toHaveAttribute("data-questionnaire", "BECKS");
+    expect(getByText("1.")).toBeInTheDocument();
+    expect(getByText("2.")).toBeInTheDocument();
+    expect(getAllByRole("group")).toHaveLength(2);
+    expect(getAllByRole("radio", { checked: true })).toHaveLength(1);
+  });
+
+  test("shows no category headings or extra spacing for items without a category", () => {
+    const { container } = renderPlain();
+
+    expect(container.querySelector("h2")).toBeNull();
+    expect(container.querySelector(".questionnaire > div")).not.toHaveAttribute("class");
+  });
+
+  test("shows each category heading once, above its first question", () => {
+    const { getAllByRole, container } = renderGrouped();
+
+    expect(getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["FEELINGS", "SYMPTOMS"]);
+    expect(container.querySelector(".questionnaire > div")).toHaveClass("mb-2", "md:mb-6", "sm:mb-4");
+    expect(container.querySelector("legend")).toHaveTextContent("1: Worry");
+  });
+
+  test("marks unanswered questions", () => {
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, missingIds: [2] } as never);
+
+    const { container } = renderPlain();
+
+    const fieldsets = container.querySelectorAll("fieldset");
+    expect(fieldsets[0]).not.toHaveClass("missing");
+    expect(fieldsets[1]).toHaveClass("missing");
+  });
+
+  test("submits the answers with the token and the questionnaire's own submit call", () => {
+    const submitSpy = vi.spyOn(submitHelpers, "submitFormWithToken").mockResolvedValue();
+
+    const { getByTestId } = renderPlain();
+    fireEvent.click(getByTestId("submit-btn"));
+
+    expect(submitSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ token: "abc123", answers: baseForm.answers, submitFn })
+    );
+  });
+
+  test("shows the invalid link modal when the submit helper reports an invalid token", async () => {
+    vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(async ({ setShowInvalidTokenModal }) => {
+      setShowInvalidTokenModal(true);
+    });
+
+    const { getByTestId, findByTestId } = renderPlain();
+    fireEvent.click(getByTestId("submit-btn"));
+
+    expect(await findByTestId("invalid-token-modal")).toBeInTheDocument();
+  });
+
+  test("renders the form error as an alert", () => {
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, formError: "Please answer all questions" } as never);
+
+    const { getByRole } = renderPlain();
+
+    expect(getByRole("alert")).toHaveTextContent("Please answer all questions");
+  });
+
+  test("wires the reset button and reset modal to the form", () => {
+    const form = { ...baseForm, resetModalOpen: true, resetModalClosing: true };
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue(form as never);
+
+    const { getByTestId, getByText } = renderPlain();
+    fireEvent.click(getByText("Reset"));
+    fireEvent.click(getByTestId("confirm-btn"));
+    fireEvent.click(getByTestId("cancel-btn"));
+    fireEvent.click(getByTestId("close-btn"));
+
+    expect(getByTestId("reset-modal")).toHaveAttribute("data-closing", "true");
+    expect(form.handleResetClick).toHaveBeenCalled();
+    expect(form.confirmReset).toHaveBeenCalled();
+    expect(form.cancelReset).toHaveBeenCalled();
+    expect(form.handleModalCloseFinished).toHaveBeenCalled();
+  });
+});
