@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { formatDate, formatDateOnly } from "../../utils/formatDate";
 import Modal from "../Modal";
 import Button from "../Button";
@@ -39,11 +39,6 @@ export default function SMISummaryModal({
 
   const formattedDob = formatDateOnly(clientDob);
   const formattedSubmittedAt = smi?.submittedAt ? `(${formatDate(smi.submittedAt)})` : "";
-
-  useEffect(() => {
-    if (!isOpen) setClosing(true);
-    else setClosing(false);
-  }, [isOpen]);
 
   function handleCloseFinished() {
     setClosing(false);

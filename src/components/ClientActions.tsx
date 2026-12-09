@@ -47,13 +47,7 @@ export default function ClientActions({
 
   const ActiveModal = modal.type ? modalMap[modal.type] : null;
 
-  const ModalButton = ({
-    modalType,
-    label,
-  }: {
-    modalType: Exclude<ModalType, null>;
-    label: string;
-  }) => (
+  const modalButton = (modalType: Exclude<ModalType, null>, label: string) => (
     <button
       className={`link ${disabled ? "disabled" : ""}`}
       onClick={() => openModal(modalType)}
@@ -72,11 +66,8 @@ export default function ClientActions({
       data-modal-closing={modal.closing.toString()}
     >
       <div className="flex justify-center gap-4">
-        {!isInactive && (
-          <ModalButton modalType="deactivate" label="Deactivate" />
-        )}
-        {isInactive && <ModalButton modalType="activate" label="Activate" />}
-        <ModalButton modalType="remove" label="Delete" />
+        {isInactive ? modalButton("activate", "Activate") : modalButton("deactivate", "Deactivate")}
+        {modalButton("remove", "Delete")}
 
         {ActiveModal && (
           <ActiveModal

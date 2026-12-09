@@ -100,7 +100,7 @@ describe("Modal", () => {
     expect(onCloseFinished).toHaveBeenCalled();
   });
 
-  test("applies fade-in and fade-out classes correctly", () => {
+  test("starts hidden, fades in on the next frame, and fades out when closing", async () => {
     const { rerender } = render(
       <Modal ariaLabelledBy="modal-title">
         <div>Content</div>
@@ -110,7 +110,8 @@ describe("Modal", () => {
     const portalRoot = document.getElementById("modal-root")!;
     const overlay = portalRoot.querySelector(".overlay")!;
 
-    expect(overlay).toHaveClass("overlay fade-in");
+    expect(overlay).toHaveClass("overlay fade-out");
+    await waitFor(() => expect(overlay).toHaveClass("overlay fade-in"));
 
     rerender(
       <Modal ariaLabelledBy="modal-title" closing>
