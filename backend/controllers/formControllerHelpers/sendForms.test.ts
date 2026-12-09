@@ -3,7 +3,8 @@ import { Prisma } from "../../generated/prisma/client";
 import type { Response } from "express";
 import prisma from "../../prisma/client";
 import { hashToken, TOKEN_TTL_DAYS } from "../../utils/tokens";
-import { createAndSendForms, sendFormsErrorResponse, type FormLink } from "./sendForms";
+import { createAndSendForms, sendFormsErrorResponse } from "./sendForms";
+import type { FormLink } from "../../utils/formEmails";
 import { EmailDeliveryError } from "../../utils/httpErrors";
 
 vi.mock("../../prisma/client", () => ({

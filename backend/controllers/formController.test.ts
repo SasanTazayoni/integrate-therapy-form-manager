@@ -2,7 +2,7 @@ import { CLIENT_NOT_FOUND, EmailDeliveryError } from "../utils/httpErrors";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
 import prisma from "../prisma/client";
-import { sendFormLink } from "../utils/sendFormLink";
+import { sendFormLink, sendMultipleFormLinks } from "../utils/formEmails";
 import { findClientByEmail } from "./clientsRepository";
 import { getValidFormByToken, validateTokenOrFail } from "../controllers/formControllerHelpers/formTokenHelpers";
 import {
@@ -14,8 +14,8 @@ import {
   getAllSubmittedSMIForms,
 } from "../controllers/formController";
 import { FORM_TYPES, type FormType } from "../data/formTypes";
-import { sendMultipleFormLinks } from "../utils/sendMultipleFormLinks";
-import { createAndSendForms, type FormLink } from "../controllers/formControllerHelpers/sendForms";
+import { createAndSendForms } from "../controllers/formControllerHelpers/sendForms";
+import type { FormLink } from "../utils/formEmails";
 
 type SendFormReq = Parameters<typeof sendForm>[0];
 type SendFormRes = Parameters<typeof sendForm>[1];
@@ -61,8 +61,9 @@ vi.mock("../utils/formHelpers", async (importOriginal) => {
   return { ...actual };
 });
 
-vi.mock("../utils/sendFormLink", () => ({
+vi.mock("../utils/formEmails", () => ({
   sendFormLink: vi.fn(),
+  sendMultipleFormLinks: vi.fn(),
 }));
 
 vi.mock("./clientsRepository", () => ({
@@ -72,10 +73,6 @@ vi.mock("./clientsRepository", () => ({
 vi.mock("../controllers/formControllerHelpers/formTokenHelpers", () => ({
   getValidFormByToken: vi.fn(),
   validateTokenOrFail: vi.fn(),
-}));
-
-vi.mock("../utils/sendMultipleFormLinks", () => ({
-  sendMultipleFormLinks: vi.fn(),
 }));
 
 const mockPrisma = prisma as unknown as {

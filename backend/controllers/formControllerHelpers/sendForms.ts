@@ -5,8 +5,7 @@ import { recordAudit } from "../../utils/audit";
 import { FormType } from "../../data/formTypes";
 import { computeExpiry, generateToken, hashToken } from "../../utils/tokens";
 import { EmailDeliveryError, isPrismaError } from "../../utils/httpErrors";
-
-export type FormLink = { formType: FormType; token: string };
+import type { FormLink } from "../../utils/formEmails";
 
 export async function createAndSendForms(
   client_id: string,
