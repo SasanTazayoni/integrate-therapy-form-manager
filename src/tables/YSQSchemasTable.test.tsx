@@ -7,6 +7,14 @@ import {
   cellTextClass,
   getSchemaRowScores,
 } from "../utils/YSQHelpers";
+import type { LabelledScore, YsqScores } from "../../backend/data/apiTypes";
+import type { YSQSchemaCode } from "../../backend/data/ysqSchemaCodes";
+
+const ysqWith = (
+  raw: Partial<Record<YSQSchemaCode, number>>,
+  score456: Partial<Record<YSQSchemaCode, LabelledScore>>,
+  submittedAt: string | null = null
+) => ({ submittedAt, raw, score456 }) as YsqScores;
 
 const mockOnHeaderClick = vi.fn();
 const mockOnHeaderRightClick = vi.fn();
@@ -28,62 +36,32 @@ describe("YSQSchemasTable", () => {
     expect(cellTextClass("456", null)).toBe("text-gray-300");
   });
 
-  test("getSchemaRowScores returns correct values for raw selectedColumn", () => {
-    const schema = { name: "Test", code: "TS", max: 50 };
-    const ysqScores = { ysq_ts_score: "10-High" };
-    const ysq456Scores = { ysq_ts_456: "5-Low" };
+  test("getSchemaRowScores shows both totals and rates from the 4/5/6 score", () => {
+    const ysq = ysqWith({ ed: 19 }, { ed: { score: 5, label: "Low" } });
 
-    const result = getSchemaRowScores(schema, "raw", ysqScores, ysq456Scores);
-    expect(result.rawScore).toBe("10");
-    expect(result.score456).toBe("5");
-    expect(result.rating).toBe("Low");
-    expect(result.highlightLevel).toBe("none");
-  });
-
-  test("getSchemaRowScores rates from the 4/5/6 score when 4/5/6 is selected", () => {
-    const schema = { name: "Test", code: "TS", max: 50 };
-    const ysqScores = { ysq_ts_score: "10-Severe" };
-    const ysq456Scores = { ysq_ts_456: "5-Low" };
-
-    const result = getSchemaRowScores(schema, "456", ysqScores, ysq456Scores);
-    expect(result.rawScore).toBe("10");
-    expect(result.score456).toBe("5");
-    expect(result.rating).toBe("Low");
-    expect(result.highlightLevel).toBe("none");
-  });
-
-  test.each(["raw", "456"] as const)(
-    "getSchemaRowScores never rates from the raw total (%s selected)",
-    (selected) => {
-      const schema = { name: "Emotional Deprivation", code: "ED", max: 54 };
-      const ysqScores = { ysq_ed_score: "19-High" };
-      const ysq456Scores = { ysq_ed_456: "5-Low" };
-
-      const result = getSchemaRowScores(schema, selected, ysqScores, ysq456Scores);
-      expect(result.rating).toBe("Low");
-      expect(result.highlightLevel).toBe("none");
+    for (const selected of ["raw", "456"] as const) {
+      expect(getSchemaRowScores("ed", selected, ysq)).toEqual({
+        rawScore: 19,
+        score456: 5,
+        rating: "Low",
+        highlightLevel: "none",
+      });
     }
-  );
+  });
 
   test("getSchemaRowScores shows no rating when no column is selected", () => {
-    const schema = { name: "Test", code: "TS", max: 50 };
-    const result = getSchemaRowScores(
-      schema,
-      null,
-      { ysq_ts_score: "40-Very High" },
-      { ysq_ts_456: "30-High" }
-    );
+    const result = getSchemaRowScores("ed", null, ysqWith({ ed: 40 }, { ed: { score: 30, label: "High" } }));
     expect(result.rating).toBe("");
     expect(result.highlightLevel).toBe("none");
   });
 
-  test("getSchemaRowScores handles empty scores gracefully", () => {
-    const schema = { name: "Test", code: "TS", max: 50 };
-    const result = getSchemaRowScores(schema, "raw", {}, {});
-    expect(result.rawScore).toBe("");
-    expect(result.score456).toBe("");
-    expect(result.rating).toBe("");
-    expect(result.highlightLevel).toBe("none");
+  test("getSchemaRowScores shows nothing when there is no YSQ submission", () => {
+    expect(getSchemaRowScores("ed", "raw", null)).toEqual({
+      rawScore: undefined,
+      score456: undefined,
+      rating: "",
+      highlightLevel: "none",
+    });
   });
 
   test("renders table headers", () => {
@@ -140,14 +118,14 @@ describe("YSQSchemasTable", () => {
         selectedColumn={null}
         onHeaderClick={mockOnHeaderClick}
         onHeaderRightClick={mockOnHeaderRightClick}
-        ysqSubmittedAt={date.toISOString()}
+        ysq={ysqWith({}, {}, date.toISOString())}
       />
     );
 
     expect(getByText(formattedDate)).toBeInTheDocument();
   });
 
-  test("does not render submitted date if ysqSubmittedAt is undefined", () => {
+  test("does not render a submitted date when there is no YSQ submission", () => {
     const { queryByText } = render(
       <YSQSchemasTable
         selectedColumn={null}
@@ -159,16 +137,12 @@ describe("YSQSchemasTable", () => {
   });
 
   test("applies correct gray classes for headers and cells based on selectedColumn", () => {
-    const ysqScores = { ysq_ed_score: "12-High" };
-    const ysq456Scores = { ysq_ed_456: "8-Low" };
-
     const { getByText } = render(
       <YSQSchemasTable
         selectedColumn="raw"
         onHeaderClick={mockOnHeaderClick}
         onHeaderRightClick={mockOnHeaderRightClick}
-        ysqScores={ysqScores}
-        ysq456Scores={ysq456Scores}
+        ysq={ysqWith({ ed: 12 }, { ed: { score: 8, label: "Low" } })}
       />
     );
 
@@ -186,8 +160,10 @@ describe("YSQSchemasTable", () => {
         selectedColumn="456"
         onHeaderClick={mockOnHeaderClick}
         onHeaderRightClick={mockOnHeaderRightClick}
-        ysqScores={{ ysq_ed_score: "40", ysq_ab_score: "50" }}
-        ysq456Scores={{ ysq_ed_456: "30-Severe", ysq_ab_456: "20-High" }}
+        ysq={ysqWith(
+          { ed: 40, ab: 50 },
+          { ed: { score: 30, label: "Severe" }, ab: { score: 20, label: "High" } }
+        )}
       />
     );
 
@@ -201,25 +177,21 @@ describe("YSQSchemasTable", () => {
   });
 
   test("applies correct classes for ratings based on highlightLevel", () => {
-    const ysqScores = {
-      ysq_ed_score: "25-Medium",
-      ysq_ab_score: "40-High",
-      ysq_ma_score: "10-Severe",
-    };
-
-    const ysq456Scores = {
-      ysq_ed_456: "20-Low",
-      ysq_ab_456: "35-Very High",
-      ysq_ma_456: "5-Medium",
-    };
+    const ysq = ysqWith(
+      { ed: 25, ab: 40, ma: 10 },
+      {
+        ed: { score: 20, label: "Low" },
+        ab: { score: 35, label: "Very High" },
+        ma: { score: 5, label: "Medium" },
+      }
+    );
 
     const { getAllByRole } = render(
       <YSQSchemasTable
         selectedColumn="456"
         onHeaderClick={mockOnHeaderClick}
         onHeaderRightClick={mockOnHeaderRightClick}
-        ysqScores={ysqScores}
-        ysq456Scores={ysq456Scores}
+        ysq={ysq}
       />
     );
 
@@ -244,22 +216,5 @@ describe("YSQSchemasTable", () => {
         expect(cell).not.toHaveClass("border-red-500");
       }
     });
-  });
-
-  test("with 4/5/6 selected, the Rating column shows the 4/5/6 rating, not the raw one", () => {
-    const { getByText } = render(
-      <YSQSchemasTable
-        selectedColumn="456"
-        onHeaderClick={mockOnHeaderClick}
-        onHeaderRightClick={mockOnHeaderRightClick}
-        ysqScores={{ ysq_ed_score: "19-High" }}
-        ysq456Scores={{ ysq_ed_456: "5-Low" }}
-      />
-    );
-
-    const edRow = getByText("Emotional Deprivation (ED)").closest("tr")!;
-    const ratingCell = edRow.querySelector(".rating-cell")!;
-    expect(ratingCell).toHaveTextContent("Low");
-    expect(ratingCell).not.toHaveClass("bg-yellow-200");
   });
 });

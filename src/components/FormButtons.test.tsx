@@ -3,6 +3,8 @@ import { describe, test, beforeEach, vi, expect } from "vitest";
 import FormButtons from "./FormButtons";
 import { FORM_TYPES, FORM_TITLES } from "../constants/formTypes";
 import type { FormType } from "../constants/formTypes";
+import type { FormProgress } from "../../backend/data/apiTypes";
+import { formProgress } from "../testUtils/clientFormsStatus";
 
 const mockOnSend = vi.fn();
 const mockOnRevoke = vi.fn();
@@ -10,13 +12,12 @@ const mockOnSendAll = vi.fn();
 
 const defaultProps = {
   clientFormsStatus: {
-    exists: true,
     forms: {
-      SMI: { activeToken: false, submitted: true },
-      YSQ: { activeToken: false, submitted: false },
-      BECKS: { activeToken: false, submitted: false },
-      BURNS: { activeToken: false, submitted: false },
-    } as Record<FormType, { activeToken: boolean; submitted: boolean }>,
+      SMI: formProgress({ activeToken: false, submitted: true }),
+      YSQ: formProgress({ activeToken: false, submitted: false }),
+      BECKS: formProgress({ activeToken: false, submitted: false }),
+      BURNS: formProgress({ activeToken: false, submitted: false }),
+    } as Record<FormType, FormProgress>,
   },
   onSend: mockOnSend,
   onRevoke: mockOnRevoke,
@@ -85,13 +86,12 @@ describe("FormButtons", () => {
     const props = {
       ...defaultProps,
       clientFormsStatus: {
-        exists: true,
         forms: {
-          SMI: { activeToken: false, submitted: true },
-          YSQ: { activeToken: false, submitted: true },
-          BECKS: { activeToken: false, submitted: false },
-          BURNS: { activeToken: false, submitted: false },
-        } as Record<FormType, { activeToken: boolean; submitted: boolean }>,
+          SMI: formProgress({ activeToken: false, submitted: true }),
+          YSQ: formProgress({ activeToken: false, submitted: true }),
+          BECKS: formProgress({ activeToken: false, submitted: false }),
+          BURNS: formProgress({ activeToken: false, submitted: false }),
+        } as Record<FormType, FormProgress>,
       },
     };
 
@@ -108,13 +108,12 @@ describe("FormButtons", () => {
     const props = {
       ...defaultProps,
       clientFormsStatus: {
-        exists: true,
         forms: {
-          SMI: { activeToken: true, submitted: true },
-          YSQ: { activeToken: true, submitted: false },
-          BECKS: { activeToken: false, submitted: false },
-          BURNS: { activeToken: false, submitted: false },
-        } as Record<FormType, { activeToken: boolean; submitted: boolean }>,
+          SMI: formProgress({ activeToken: true, submitted: true }),
+          YSQ: formProgress({ activeToken: true, submitted: false }),
+          BECKS: formProgress({ activeToken: false, submitted: false }),
+          BURNS: formProgress({ activeToken: false, submitted: false }),
+        } as Record<FormType, FormProgress>,
       },
       formActionLoading: { SMI: true, YSQ: false, BECKS: false, BURNS: false } as Record<FormType, boolean>,
     };
@@ -129,13 +128,12 @@ describe("FormButtons", () => {
     const props = {
       ...defaultProps,
       clientFormsStatus: {
-        exists: true,
         forms: {
           SMI: undefined,
-          YSQ: { activeToken: false, submitted: false },
-          BECKS: { activeToken: false, submitted: false },
-          BURNS: { activeToken: false, submitted: false },
-        } as unknown as Record<FormType, { activeToken: boolean; submitted: boolean }>,
+          YSQ: formProgress({ activeToken: false, submitted: false }),
+          BECKS: formProgress({ activeToken: false, submitted: false }),
+          BURNS: formProgress({ activeToken: false, submitted: false }),
+        } as unknown as Record<FormType, FormProgress>,
       },
     };
 
@@ -168,13 +166,12 @@ describe("FormButtons", () => {
     const mockOnRevoke = vi.fn();
     const props = {
       clientFormsStatus: {
-        exists: true,
         forms: {
-          SMI: { activeToken: true, submitted: true },
-          YSQ: { activeToken: false, submitted: false },
-          BECKS: { activeToken: false, submitted: false },
-          BURNS: { activeToken: false, submitted: false },
-        } as Record<FormType, { activeToken: boolean; submitted: boolean }>,
+          SMI: formProgress({ activeToken: true, submitted: true }),
+          YSQ: formProgress({ activeToken: false, submitted: false }),
+          BECKS: formProgress({ activeToken: false, submitted: false }),
+          BURNS: formProgress({ activeToken: false, submitted: false }),
+        } as Record<FormType, FormProgress>,
       },
       onSend: vi.fn(),
       onRevoke: mockOnRevoke,

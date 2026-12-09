@@ -16,6 +16,7 @@ import Dashboard from "./Dashboard";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import * as formsApi from "../api/formsFrontend";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../api/clientsFrontend", () => ({
   fetchClientStatus: vi.fn(),
@@ -78,16 +79,14 @@ vi.mock("react-router-dom", async () => {
 describe("Dashboard - RevokeConfirmModal", () => {
   let resolveRevoke: ((value: { ok: true; data: { revokedAt: string } }) => void) | null;
 
-  const mockClientFormsStatus = {
-    exists: true,
-    clientStatus: "active" as const,
+  const mockClientFormsStatus = clientFormsStatus({
     forms: {
       YSQ: { submitted: false, activeToken: true },
       SMI: { submitted: false, activeToken: false },
       BECKS: { submitted: false, activeToken: false },
       BURNS: { submitted: false, activeToken: false },
     } as never,
-  };
+  });
 
   const contextValue = {
     email: "mock@example.com",
@@ -113,9 +112,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
-      data: {
-        exists: true,
-        clientStatus: "active" as const,
+      data: clientFormsStatus({
         inactive: false,
         formsCompleted: 0,
         forms: {
@@ -124,7 +121,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
           BECKS: { submitted: false, activeToken: false },
           BURNS: { submitted: false, activeToken: false },
         } as never,
-      },
+      }),
     });
   });
 
@@ -245,18 +242,16 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
-      data: {
-        exists: true,
-        clientStatus: "active" as const,
+      data: clientFormsStatus({
         forms: {
           YSQ: { submitted: false, activeToken: true },
         } as never,
-      },
+      }),
     });
 
     const revokeSpy = vi.mocked(formsApi.revokeFormToken).mockResolvedValue({
       ok: true,
-      data: { revokedAt: new Date().toISOString() },
+      data: { message: "Form token(s) revoked successfully", revokedAt: new Date().toISOString() },
     });
 
     const { getByTestId } = render(
@@ -299,18 +294,16 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
-      data: {
-        exists: true,
-        clientStatus: "active" as const,
+      data: clientFormsStatus({
         forms: {
           YSQ: { submitted: false, activeToken: true },
         } as never,
-      },
+      }),
     });
 
     const revokeSpy = vi.mocked(formsApi.revokeFormToken).mockResolvedValue({
       ok: false,
-      data: { error: "Network error" },
+      error: "Network error",
     });
 
     const { getByTestId } = render(
@@ -344,131 +337,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
 
     await waitFor(() => {
       expect(revokeSpy).toHaveBeenCalledWith(normalizedEmail, "YSQ");
-    });
-  });
-
-  test("clicking revoke confirm shows fallback error message when revokeFormToken fails without error", async () => {
-    const mockEmail = "FALLBACK@Example.com";
-    const normalizedEmail = mockEmail.toLowerCase();
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
-      ok: true,
-      data: {
-        exists: true,
-        clientStatus: "active" as const,
-        forms: {
-          YSQ: { submitted: false, activeToken: true },
-        } as never,
-      },
-    });
-
-    vi.mocked(formsApi.revokeFormToken).mockResolvedValue({
-      ok: false,
-      data: { error: "" },
-    });
-
-    const { getByTestId, findByText } = render(
-      <MemoryRouter>
-        <TestClientProvider
-          value={{
-            email: mockEmail,
-            setEmail: vi.fn(),
-            clientFormsStatus: null,
-            setClientFormsStatus: vi.fn(),
-          }}
-        >
-          <Dashboard />
-        </TestClientProvider>
-      </MemoryRouter>
-    );
-
-    fireEvent.change(getByTestId("email-input"), {
-      target: { value: mockEmail },
-    });
-
-    fireEvent.click(getByTestId("check-button"));
-
-    await waitFor(() => {
-      expect(clientsApi.fetchClientStatus).toHaveBeenCalledWith(
-        normalizedEmail
-      );
-    });
-
-    fireEvent.click(getByTestId("revoke-YSQ-button"));
-    fireEvent.click(getByTestId("revoke-confirm-button"));
-    const errorMessage = await findByText("Failed to revoke YSQ form");
-    expect(errorMessage).toBeInTheDocument();
-  });
-
-  test("sets revokedAt to null if revokeFormToken returns undefined", async () => {
-    const mockEmail = "TEST@Example.com";
-    const normalizedEmail = mockEmail.toLowerCase();
-
-    const mockClientFormsStatusLocal = {
-      exists: true,
-      clientStatus: "active" as const,
-      forms: {
-        YSQ: {
-          submitted: false,
-          activeToken: true,
-          revokedAt: "2025-01-01T00:00:00.000Z",
-        },
-      } as never,
-    };
-
-    const setClientFormsStatus = vi.fn();
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
-      ok: true,
-      data: mockClientFormsStatusLocal,
-    });
-
-    vi.mocked(formsApi.revokeFormToken).mockResolvedValue({
-      ok: true,
-      data: {} as never,
-    });
-
-    const { getByTestId } = render(
-      <MemoryRouter>
-        <TestClientProvider
-          value={{
-            email: mockEmail,
-            setEmail: vi.fn(),
-            clientFormsStatus: mockClientFormsStatusLocal,
-            setClientFormsStatus,
-          }}
-        >
-          <Dashboard />
-        </TestClientProvider>
-      </MemoryRouter>
-    );
-
-    fireEvent.change(getByTestId("email-input"), {
-      target: { value: mockEmail },
-    });
-    fireEvent.click(getByTestId("check-button"));
-
-    await waitFor(() => {
-      expect(clientsApi.fetchClientStatus).toHaveBeenCalledWith(
-        normalizedEmail
-      );
-    });
-
-    fireEvent.click(getByTestId("revoke-YSQ-button"));
-    fireEvent.click(getByTestId("revoke-confirm-button"));
-
-    await waitFor(() => {
-      expect(formsApi.revokeFormToken).toHaveBeenCalledWith(
-        normalizedEmail,
-        "YSQ"
-      );
-
-      const lastCall =
-        setClientFormsStatus.mock.calls[
-          setClientFormsStatus.mock.calls.length - 1
-        ]![0] as { forms: Record<string, { revokedAt: string | null; activeToken: boolean }> };
-      expect(lastCall.forms.YSQ!.revokedAt).toBeNull();
-      expect(lastCall.forms.YSQ!.activeToken).toBe(false);
     });
   });
 

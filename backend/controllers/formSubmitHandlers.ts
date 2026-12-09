@@ -3,12 +3,10 @@ import { AuditEventType, ClientStatus, FormStatus, Prisma } from "../generated/p
 import prisma from "../prisma/client";
 import { recordAudit } from "../utils/audit";
 import { FormType } from "../data/formTypes";
-import { getValidFormByToken } from "./formControllerHelpers/formTokenHelpers";
+import type { ApiError, MessageResponse } from "../data/apiTypes";
+import { requireValidForm } from "./formControllerHelpers/formTokenHelpers";
 import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
-
-const INVALID_TOKEN = { error: "Token is invalid or expired", code: "INVALID_TOKEN" };
-
-class FormClosedError extends Error {}
+import { BadRequestError, InvalidTokenError, respondWithError } from "../utils/httpErrors";
 
 type SubmitRequest = Request<Record<string, string>, unknown, { token?: unknown; answers?: unknown }>;
 
@@ -17,24 +15,19 @@ function submitHandler<Scores>(
   score: (answers: unknown) => Scores | null,
   saveResult: (tx: Prisma.TransactionClient, form_id: string, scores: Scores) => Promise<unknown>
 ) {
-  return async (req: SubmitRequest, res: Response) => {
-    const { token, answers } = req.body ?? {};
-    if (typeof token !== "string" || !token || answers === undefined) {
-      return res.status(400).json({ error: "Missing required fields", code: "MISSING_FIELDS" });
-    }
-
+  return async (req: SubmitRequest, res: Response<MessageResponse | ApiError>) => {
     try {
-      const form = await getValidFormByToken(token);
-      if (!form || form.form_type !== formType) {
-        return res.status(403).json(INVALID_TOKEN);
+      const { token, answers } = req.body ?? {};
+      if (typeof token !== "string" || !token || answers === undefined) {
+        throw new BadRequestError("Missing required fields", "MISSING_FIELDS");
       }
+
+      const form = await requireValidForm(token);
+      if (form.form_type !== formType) throw new InvalidTokenError();
 
       const scores = score(answers);
       if (!scores) {
-        return res.status(400).json({
-          error: "Please answer every question using the options provided.",
-          code: "INVALID_ANSWERS",
-        });
+        throw new BadRequestError("Please answer every question using the options provided.", "INVALID_ANSWERS");
       }
 
       const now = new Date();
@@ -48,20 +41,16 @@ function submitHandler<Scores>(
           },
           data: { status: FormStatus.submitted, submitted_at: now },
         });
-        if (count !== 1) throw new FormClosedError();
+        if (count !== 1) throw new InvalidTokenError();
         await saveResult(tx, form.id, scores);
         await recordAudit(tx, [
           { event: AuditEventType.form_submitted, client_id: form.client_id, form_id: form.id, form_type: formType },
         ]);
       });
 
-      return res.json({ success: true });
+      return res.json({ message: "Form submitted" });
     } catch (error) {
-      if (error instanceof FormClosedError) {
-        return res.status(403).json(INVALID_TOKEN);
-      }
-      console.error(`Error submitting ${formType} form:`, error);
-      return res.status(500).json({ error: "Failed to submit form", code: "SUBMIT_ERROR" });
+      return respondWithError(res, error, "Failed to submit form", "SUBMIT_ERROR");
     }
   };
 }

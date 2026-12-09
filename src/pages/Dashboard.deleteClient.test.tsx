@@ -6,6 +6,7 @@ import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import Dashboard from "./Dashboard";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 beforeAll(() => {
   storeTestToken();
@@ -34,7 +35,7 @@ vi.mock("react-router-dom", async () => {
 });
 
 describe("Dashboard - delete client flow", () => {
-  const mockClientFormsStatus = { exists: true, clientStatus: "active" as const, inactive: false, forms: {} as never };
+  const mockClientFormsStatus = clientFormsStatus({ inactive: false });
 
   const contextValue = {
     email: "",
@@ -70,7 +71,7 @@ describe("Dashboard - delete client flow", () => {
     fireEvent.click(getByTestId("check-button"));
     await waitFor(() =>
       expect(contextValue.setClientFormsStatus).toHaveBeenCalledWith(
-        expect.objectContaining({ exists: true })
+        expect.objectContaining({ forms: expect.any(Object) })
       )
     );
 
@@ -125,7 +126,7 @@ describe("Dashboard - delete client flow", () => {
 
     vi.spyOn(clientsApi, "deleteClient").mockResolvedValue({
       ok: false,
-      data: { error: "Failed to delete client" },
+      error: "Failed to delete client",
     });
 
     const { getByTestId, findByText } = render(
@@ -141,40 +142,6 @@ describe("Dashboard - delete client flow", () => {
     fireEvent.click(getByTestId("check-button"));
     await waitFor(() =>
       expect(getByTestId("modal-button-remove")).not.toBeDisabled()
-    );
-
-    fireEvent.click(getByTestId("modal-button-remove"));
-    await findByText("Failed to delete client");
-  });
-
-  test("shows fallback error if deleteClient API fails without error message", async () => {
-    const mockEmail = "test@example.com";
-
-    vi.spyOn(clientsApi, "fetchClientStatus").mockResolvedValue({
-      ok: true,
-      data: { exists: true, clientStatus: "active" as const, inactive: false, formsCompleted: 2, forms: {} as never },
-    });
-
-    vi.spyOn(clientsApi, "deleteClient").mockResolvedValue({
-      ok: false,
-      data: { error: "" },
-    });
-
-    const { getByTestId, findByText } = render(
-      <MemoryRouter>
-        <TestClientProvider value={contextValue}>
-          <Dashboard />
-        </TestClientProvider>
-      </MemoryRouter>
-    );
-
-    fireEvent.change(getByTestId("email-input"), {
-      target: { value: mockEmail },
-    });
-    fireEvent.click(getByTestId("check-button"));
-
-    await waitFor(() =>
-      expect(clientsApi.fetchClientStatus).toHaveBeenCalledWith(mockEmail)
     );
 
     fireEvent.click(getByTestId("modal-button-remove"));
@@ -205,13 +172,10 @@ describe("Dashboard - delete client flow", () => {
       .mockResolvedValue({ ok: true, data: { message: "" } });
 
     const mockEmail = "test@example.com";
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 2,
-      forms: {} as never,
-    };
+    });
 
     vi.spyOn(clientsApi, "fetchClientStatus").mockResolvedValue({
       ok: true,

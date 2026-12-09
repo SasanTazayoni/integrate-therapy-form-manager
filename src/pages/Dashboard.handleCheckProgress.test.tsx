@@ -18,6 +18,7 @@ import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
 import { CLIENT_NOT_IN_DATABASE_MESSAGE } from "../constants/messages";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -67,13 +68,10 @@ describe("Dashboard - handleCheckProgress", () => {
 
   test("fetches client status and updates state for valid email", async () => {
     const mockEmail = "test@example.com";
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 2,
-      forms: {} as never,
-    };
+    });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
@@ -138,7 +136,8 @@ describe("Dashboard - handleCheckProgress", () => {
   test("prompts to add client when API returns 'Client not found'", async () => {
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: false,
-      data: { error: "Client not found" },
+      error: "Client not found",
+      status: 404,
     });
 
     const { getByTestId, getByText } = render(
@@ -168,13 +167,13 @@ describe("Dashboard - handleCheckProgress", () => {
     vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
-      clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: {} as never },
+      clientFormsStatus: clientFormsStatus(),
       setClientFormsStatus: setClientFormsStatusMock,
     }));
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
-      data: { exists: true, clientStatus: "active" as const, formsCompleted: 2, forms: {} as never },
+      data: clientFormsStatus({ formsCompleted: 2 }),
     });
 
     const { getByTestId } = render(
@@ -205,7 +204,7 @@ describe("Dashboard - handleCheckProgress", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: false,
-      data: { error: genericError },
+      error: genericError,
     });
 
     const { getByTestId, queryByTestId } = render(
@@ -233,24 +232,18 @@ describe("Dashboard - handleCheckProgress", () => {
     vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
-      clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: {} as never },
+      clientFormsStatus: clientFormsStatus(),
       setClientFormsStatus: setClientFormsStatusMock,
     }));
 
-    const firstClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const firstClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
-      forms: {} as never,
-    };
-    const secondClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    });
+    const secondClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 2,
-      forms: {} as never,
-    };
+    });
 
     vi.mocked(clientsApi.fetchClientStatus)
       .mockResolvedValueOnce({ ok: true, data: firstClientStatus })
@@ -285,7 +278,7 @@ describe("Dashboard - handleCheckProgress", () => {
 
   test("clears success message before loading so spinner is visible on re-fetch", async () => {
     const mockEmail = "test@example.com";
-    const mockClientStatus = { exists: true, clientStatus: "active" as const, inactive: false, formsCompleted: 2, forms: {} as never };
+    const mockClientStatus = clientFormsStatus({ inactive: false, formsCompleted: 2 });
 
     let resolveSecondFetch: (value: { ok: true; data: typeof mockClientStatus }) => void;
     const secondFetchPromise = new Promise<{ ok: true; data: typeof mockClientStatus }>((resolve) => {
@@ -316,26 +309,5 @@ describe("Dashboard - handleCheckProgress", () => {
     });
 
     resolveSecondFetch!({ ok: true, data: mockClientStatus });
-  });
-
-  test("shows fallback error if fetchClientStatus fails without error message", async () => {
-    const mockEmail = "test@example.com";
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
-      ok: false,
-      data: { error: "" },
-    });
-
-    const { getByTestId, findByText } = render(
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    );
-
-    fireEvent.change(getByTestId("email-input"), {
-      target: { value: mockEmail },
-    });
-    fireEvent.click(getByTestId("check-button"));
-    await findByText("Failed to fetch progress");
   });
 });

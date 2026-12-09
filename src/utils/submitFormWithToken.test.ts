@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from "vitest";
-import { submitFormWithToken } from "./becksBurnsHelpers";
+import { submitFormWithToken } from "./submitFormWithToken";
 
 const makeArgs = (overrides: object = {}) => ({
   token: "token" as string | undefined,
@@ -11,7 +11,7 @@ const makeArgs = (overrides: object = {}) => ({
   ...overrides,
 });
 
-describe("beckBurnsHelpers", () => {
+describe("submitFormWithToken", () => {
   test("sets form error if token is missing", async () => {
     const args = makeArgs({ token: undefined, submitFn: vi.fn() });
     await submitFormWithToken(args);
@@ -37,7 +37,7 @@ describe("beckBurnsHelpers", () => {
 
   test("shows invalid token modal if submitFn returns code INVALID_TOKEN", async () => {
     const args = makeArgs({
-      submitFn: vi.fn().mockResolvedValue({ ok: false, code: "INVALID_TOKEN" }),
+      submitFn: vi.fn().mockResolvedValue({ ok: false, error: "Token is invalid or expired", code: "INVALID_TOKEN" }),
     });
     await submitFormWithToken(args);
     expect(args.setShowInvalidTokenModal).toHaveBeenCalledWith(true);
@@ -51,16 +51,6 @@ describe("beckBurnsHelpers", () => {
     });
     await submitFormWithToken(args);
     expect(args.setFormError).toHaveBeenCalledWith("Server error");
-    expect(args.setShowInvalidTokenModal).not.toHaveBeenCalled();
-    expect(args.navigate).not.toHaveBeenCalled();
-  });
-
-  test("sets generic form error if submitFn fails with no error message", async () => {
-    const args = makeArgs({
-      submitFn: vi.fn().mockResolvedValue({ ok: false }),
-    });
-    await submitFormWithToken(args);
-    expect(args.setFormError).toHaveBeenCalledWith("Failed to submit the form.");
     expect(args.setShowInvalidTokenModal).not.toHaveBeenCalled();
     expect(args.navigate).not.toHaveBeenCalled();
   });

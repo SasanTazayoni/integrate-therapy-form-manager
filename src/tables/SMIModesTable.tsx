@@ -3,18 +3,13 @@ import { formatDate } from "../utils/formatDate";
 import { useState } from "react";
 import { getCellData, smiModeLabel, type HighlightLevel } from "../utils/SMIHelpers";
 import type { SmiScoreKey } from "../../backend/data/smiModes";
+import type { SmiSubmission } from "../../backend/data/apiTypes";
 import SMISubmissionsModal from "../components/modals/SMISubmissionsModal";
 
 type SMIModesTableProps = {
   openModal: () => void;
-  submittedAt?: string;
-  smiScores: Record<string, string | null>;
-  setLocalSmiScores: React.Dispatch<
-    React.SetStateAction<Record<string, string | null>>
-  >;
-  setLocalSmiSubmittedAt: React.Dispatch<
-    React.SetStateAction<string | undefined>
-  >;
+  smi: SmiSubmission | null;
+  onSelectSubmission: (submission: SmiSubmission) => void;
 };
 
 const TABLE_ORDER: SmiScoreKey[] = [
@@ -52,11 +47,10 @@ const CELL_BACKGROUND: Record<HighlightLevel, string> = {
 
 export default function SMIModesTable({
   openModal,
-  submittedAt,
-  smiScores,
-  setLocalSmiScores,
-  setLocalSmiSubmittedAt,
+  smi,
+  onSelectSubmission,
 }: SMIModesTableProps) {
+  const submittedAt = smi?.submittedAt;
   const [isSmiModalOpen, setIsSmiModalOpen] = useState(false);
 
   const handleOpenSmiModal = () => setIsSmiModalOpen(true);
@@ -64,7 +58,7 @@ export default function SMIModesTable({
   const handleOpenSummarySheet = () => openModal();
 
   const renderTableCell = (cell: SmiScoreKey | null, isLastCell: boolean) => {
-    const data = cell ? getCellData(cell, smiScores) : null;
+    const data = cell ? getCellData(cell, smi) : null;
     const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
 
     return (
@@ -116,7 +110,7 @@ export default function SMIModesTable({
   };
 
   const renderMobileCell = (cell: SmiScoreKey) => {
-    const data = getCellData(cell, smiScores);
+    const data = getCellData(cell, smi);
     const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
 
     return (
@@ -188,8 +182,7 @@ export default function SMIModesTable({
       <SMISubmissionsModal
         isOpen={isSmiModalOpen}
         onClose={handleCloseSmiModal}
-        setLocalSmiScores={setLocalSmiScores}
-        setLocalSmiSubmittedAt={setLocalSmiSubmittedAt}
+        onSelect={onSelectSubmission}
       />
     </section>
   );

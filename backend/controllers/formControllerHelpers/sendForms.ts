@@ -4,7 +4,8 @@ import prisma from "../../prisma/client";
 import { recordAudit } from "../../utils/audit";
 import { FormType } from "../../data/formTypes";
 import { computeExpiry, generateToken, hashToken } from "../../utils/tokens";
-import { EmailDeliveryError, isPrismaError } from "../../utils/httpErrors";
+import { EmailDeliveryError, isPrismaError, respondWithError } from "../../utils/httpErrors";
+import type { ApiError } from "../../data/apiTypes";
 import type { FormLink } from "../../utils/formEmails";
 
 export async function createAndSendForms(
@@ -67,7 +68,7 @@ export async function createAndSendForms(
   return forms;
 }
 
-export function sendFormsErrorResponse(error: unknown, res: Response, handler: string) {
+export function sendFormsErrorResponse(error: unknown, res: Response<ApiError>, handler: string) {
   if (error instanceof EmailDeliveryError) {
     console.error(`Email delivery failed in ${handler}:`, error.cause);
     return res.status(502).json({
@@ -87,8 +88,5 @@ export function sendFormsErrorResponse(error: unknown, res: Response, handler: s
       error: "Service temporarily unavailable. Please try again in a moment.",
     });
   }
-  console.error(`Unexpected error in ${handler}:`, error);
-  return res.status(500).json({
-    error: "Something went wrong. If this keeps happening please contact support.",
-  });
+  return respondWithError(res, error, "Something went wrong. If this keeps happening please contact support.");
 }

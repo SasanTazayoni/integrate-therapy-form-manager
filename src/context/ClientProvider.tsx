@@ -1,5 +1,5 @@
 import { useMemo, useState, ReactNode } from "react";
-import type { ClientFormsStatus } from "../types/formStatusTypes";
+import type { ClientFormsStatus } from "../../backend/data/apiTypes";
 import { ClientContext } from "./ClientContext";
 
 export const ClientProvider = ({ children }: { children: ReactNode }) => {

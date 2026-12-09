@@ -1,6 +1,6 @@
-import { NavigateFunction } from "react-router-dom";
-import { submitYSQForm, type Answers } from "../api/formsFrontend";
 import { Item } from "../data/YSQCommon";
+import type { YSQSchemaCode } from "../../backend/data/ysqSchemaCodes";
+import type { YsqScores } from "../../backend/data/apiTypes";
 
 export type HighlightLevel = "none" | "highlight" | "severe";
 
@@ -22,57 +22,9 @@ export const getHighlightLevel = (rating: string): HighlightLevel => {
   return "none";
 };
 
-export const normalizeCode = (code: string): string =>
-  code.replace(/\/.*$/, "").toLowerCase();
-
-export const extractNumber = (scoreString: string | null | undefined): string => {
-  if (!scoreString) return "";
-  const match = scoreString.match(/^\d+/);
-  return match ? match[0] : "";
-};
-
-export const extractRating = (scoreString: string | null | undefined): string => {
-  if (!scoreString) return "";
-  const dashIndex = scoreString.indexOf("-");
-  return dashIndex === -1 ? "" : scoreString.slice(dashIndex + 1);
-};
-
-export const submitYSQWithToken = async ({
-  token,
-  answers,
-  setFormError,
-  setShowInvalidTokenModal,
-  navigate,
-}: {
-  token?: string;
-  answers: Answers;
-  setFormError: (message: string) => void;
-  setShowInvalidTokenModal: (value: boolean) => void;
-  navigate: NavigateFunction;
-}) => {
-  if (!token) {
-    setFormError("Token missing");
-    return;
-  }
-
-  const { ok, error, code } = await submitYSQForm({ token, answers });
-
-  if (!ok) {
-    if (code === "INVALID_TOKEN") {
-      setShowInvalidTokenModal(true);
-      return;
-    }
-    setFormError(error ?? "Failed to submit the YSQ form.");
-    return;
-  }
-
-  setFormError("");
-  navigate("/submitted");
-};
-
 export type SelectedColumn = "raw" | "456" | null;
 
-export type YSQTableSchema = { name: string; code: string; max: number };
+export type YSQTableSchema = { name: string; code: YSQSchemaCode; max: number };
 
 export const headerTextClass = (
   column: "raw" | "456",
@@ -85,21 +37,17 @@ export const cellTextClass = (
 ): string => (selectedColumn === column ? "text-gray-900" : "text-gray-300");
 
 export const getSchemaRowScores = (
-  schema: YSQTableSchema,
+  code: YSQSchemaCode,
   selectedColumn: SelectedColumn,
-  ysqScores: Record<string, string | null>,
-  ysq456Scores: Record<string, string | null>
+  ysq: YsqScores | null | undefined
 ) => {
-  const normCode = normalizeCode(schema.code);
-  const rawKey = `ysq_${normCode}_score`;
-  const score456Key = `ysq_${normCode}_456`;
+  const score456 = ysq?.score456[code];
+  const rating = selectedColumn && score456 ? score456.label : "";
 
-  const rawScore = extractNumber(ysqScores[rawKey]);
-  const score456 = extractNumber(ysq456Scores[score456Key]);
-
-  const rating = selectedColumn ? extractRating(ysq456Scores[score456Key]) : "";
-
-  const highlightLevel = getHighlightLevel(rating);
-
-  return { rawScore, score456, rating, highlightLevel };
+  return {
+    rawScore: ysq?.raw[code],
+    score456: score456?.score,
+    rating,
+    highlightLevel: getHighlightLevel(rating),
+  };
 };

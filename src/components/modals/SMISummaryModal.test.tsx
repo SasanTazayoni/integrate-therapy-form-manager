@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import SMISummaryModal from "./SMISummaryModal";
+import type { SmiSubmission } from "../../../backend/data/apiTypes";
+import { SMI_SCORE_KEYS } from "../../../backend/data/smiModes";
 
 beforeEach(() => {
   let modalRoot = document.getElementById("modal-root");
@@ -46,8 +48,12 @@ vi.mock("../Modal", () => ({
 }));
 
 describe("SMISummaryModal", () => {
-  const mockSmiScores: Record<string, string | null> = { vulnerableChild: "3" };
-  const mockSubmittedAt = "2025-08-21T00:00:00Z";
+  const mockSmi: SmiSubmission = {
+    submittedAt: "2025-08-21T00:00:00Z",
+    scores: Object.fromEntries(
+      SMI_SCORE_KEYS.map((key) => [key, { score: 3, label: "Moderate" }])
+    ) as SmiSubmission["scores"],
+  };
   const mockClientName = "John Doe";
   const mockClientDob = "1990-01-01";
 
@@ -57,8 +63,7 @@ describe("SMISummaryModal", () => {
       <SMISummaryModal
         isOpen={true}
         onClose={onClose}
-        smiScores={mockSmiScores}
-        submittedAt={mockSubmittedAt}
+        smi={mockSmi}
         clientName={mockClientName}
         clientDob={mockClientDob}
       />
@@ -73,7 +78,7 @@ describe("SMISummaryModal", () => {
 
   test("does not render modal when isOpen is false", () => {
     const { container } = render(
-      <SMISummaryModal isOpen={false} onClose={() => {}} smiScores={{}} />
+      <SMISummaryModal isOpen={false} onClose={() => {}} smi={null} />
     );
     expect(container.querySelector(".wide-modal")).toBeNull();
   });
@@ -81,7 +86,7 @@ describe("SMISummaryModal", () => {
   test("clicking overlay sets closing and calls onClose when finished", () => {
     const onClose = vi.fn();
     const { container, getByTestId } = render(
-      <SMISummaryModal isOpen={true} onClose={onClose} smiScores={{}} />
+      <SMISummaryModal isOpen={true} onClose={onClose} smi={null} />
     );
 
     fireEvent.click(container.querySelector(".wide-modal")!);
@@ -93,7 +98,7 @@ describe("SMISummaryModal", () => {
   test("handleCloseButtonClick sets closing and calls onClose after finishing", () => {
     const onClose = vi.fn();
     const { getByTestId } = render(
-      <SMISummaryModal isOpen={true} onClose={onClose} smiScores={{}} />
+      <SMISummaryModal isOpen={true} onClose={onClose} smi={null} />
     );
 
     fireEvent.click(getByTestId("internal-close-button"));

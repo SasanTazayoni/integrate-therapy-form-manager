@@ -1,16 +1,11 @@
 import FormStatusMessage from "./FormStatusMessage";
 import FormButtonGroup from "./FormButtonGroup";
 import FormActionButton from "./FormActionButton";
-import type { FormStatus } from "../types/formStatusTypes";
+import type { ClientFormsStatus, FormProgress } from "../../backend/data/apiTypes";
 import { FORM_TYPES, FORM_TITLES, FormType } from "../constants/formTypes";
 
-type ClientFormsStatus = {
-  exists: boolean;
-  forms: Record<FormType, FormStatus>;
-};
-
 type FormButtonsProps = {
-  clientFormsStatus: ClientFormsStatus | null;
+  clientFormsStatus: Pick<ClientFormsStatus, "forms"> | null;
   onSend: (formType: FormType) => void;
   onRevoke: (formType: FormType) => void;
   formActionLoading: Record<FormType, boolean>;
@@ -28,10 +23,10 @@ export default function FormButtons({
   searchLoading = false,
   onSendAll,
 }: FormButtonsProps) {
-  const clientExists = clientFormsStatus?.exists ?? false;
+  const clientExists = clientFormsStatus !== null;
   const formTypes = FORM_TYPES;
 
-  const isFormLocked = (status: FormStatus | undefined, formType: FormType) =>
+  const isFormLocked = (status: FormProgress | undefined, formType: FormType) =>
     !!status?.activeToken || (!!status?.submitted && formType !== "SMI");
 
   const sendableFormTypes = formTypes.filter((formType) => {

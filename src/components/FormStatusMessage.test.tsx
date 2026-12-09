@@ -3,7 +3,8 @@ import { describe, test, expect } from "vitest";
 import FormStatusMessage from "./FormStatusMessage";
 import { formatDate } from "../utils/formatDate";
 import type { FormType } from "../constants/formTypes";
-import type { FormStatus } from "../types/formStatusTypes";
+import type { FormProgress } from "../../backend/data/apiTypes";
+import { formProgress } from "../testUtils/clientFormsStatus";
 
 describe("FormStatusMessage", () => {
   const formType: FormType = "YSQ";
@@ -43,7 +44,7 @@ describe("FormStatusMessage", () => {
   test("shows client inactive message when clientInactive is true", () => {
     const { getByText } = render(
       <FormStatusMessage
-        status={{} as FormStatus}
+        status={{} as FormProgress}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={true}
@@ -59,7 +60,7 @@ describe("FormStatusMessage", () => {
 
     const { getByText, getAllByText } = render(
       <FormStatusMessage
-        status={{ submitted: false, activeToken: false, revokedAt }}
+        status={formProgress({ submitted: false, activeToken: false, revokedAt })}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={false}
@@ -81,7 +82,7 @@ describe("FormStatusMessage", () => {
 
     const { getByText, getAllByText } = render(
       <FormStatusMessage
-        status={{ submitted: false, activeToken: true, tokenSentAt }}
+        status={formProgress({ submitted: false, activeToken: true, tokenSentAt })}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={false}
@@ -104,7 +105,7 @@ describe("FormStatusMessage", () => {
 
     const { getByText, getAllByText } = render(
       <FormStatusMessage
-        status={{ submitted: true, activeToken: false, submittedAt }}
+        status={formProgress({ submitted: true, activeToken: false, submittedAt })}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={false}
@@ -126,7 +127,7 @@ describe("FormStatusMessage", () => {
 
     const { getByText } = render(
       <FormStatusMessage
-        status={{ submitted: false, activeToken: false, tokenExpiresAt }}
+        status={formProgress({ submitted: false, activeToken: false, tokenExpiresAt })}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={false}
@@ -145,7 +146,7 @@ describe("FormStatusMessage", () => {
   test("shows 'Form not yet sent' when no other conditions match", () => {
     const { getByText } = render(
       <FormStatusMessage
-        status={{} as FormStatus}
+        status={{} as FormProgress}
         formType={formType}
         formActionLoading={formActionLoading}
         clientInactive={false}

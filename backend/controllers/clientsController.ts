@@ -4,6 +4,7 @@ import { deleteClientByEmail } from "./clientDeletion";
 import { deactivateClient, activateClient } from "./clientStatus";
 import { BadRequestError, respondWithError } from "../utils/httpErrors";
 import { queryString } from "../utils/queryString";
+import type { ApiError, ClientFormsStatus, MessageResponse } from "../data/apiTypes";
 
 const requireEmail = (req: Request): string => {
   const email = queryString(req.query.email);
@@ -11,56 +12,45 @@ const requireEmail = (req: Request): string => {
   return email;
 };
 
-export const getClientFormsStatusHandler = async (req: Request, res: Response) => {
+export const getClientFormsStatusHandler = async (req: Request, res: Response<ClientFormsStatus | ApiError>) => {
   try {
-    const result = await getClientFormsStatus(queryString(req.query.email));
-    return res.json({
-      exists: result.clientExists,
-      clientName: result.clientName,
-      clientDob: result.clientDob,
-      inactive: result.inactive,
-      forms: result.formsStatus,
-      formsCompleted: result.formsCompleted,
-      scores: result.scores,
-    });
+    return res.json(await getClientFormsStatus(queryString(req.query.email)));
   } catch (error) {
     return respondWithError(res, error, "Internal server error");
   }
 };
 
-export const createClientHandler = async (req: Request, res: Response) => {
+export const createClientHandler = async (req: Request, res: Response<MessageResponse | ApiError>) => {
   try {
-    const { email, name, dob } = req.body;
-    const client = await createClient({ email, name, dob });
-    return res.status(201).json(client);
+    const { email, name, dob } = req.body ?? {};
+    await createClient({ email, name, dob });
+    return res.status(201).json({ message: "Client added" });
   } catch (error) {
     return respondWithError(res, error, "Failed to create client");
   }
 };
 
-export const deleteClientByEmailHandler = async (req: Request, res: Response) => {
-  try {
-    const client = await deleteClientByEmail(requireEmail(req));
-    return res.json({ message: "Client and all forms deleted", client });
-  } catch (error) {
-    return respondWithError(res, error, "Failed to delete client");
-  }
-};
+const messageHandler =
+  (action: (email: string) => Promise<unknown>, message: string, fallbackMessage: string) =>
+  async (req: Request, res: Response<MessageResponse | ApiError>) => {
+    try {
+      await action(requireEmail(req));
+      return res.json({ message });
+    } catch (error) {
+      return respondWithError(res, error, fallbackMessage);
+    }
+  };
 
-export const deactivateClientHandler = async (req: Request, res: Response) => {
-  try {
-    const client = await deactivateClient(requireEmail(req));
-    return res.json({ message: "Client deactivated", client });
-  } catch (error) {
-    return respondWithError(res, error, "Failed to deactivate client");
-  }
-};
+export const deleteClientByEmailHandler = messageHandler(
+  deleteClientByEmail,
+  "Client and all forms deleted",
+  "Failed to delete client"
+);
 
-export const activateClientHandler = async (req: Request, res: Response) => {
-  try {
-    const client = await activateClient(requireEmail(req));
-    return res.json({ message: "Client activated", client });
-  } catch (error) {
-    return respondWithError(res, error, "Failed to activate client");
-  }
-};
+export const deactivateClientHandler = messageHandler(
+  deactivateClient,
+  "Client deactivated",
+  "Failed to deactivate client"
+);
+
+export const activateClientHandler = messageHandler(activateClient, "Client activated", "Failed to activate client");

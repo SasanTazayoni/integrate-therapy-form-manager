@@ -57,18 +57,6 @@ describe("login", () => {
     });
   });
 
-  test("falls back to default error message when 429 response has no error field", async () => {
-    mockedApi.post.mockRejectedValueOnce(makeAxiosError(429, { retryAfter: 30 }));
-
-    const result = await login("admin", "wrong");
-
-    expect(result).toEqual({
-      ok: false,
-      error: "Too many attempts, please wait",
-      retryAfter: 30,
-    });
-  });
-
   test("returns ok: false with 'Invalid credentials' on a 401 response", async () => {
     mockedApi.post.mockRejectedValueOnce(makeAxiosError(401));
 

@@ -18,211 +18,32 @@ vi.mock("./api", () => ({
   },
 }));
 
-const mockedApi = api as unknown as {
-  get: Mock;
-  post: Mock;
-  delete: Mock;
-  patch: Mock;
-};
+const mockedApi = api as unknown as Record<"get" | "post" | "delete" | "patch", Mock>;
+const email = "test@example.com";
 
-function makeAxiosError(responseData: unknown): AxiosError {
-  const error = new AxiosError("Request failed");
-  error.response = { data: responseData } as unknown as AxiosResponse;
-  return error;
-}
-
-describe("fetchClientStatus", () => {
+describe.each([
+  ["fetchClientStatus", () => fetchClientStatus(email), "get", ["/clients/form-status", { params: { email } }], "Network error while fetching client status."],
+  ["addClient", () => addClient(email), "post", ["/clients/add", { email }], "Network error while adding client."],
+  ["deleteClient", () => deleteClient(email), "delete", ["/clients/by-email", { params: { email } }], "Network error while deleting client."],
+  ["deactivateClient", () => deactivateClient(email), "patch", ["/clients/deactivate", null, { params: { email } }], "Network error while deactivating client."],
+  ["activateClient", () => activateClient(email), "patch", ["/clients/activate", null, { params: { email } }], "Network error while activating client."],
+] as const)("%s", (_name, call, method, args, fallback) => {
   beforeEach(() => vi.clearAllMocks());
 
-  test("returns ok true with data when api request succeeds", async () => {
-    const mockData = { form1: "completed", form2: "pending" };
-    mockedApi.get.mockResolvedValueOnce({ data: mockData });
-    const result = await fetchClientStatus("test@example.com");
-    expect(mockedApi.get).toHaveBeenCalledWith("/clients/form-status", {
-      params: { email: "test@example.com" },
-    });
-    expect(result).toEqual({ ok: true, data: mockData });
+  test("sends the request and returns the response data", async () => {
+    mockedApi[method].mockResolvedValueOnce({ data: { message: "done" } });
+
+    const result = await call();
+
+    expect(mockedApi[method]).toHaveBeenCalledWith(...args);
+    expect(result).toEqual({ ok: true, data: { message: "done" } });
   });
 
-  test("returns ok false with error from real getErrorDisplay for API (Axios) error", async () => {
-    mockedApi.get.mockRejectedValueOnce(
-      makeAxiosError({ error: "API fetch failed" })
-    );
-    const result = await fetchClientStatus("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "API fetch failed" },
-    });
-  });
+  test("returns the server's error, or its own fallback message", async () => {
+    const error = new AxiosError("Request failed");
+    error.response = { status: 500, data: {} } as AxiosResponse;
+    mockedApi[method].mockRejectedValueOnce(error);
 
-  test("returns ok false with generic error for non-axios error", async () => {
-    mockedApi.get.mockRejectedValueOnce(new Error("Unexpected error"));
-    const result = await fetchClientStatus("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: {
-        error: "An unexpected error occurred while fetching client status.",
-      },
-    });
-  });
-});
-
-describe("addClient", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  test("returns ok true with data when api POST succeeds", async () => {
-    const mockData = { form1: "completed", form2: "pending" };
-    mockedApi.post.mockResolvedValueOnce({ data: mockData });
-    const result = await addClient("test@example.com");
-    expect(mockedApi.post).toHaveBeenCalledWith("/clients/add", {
-      email: "test@example.com",
-    });
-    expect(result).toEqual({ ok: true, data: mockData });
-  });
-
-  test("returns ok false with error from real getErrorDisplay for API (Axios) error", async () => {
-    mockedApi.post.mockRejectedValueOnce(
-      makeAxiosError({ error: "API add failed" })
-    );
-    const result = await addClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "API add failed" },
-    });
-  });
-
-  test("returns ok false with generic error for non-axios error", async () => {
-    mockedApi.post.mockRejectedValueOnce(new Error("Unexpected error"));
-    const result = await addClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "An unexpected error occurred while adding client." },
-    });
-  });
-});
-
-describe("deleteClient", () => {
-  beforeEach(() => vi.clearAllMocks());
-  const mockData = { message: "Client deleted" };
-
-  test("returns ok true when API DELETE succeeds", async () => {
-    mockedApi.delete.mockResolvedValueOnce({ data: mockData });
-    const result = await deleteClient("test@example.com");
-    expect(mockedApi.delete).toHaveBeenCalledWith("/clients/by-email", {
-      params: { email: "test@example.com" },
-    });
-    expect(result).toEqual({ ok: true, data: mockData });
-  });
-
-  test("returns ok false with error from real getErrorDisplay for API (Axios) error", async () => {
-    mockedApi.delete.mockRejectedValueOnce(
-      makeAxiosError({ error: "API delete failed" })
-    );
-    const result = await deleteClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "API delete failed" },
-    });
-  });
-
-  test("returns ok false with generic error for non-axios error", async () => {
-    mockedApi.delete.mockRejectedValueOnce(new Error("Unexpected error"));
-    const result = await deleteClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "An unexpected error occurred while deleting client." },
-    });
-  });
-});
-
-describe("deactivateClient", () => {
-  beforeEach(() => vi.clearAllMocks());
-  const deactivateResponseMock = {
-    message: "Client deactivated",
-    client: {
-      id: "1",
-      email: "test@example.com",
-      name: "Test Client",
-      status: "inactive",
-      inactivated_at: "2025-08-25",
-      delete_inactive: null,
-    },
-  };
-
-  test("returns ok true with data when API PATCH succeeds", async () => {
-    mockedApi.patch.mockResolvedValueOnce({ data: deactivateResponseMock });
-    const result = await deactivateClient("test@example.com");
-    expect(mockedApi.patch).toHaveBeenCalledWith("/clients/deactivate", null, {
-      params: { email: "test@example.com" },
-    });
-    expect(result).toEqual({ ok: true, data: deactivateResponseMock });
-  });
-
-  test("returns ok false with error from real getErrorDisplay for API (Axios) error", async () => {
-    mockedApi.patch.mockRejectedValueOnce(
-      makeAxiosError({ error: "API deactivate failed" })
-    );
-    const result = await deactivateClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "API deactivate failed" },
-    });
-  });
-
-  test("returns ok false with generic error for non-axios error", async () => {
-    mockedApi.patch.mockRejectedValueOnce(new Error("Unexpected error"));
-    const result = await deactivateClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: {
-        error: "An unexpected error occurred while deactivating client.",
-      },
-    });
-  });
-});
-
-describe("activateClient", () => {
-  beforeEach(() => vi.clearAllMocks());
-  const activateResponseMock = {
-    message: "Client activated",
-    client: {
-      id: "1",
-      email: "test@example.com",
-      name: "Test Client",
-      status: "active",
-      inactivated_at: null,
-      delete_inactive: null,
-    },
-  };
-
-  test("returns ok true with data when API PATCH succeeds", async () => {
-    mockedApi.patch.mockResolvedValueOnce({ data: activateResponseMock });
-    const result = await activateClient("test@example.com");
-    expect(mockedApi.patch).toHaveBeenCalledWith("/clients/activate", null, {
-      params: { email: "test@example.com" },
-    });
-    expect(result).toEqual({ ok: true, data: activateResponseMock });
-  });
-
-  test("returns ok false with error from real getErrorDisplay for API (Axios) error", async () => {
-    mockedApi.patch.mockRejectedValueOnce(
-      makeAxiosError({ error: "API activate failed" })
-    );
-    const result = await activateClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: { error: "API activate failed" },
-    });
-  });
-
-  test("returns ok false with generic error for non-axios error", async () => {
-    mockedApi.patch.mockRejectedValueOnce(new Error("Unexpected error"));
-    const result = await activateClient("test@example.com");
-    expect(result).toEqual({
-      ok: false,
-      data: {
-        error: "An unexpected error occurred while activating client.",
-      },
-    });
+    expect(await call()).toMatchObject({ ok: false, error: fallback, status: 500 });
   });
 });

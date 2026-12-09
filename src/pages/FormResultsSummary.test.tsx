@@ -1,18 +1,15 @@
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, act } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import FormResultsSummary from "./FormResultsSummary";
 import { useClientContext } from "../context/ClientContext";
 import { useNavigate } from "react-router-dom";
-import type { ClientFormsStatus } from "../types/formStatusTypes";
+import type { ClientFormsStatus, SmiSubmission } from "../../backend/data/apiTypes";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext");
 
 vi.mock("react-router-dom", () => ({
   useNavigate: vi.fn(),
-}));
-
-vi.mock("../utils/parseScores", () => ({
-  parseScore: vi.fn((score: unknown) => ({ score, label: "MockLabel" })),
 }));
 
 vi.mock("../components/modals/SMISummaryModal", () => ({
@@ -26,8 +23,8 @@ vi.mock("../components/modals/SMISummaryModal", () => ({
 
 type SMITableProps = {
   openModal?: () => void;
-  smiScores: Record<string, string | null>;
-  selectedColumn?: "raw" | "456" | null;
+  smi: SmiSubmission | null;
+  onSelectSubmission?: (submission: SmiSubmission) => void;
 };
 
 type YSQTableProps = {
@@ -36,7 +33,7 @@ type YSQTableProps = {
   onHeaderRightClick: (event: React.MouseEvent, column: "raw" | "456") => void;
 };
 
-let smiTableProps: SMITableProps = { smiScores: {} };
+let smiTableProps: SMITableProps = { smi: null };
 vi.mock("../tables/SMIModesTable", () => ({
   default: (props: SMITableProps) => {
     smiTableProps = props;
@@ -93,25 +90,19 @@ vi.mock("../components/Button", () => ({
   ) => <button {...props}>{props.children}</button>,
 }));
 
-const baseClientFormsStatus: ClientFormsStatus = {
-  exists: true,
+const baseClientFormsStatus: ClientFormsStatus = clientFormsStatus({
   clientName: "John Doe",
   clientDob: "1990-01-01",
-  clientStatus: "active",
   scores: {
-    bdi: { bdi_score: "10", submitted_at: null },
-    bai: { bai_score: "15", submitted_at: null },
-    smi: {},
-    ysq: {},
-    ysq456: {},
+    bdi: { score: 10, label: "Normal", submittedAt: null },
+    bai: { score: 15, label: "Mild", submittedAt: null },
+    smi: null,
+    ysq: null,
   },
-  forms: {
-    SMI: { submitted: true, activeToken: false, submittedAt: "2025-08-25T12:00:00Z" },
-    YSQ: { submitted: true, activeToken: false, submittedAt: "2025-08-25T12:00:00Z" },
-    BURNS: { submitted: true, activeToken: false, submittedAt: "2025-08-25T12:00:00Z" },
-    BECKS: { submitted: true, activeToken: false, submittedAt: "2025-08-25T12:00:00Z" },
-  },
-};
+});
+
+const smiSubmission = (submittedAt: string) =>
+  ({ submittedAt, scores: { smi_vc_score: { score: 2, label: "Average" } } }) as SmiSubmission;
 
 const baseContext = {
   email: "",
@@ -162,7 +153,7 @@ describe("FormResultsSummary", () => {
   test("renders empty string for missing clientDob", () => {
     vi.mocked(useClientContext).mockReturnValue({
       ...baseContext,
-      clientFormsStatus: { ...baseClientFormsStatus, clientDob: undefined, clientName: "Jane Doe" },
+      clientFormsStatus: { ...baseClientFormsStatus, clientDob: null, clientName: "Jane Doe" },
     });
     const { getByText } = render(<FormResultsSummary />);
     expect(getByText(/Date of Birth:/)).toHaveTextContent("Date of Birth:");
@@ -177,37 +168,46 @@ describe("FormResultsSummary", () => {
   test("renders empty string when clientName is missing", () => {
     vi.mocked(useClientContext).mockReturnValue({
       ...baseContext,
-      clientFormsStatus: { ...baseClientFormsStatus, clientName: undefined },
+      clientFormsStatus: { ...baseClientFormsStatus, clientName: null },
     });
     const { getByText } = render(<FormResultsSummary />);
     expect(getByText(/^Client:/)).toHaveTextContent("Client:");
   });
 
-  test("passes empty object as smiScores if missing", () => {
+  test("passes no SMI submission to the table when there is none", () => {
     render(<FormResultsSummary />);
-    expect(smiTableProps.smiScores).toEqual({});
+    expect(smiTableProps.smi).toBeNull();
   });
 
-  test("passes smiScores prop correctly when present", () => {
-    const smiScoresMock: Record<string, string | null> = { Q1: "5", Q2: "3" };
+  test("passes the latest SMI submission to the table", () => {
+    const latest = smiSubmission("2025-08-25T12:00:00Z");
     vi.mocked(useClientContext).mockReturnValue({
       ...baseContext,
       clientFormsStatus: {
         ...baseClientFormsStatus,
-        scores: { ...baseClientFormsStatus.scores, smi: smiScoresMock },
+        scores: { ...baseClientFormsStatus.scores, smi: latest },
       },
     });
     render(<FormResultsSummary />);
-    expect(smiTableProps.smiScores).toEqual(smiScoresMock);
+    expect(smiTableProps.smi).toEqual(latest);
   });
 
-  test("defaults smiScores to empty object if clientFormsStatus is null", () => {
+  test("shows a past SMI submission once it is chosen", () => {
+    render(<FormResultsSummary />);
+    const past = smiSubmission("2024-01-01T00:00:00Z");
+
+    act(() => smiTableProps.onSelectSubmission!(past));
+
+    expect(smiTableProps.smi).toBe(past);
+  });
+
+  test("passes no SMI submission when there is no client status", () => {
     vi.mocked(useClientContext).mockReturnValue({
       ...baseContext,
       clientFormsStatus: null,
     });
     render(<FormResultsSummary />);
-    expect(smiTableProps.smiScores).toEqual({});
+    expect(smiTableProps.smi).toBeNull();
   });
 
   test("right-click on header undoes grayout if already grayed out", () => {

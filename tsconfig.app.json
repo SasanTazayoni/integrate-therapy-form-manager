@@ -23,5 +23,5 @@
     "noUncheckedIndexedAccess": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "backend/data/formTypes.ts", "backend/data/ysqSchemaCodes.ts", "backend/utils/classifyScore.ts", "backend/data/smiModes.ts", "backend/utils/becksScoreUtils.ts", "backend/utils/burnsScoreUtils.ts"]
+  "include": ["src", "backend/data/formTypes.ts", "backend/data/ysqSchemaCodes.ts", "backend/data/smiModes.ts", "backend/utils/becksScoreUtils.ts", "backend/utils/burnsScoreUtils.ts", "backend/data/apiTypes.ts"]
 }

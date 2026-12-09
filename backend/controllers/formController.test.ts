@@ -1,10 +1,10 @@
-import { CLIENT_NOT_FOUND, EmailDeliveryError } from "../utils/httpErrors";
+import { CLIENT_NOT_FOUND, EmailDeliveryError, InvalidTokenError } from "../utils/httpErrors";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
 import prisma from "../prisma/client";
 import { sendFormLink, sendMultipleFormLinks } from "../utils/formEmails";
 import { findClientByEmail } from "./clientsRepository";
-import { getValidFormByToken, validateTokenOrFail } from "../controllers/formControllerHelpers/formTokenHelpers";
+import { requireValidForm } from "../controllers/formControllerHelpers/formTokenHelpers";
 import {
   sendForm,
   sendMultipleForms,
@@ -16,6 +16,8 @@ import {
 import { FORM_TYPES, type FormType } from "../data/formTypes";
 import { createAndSendForms } from "../controllers/formControllerHelpers/sendForms";
 import type { FormLink } from "../utils/formEmails";
+import { labelSmiScores } from "../utils/labelScores";
+import { SMI_SCORE_KEYS } from "../data/smiModes";
 
 type SendFormReq = Parameters<typeof sendForm>[0];
 type SendFormRes = Parameters<typeof sendForm>[1];
@@ -29,7 +31,7 @@ type SendMultipleFormsReq = Parameters<typeof sendMultipleForms>[0];
 type SendMultipleFormsRes = Parameters<typeof sendMultipleForms>[1];
 type GetAllSMIFormsReq = Parameters<typeof getAllSubmittedSMIForms>[0];
 type GetAllSMIFormsRes = Parameters<typeof getAllSubmittedSMIForms>[1];
-type ValidForm = Awaited<ReturnType<typeof getValidFormByToken>>;
+type ValidForm = Awaited<ReturnType<typeof requireValidForm>>;
 
 vi.mock("../prisma/client", () => ({
   default: {
@@ -56,11 +58,6 @@ vi.mock("../controllers/formControllerHelpers/sendForms", async (importOriginal)
   return { ...actual, createAndSendForms: vi.fn() };
 });
 
-vi.mock("../utils/formHelpers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../utils/formHelpers")>();
-  return { ...actual };
-});
-
 vi.mock("../utils/formEmails", () => ({
   sendFormLink: vi.fn(),
   sendMultipleFormLinks: vi.fn(),
@@ -71,8 +68,7 @@ vi.mock("./clientsRepository", () => ({
 }));
 
 vi.mock("../controllers/formControllerHelpers/formTokenHelpers", () => ({
-  getValidFormByToken: vi.fn(),
-  validateTokenOrFail: vi.fn(),
+  requireValidForm: vi.fn(),
 }));
 
 const mockPrisma = prisma as unknown as {
@@ -180,10 +176,7 @@ describe("formController", () => {
       clientName: "John",
     });
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith({
-      message: "Form sent via email",
-      form: { formType: "YSQ", status: "pending", submittedAt: null },
-    });
+    expect(res.json).toHaveBeenCalledWith({ message: "Form sent via email" });
   });
 
   test("sendForm sets clientName to undefined if client.name is null", async () => {
@@ -255,14 +248,11 @@ describe("formController", () => {
     await validateToken(req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({
-      valid: false,
-      message: "Missing token",
-    });
+    expect(res.json).toHaveBeenCalledWith({ error: "Missing token" });
   });
 
   test("validateToken returns 403 if token invalid", async () => {
-    vi.mocked(getValidFormByToken).mockResolvedValue(null);
+    vi.mocked(requireValidForm).mockRejectedValue(new InvalidTokenError());
     const req = { query: { token: "invalid" } } as unknown as ValidateTokenReq;
     const res = {
       status: vi.fn().mockReturnThis(),
@@ -272,18 +262,15 @@ describe("formController", () => {
     await validateToken(req, res);
 
     expect(res.status).toHaveBeenCalledWith(403);
-    expect(res.json).toHaveBeenCalledWith({
-      valid: false,
-      message: "Token is invalid or expired",
-    });
+    expect(res.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
   });
 
   test("validateToken returns valid form info", async () => {
     const mockForm = {
       form_type: FORM_TYPES[0],
-      client: { name: "John", dob: "2000-01-01" },
+      client: { name: "John", dob: new Date("2000-01-01") },
     };
-    vi.mocked(getValidFormByToken).mockResolvedValue(
+    vi.mocked(requireValidForm).mockResolvedValue(
       mockForm as unknown as ValidForm,
     );
     const req = { query: { token: "valid" } } as unknown as ValidateTokenReq;
@@ -292,9 +279,8 @@ describe("formController", () => {
     await validateToken(req, res);
 
     expect(res.json).toHaveBeenCalledWith({
-      valid: true,
       questionnaire: mockForm.form_type,
-      client: { name: "John", dob: "2000-01-01" },
+      client: { name: "John", dob: "2000-01-01T00:00:00.000Z" },
     });
   });
 
@@ -303,7 +289,7 @@ describe("formController", () => {
       form_type: FORM_TYPES[0],
       client: {},
     };
-    vi.mocked(getValidFormByToken).mockResolvedValue(
+    vi.mocked(requireValidForm).mockResolvedValue(
       mockForm as unknown as ValidForm,
     );
 
@@ -313,14 +299,14 @@ describe("formController", () => {
     await validateToken(req, res);
 
     expect(res.json).toHaveBeenCalledWith({
-      valid: true,
       questionnaire: mockForm.form_type,
       client: { name: null, dob: null },
     });
   });
 
   test("validateToken handles server error", async () => {
-    vi.mocked(getValidFormByToken).mockRejectedValue(new Error("DB error"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(requireValidForm).mockRejectedValue(new Error("DB error"));
     const req = { query: { token: "valid" } } as unknown as ValidateTokenReq;
     const res = {
       status: vi.fn().mockReturnThis(),
@@ -330,10 +316,7 @@ describe("formController", () => {
     await validateToken(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({
-      valid: false,
-      message: "Server error validating token",
-    });
+    expect(res.json).toHaveBeenCalledWith({ error: "Server error validating token" });
   });
 
   const revokeRes = () =>
@@ -381,7 +364,7 @@ describe("formController", () => {
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "form_revoked", client_id: "1", form_id: "form-7", form_type: "YSQ" }],
     });
-    const revokedAt = mockPrisma.form.updateManyAndReturn.mock.calls[0]![0].data.revoked_at;
+    const revokedAt = mockPrisma.form.updateManyAndReturn.mock.calls[0]![0].data.revoked_at.toISOString();
     expect(res.json).toHaveBeenCalledWith({
       message: "Form token(s) revoked successfully",
       revokedAt,
@@ -420,18 +403,21 @@ describe("formController", () => {
     await updateClientInfo(infoReq(body), res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ error });
-    expect(validateTokenOrFail).not.toHaveBeenCalled();
+    expect(requireValidForm).not.toHaveBeenCalled();
     expect(mockPrisma.client.update).not.toHaveBeenCalled();
   });
 
-  test("updateClientInfo skips update when token is invalid or expired", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue(null);
-    await updateClientInfo(infoReq({ token: "t", name: "John", dob: "2000-01-01" }), infoRes());
+  test("updateClientInfo returns 403 and saves nothing when the token is invalid or expired", async () => {
+    vi.mocked(requireValidForm).mockRejectedValue(new InvalidTokenError());
+    const res = infoRes();
+    await updateClientInfo(infoReq({ token: "t", name: "John", dob: "2000-01-01" }), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
     expect(mockPrisma.client.update).not.toHaveBeenCalled();
   });
 
   test("updateClientInfo saves the trimmed name and date of birth, and records client_info_updated", async () => {
-    vi.mocked(validateTokenOrFail).mockResolvedValue({
+    vi.mocked(requireValidForm).mockResolvedValue({
       id: "form-9",
       form_type: "SMI",
       client: { id: "1" },
@@ -446,12 +432,12 @@ describe("formController", () => {
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "client_info_updated", client_id: "1", form_id: "form-9", form_type: "SMI" }],
     });
-    expect(res.json).toHaveBeenCalledWith({ success: true });
+    expect(res.json).toHaveBeenCalledWith({ message: "Details saved" });
   });
 
   test("updateClientInfo handles server error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(validateTokenOrFail).mockRejectedValue(new Error("DB error"));
+    vi.mocked(requireValidForm).mockRejectedValue(new Error("DB error"));
     const res = infoRes();
     await updateClientInfo(infoReq({ token: "t", name: "John", dob: "2000-01-01" }), res);
 
@@ -523,14 +509,7 @@ describe("formController", () => {
       links: FORM_TYPES.map((formType) => ({ formType, token: `token-${formType}` })),
     });
     expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith({
-      message: "Forms sent via email",
-      sentForms: FORM_TYPES.map((formType) => ({
-        formType,
-        status: "pending",
-        submittedAt: null,
-      })),
-    });
+    expect(res.json).toHaveBeenCalledWith({ message: "Forms sent via email" });
   });
 
   test("sendMultipleForms skips form types that are blocked", async () => {
@@ -655,7 +634,7 @@ describe("formController", () => {
     });
   });
 
-  test("returns null scores for an SMI form without a result row", async () => {
+  test("leaves out an SMI form without a result row", async () => {
     mockPrisma.client.findUnique.mockResolvedValue({
       id: "1",
       name: "John Doe",
@@ -667,37 +646,46 @@ describe("formController", () => {
 
     await getAllSubmittedSMIForms(req, res);
 
-    const [{ smiForms }] = vi.mocked(res.json).mock.calls[0] as [{ smiForms: { smiScores: Record<string, unknown> }[] }];
-    expect(Object.keys(smiForms[0]!.smiScores)).toHaveLength(14);
-    expect(Object.values(smiForms[0]!.smiScores).every((score) => score === null)).toBe(true);
+    expect(res.json).toHaveBeenCalledWith({ clientName: "John Doe", smiForms: [] });
   });
 
-  test("returns submitted SMI forms correctly", async () => {
+  test("returns a null submission date for an SMI form that has none", async () => {
+    const smiResult = Object.fromEntries(SMI_SCORE_KEYS.map((key) => [key, 2]));
+    mockPrisma.client.findUnique.mockResolvedValue({
+      name: "John Doe",
+      forms: [{ id: "form1", submitted_at: null, smiResult }],
+    } as unknown as Client);
+
+    const res = { json: vi.fn() } as unknown as GetAllSMIFormsRes;
+    await getAllSubmittedSMIForms({ query: { email: "test@test.com" } } as unknown as GetAllSMIFormsReq, res);
+
+    expect(res.json).toHaveBeenCalledWith({
+      clientName: "John Doe",
+      smiForms: [{ id: "form1", submittedAt: null, scores: labelSmiScores(smiResult as Parameters<typeof labelSmiScores>[0]) }],
+    });
+  });
+
+  test("returns submitted SMI forms with labelled scores", async () => {
+    const smiResult = {
+      smi_dp_score: 1,
+      smi_dss_score: 2,
+      smi_ba_score: 3,
+      smi_sa_score: 4,
+      smi_cs_score: 5,
+      smi_ic_score: 6,
+      smi_uc_score: 7,
+      smi_cc_score: 8,
+      smi_vc_score: 9,
+      smi_dc_score: 10,
+      smi_pp_score: 11,
+      smi_ac_score: 12,
+      smi_ec_score: 13,
+      smi_ha_score: 14,
+    };
     mockPrisma.client.findUnique.mockResolvedValue({
       id: "1",
       name: "John Doe",
-      forms: [
-        {
-          id: "form1",
-          submitted_at: new Date("2025-01-01T00:00:00Z"),
-          smiResult: {
-            smi_dp_score: 1,
-            smi_dss_score: 2,
-            smi_ba_score: 3,
-            smi_sa_score: 4,
-            smi_cs_score: 5,
-            smi_ic_score: 6,
-            smi_uc_score: 7,
-            smi_cc_score: 8,
-            smi_vc_score: 9,
-            smi_dc_score: 10,
-            smi_pp_score: 11,
-            smi_ac_score: 12,
-            smi_ec_score: 13,
-            smi_ha_score: 14,
-          },
-        },
-      ],
+      forms: [{ id: "form1", submitted_at: new Date("2025-01-01T00:00:00Z"), smiResult }],
     } as unknown as Client);
 
     const req = {
@@ -727,29 +715,15 @@ describe("formController", () => {
       smiForms: [
         {
           id: "form1",
-          submittedAt: new Date("2025-01-01T00:00:00Z"),
-          smiScores: {
-            dp: 1,
-            dss: 2,
-            ba: 3,
-            sa: 4,
-            cs: 5,
-            ic: 6,
-            uc: 7,
-            cc: 8,
-            vc: 9,
-            dc: 10,
-            pp: 11,
-            ac: 12,
-            ec: 13,
-            ha: 14,
-          },
+          submittedAt: "2025-01-01T00:00:00.000Z",
+          scores: labelSmiScores(smiResult),
         },
       ],
     });
   });
 
   test("handles server errors and returns 500", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     mockPrisma.client.findUnique.mockRejectedValue(new Error("DB error"));
 
     const req = {
@@ -763,7 +737,7 @@ describe("formController", () => {
     await getAllSubmittedSMIForms(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
+    expect(res.json).toHaveBeenCalledWith({ error: "Failed to fetch SMI submissions" });
   });
 
   test("returns clientName=null if client.name is undefined", async () => {

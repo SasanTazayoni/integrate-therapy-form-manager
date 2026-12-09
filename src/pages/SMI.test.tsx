@@ -275,9 +275,9 @@ describe("SMI Component", () => {
 
     vi.spyOn(API, "submitSMIForm").mockResolvedValue({
       ok: false,
-      code: "SOME_OTHER_ERROR",
+      code: "SUBMIT_ERROR",
       error: "Something went wrong",
-    } as never);
+    });
 
     const { getByTestId } = render(
       <MemoryRouter>
@@ -289,20 +289,6 @@ describe("SMI Component", () => {
 
     await waitFor(() => {
       expect(setFormError).toHaveBeenCalledWith("Something went wrong");
-    });
-
-    setFormError.mockClear();
-
-    vi.spyOn(API, "submitSMIForm").mockResolvedValue({
-      ok: false,
-      code: "SOME_OTHER_ERROR",
-      error: undefined,
-    } as never);
-
-    fireEvent.click(getByTestId("mock-submit"));
-
-    await waitFor(() => {
-      expect(setFormError).toHaveBeenCalledWith("Failed to submit the SMI form.");
     });
   });
 

@@ -4,6 +4,7 @@ import SMIModesTable from "./SMIModesTable";
 import * as SMIHelpers from "../utils/SMIHelpers";
 import { ClientProvider } from "../context/ClientProvider";
 import type { RenderOptions } from "@testing-library/react";
+import type { SmiSubmission } from "../../backend/data/apiTypes";
 
 function renderWithClient(component: React.ReactNode, options: RenderOptions = {}) {
   return render(<ClientProvider>{component}</ClientProvider>, options);
@@ -16,13 +17,12 @@ describe("SMIModesTable", () => {
     smi_ba_score: "1-low",
     smi_sa_score: "5-severe",
   };
-  let mockSetLocalSmiScores: Mock;
-  let mockSetLocalSmiSubmittedAt: Mock;
+  const smi = { submittedAt: "2025-08-24", scores: {} } as SmiSubmission;
+  let mockOnSelectSubmission: Mock;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockSetLocalSmiScores = vi.fn();
-    mockSetLocalSmiSubmittedAt = vi.fn();
+    mockOnSelectSubmission = vi.fn();
 
     vi.spyOn(SMIHelpers, "getCellData").mockImplementation((cell) => {
       const value = smiScores[cell];
@@ -30,8 +30,6 @@ describe("SMIModesTable", () => {
       const [score = "", rating = ""] = value.split("-");
       return {
         display: score,
-        rating,
-        score: 0,
         highlightLevel: (
           rating === "high"
             ? "highlight"
@@ -55,10 +53,8 @@ describe("SMIModesTable", () => {
     const { getAllByText } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        submittedAt="2025-08-24"
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -71,9 +67,8 @@ describe("SMIModesTable", () => {
     const { getAllByText } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -86,9 +81,8 @@ describe("SMIModesTable", () => {
     const { getAllByText } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -101,9 +95,8 @@ describe("SMIModesTable", () => {
     const { container } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -117,9 +110,8 @@ describe("SMIModesTable", () => {
     const { getAllByText, getByTestId } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -139,9 +131,8 @@ describe("SMIModesTable", () => {
     const { getAllByText, getByTestId } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -161,15 +152,14 @@ describe("SMIModesTable", () => {
     vi.spyOn(SMIHelpers, "getCellData").mockImplementation((cell) => {
       if (cell === "smi_vc_score") return null;
       if (cell === "smi_ha_score") return {} as ReturnType<typeof SMIHelpers.getCellData>;
-      return { display: smiScores[cell] ?? "", rating: "low", score: 0, highlightLevel: "none" };
+      return { display: smiScores[cell] ?? "", highlightLevel: "none" };
     });
 
     const { getAllByText } = renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 
@@ -185,9 +175,8 @@ describe("SMIModesTable", () => {
     renderWithClient(
       <SMIModesTable
         openModal={mockOpenModal}
-        smiScores={smiScores}
-        setLocalSmiScores={mockSetLocalSmiScores}
-        setLocalSmiSubmittedAt={mockSetLocalSmiSubmittedAt}
+        smi={smi}
+        onSelectSubmission={mockOnSelectSubmission}
       />
     );
 

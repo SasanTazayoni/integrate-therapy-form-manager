@@ -8,7 +8,7 @@ import useBecksForm from "../hooks/useBECKSForm";
 import { submitBecksForm } from "../api/formsFrontend";
 import BecksQuestions from "../components/BecksQuestions";
 import Button from "../components/Button";
-import { submitFormWithToken } from "../utils/becksBurnsHelpers";
+import { submitFormWithToken } from "../utils/submitFormWithToken";
 
 const BECKS = () => {
   const { token } = useParams<{ token: string }>();

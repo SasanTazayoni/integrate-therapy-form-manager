@@ -6,6 +6,7 @@ import {
   ConflictError,
   EmailDeliveryError,
   HttpError,
+  InvalidTokenError,
   isPrismaError,
   NotFoundError,
   respondWithError,
@@ -23,6 +24,7 @@ describe("error classes", () => {
     [new BadRequestError("bad"), 400, "BadRequestError"],
     [new NotFoundError("missing"), 404, "NotFoundError"],
     [new ConflictError("taken"), 409, "ConflictError"],
+    [new InvalidTokenError(), 403, "InvalidTokenError"],
   ])("%s carries its status and name", (error, status, name) => {
     expect(error).toBeInstanceOf(HttpError);
     expect(error).toBeInstanceOf(Error);
@@ -67,6 +69,24 @@ describe("respondWithError", () => {
     expect(res.status).toHaveBeenCalledWith(409);
     expect(res.json).toHaveBeenCalledWith({ error: "taken" });
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  test("includes a typed error's code when it has one", () => {
+    const res = mockRes();
+
+    respondWithError(res as unknown as Response, new InvalidTokenError(), "Fallback");
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
+  });
+
+  test("sends the fallback code with the generic 500 when one is given", () => {
+    const res = mockRes();
+
+    respondWithError(res as unknown as Response, new Error("boom"), "Failed to submit form", "SUBMIT_ERROR");
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ error: "Failed to submit form", code: "SUBMIT_ERROR" });
   });
 
   test("logs anything else and sends a generic 500 with the fallback message", () => {

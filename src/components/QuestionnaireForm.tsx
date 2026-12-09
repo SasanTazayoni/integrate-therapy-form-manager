@@ -66,7 +66,7 @@ export default function QuestionnaireForm({
     );
   };
 
-  const populateClientInfoModal = (client: { name?: string; dob?: string }) => {
+  const populateClientInfoModal = (client: { name: string | null; dob: string | null }) => {
     modalDispatch({ type: "SET_NAME", payload: client.name || "" });
     modalDispatch({ type: "SET_DOB", payload: client.dob || "" });
     setShowModal(true);
@@ -82,27 +82,21 @@ export default function QuestionnaireForm({
       };
     }
 
-    validateFormToken(token)
-      .then(({ ok, data }) => {
-        if (!active) return;
+    validateFormToken(token).then((result) => {
+      if (!active) return;
 
-        if (!ok || !data.valid || data.questionnaire !== questionnaire) {
-          dispatch({ type: "INVALID" });
-          return;
-        }
+      if (!result.ok || result.data.questionnaire !== questionnaire) {
+        dispatch({ type: "INVALID" });
+        return;
+      }
 
-        const missingName = !data.client?.name?.trim();
-        const missingDob = !data.client?.dob;
+      const { client } = result.data;
+      if (!client.name?.trim() || !client.dob) {
+        populateClientInfoModal(client);
+      }
 
-        if (missingName || missingDob) {
-          populateClientInfoModal(data.client);
-        }
-
-        dispatch({ type: "VALID" });
-      })
-      .catch(() => {
-        if (active) dispatch({ type: "INVALID" });
-      });
+      dispatch({ type: "VALID" });
+    });
 
     return () => {
       active = false;
@@ -126,14 +120,14 @@ export default function QuestionnaireForm({
       return;
     }
 
-    const { ok, error } = await updateClientInfo({
+    const result = await updateClientInfo({
       token: token!,
       name: trimmedName,
       dob: modalState.dob,
     });
 
-    if (!ok) {
-      showModalError(error || "Failed to update info");
+    if (!result.ok) {
+      showModalError(result.error);
       return;
     }
 

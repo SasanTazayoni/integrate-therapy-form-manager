@@ -48,30 +48,15 @@ describe("clientsController", () => {
   });
 
   describe("getClientFormsStatusHandler", () => {
-    test("returns the client's data in the shape the dashboard expects", async () => {
-      vi.mocked(getClientFormsStatus).mockResolvedValue({
-        clientExists: true,
-        clientName: "John",
-        clientDob: "2000-01-01",
-        inactive: false,
-        formsStatus: {},
-        formsCompleted: 0,
-        scores: {},
-      } as unknown as Awaited<ReturnType<typeof getClientFormsStatus>>);
+    test("sends the client's status from the service unchanged", async () => {
+      const status = { clientName: "John" } as Awaited<ReturnType<typeof getClientFormsStatus>>;
+      vi.mocked(getClientFormsStatus).mockResolvedValue(status);
 
       const result = await call(getClientFormsStatusHandler, { query: { email: "x@test.com" } });
 
       expect(getClientFormsStatus).toHaveBeenCalledWith("x@test.com");
       expect(result.status).not.toHaveBeenCalled();
-      expect(result.json).toHaveBeenCalledWith({
-        exists: true,
-        clientName: "John",
-        clientDob: "2000-01-01",
-        inactive: false,
-        forms: {},
-        formsCompleted: 0,
-        scores: {},
-      });
+      expect(result.json).toHaveBeenCalledWith(status);
     });
 
     test.each([
@@ -106,7 +91,7 @@ describe("clientsController", () => {
 
       expect(createClient).toHaveBeenCalledWith({ email: "x@test.com", name: "John", dob: "2000-01-01" });
       expect(result.status).toHaveBeenCalledWith(201);
-      expect(result.json).toHaveBeenCalledWith(client);
+      expect(result.json).toHaveBeenCalledWith({ message: "Client added" });
     });
 
     test.each([
@@ -120,6 +105,15 @@ describe("clientsController", () => {
 
       expect(result.status).toHaveBeenCalledWith(status);
       expect(result.json).toHaveBeenCalledWith({ error: error.message });
+    });
+
+    test("returns 400 if there is no request body", async () => {
+      vi.mocked(createClient).mockRejectedValue(new BadRequestError("Email is required"));
+
+      const result = await call(createClientHandler, {});
+
+      expect(createClient).toHaveBeenCalledWith({ email: undefined, name: undefined, dob: undefined });
+      expect(result.status).toHaveBeenCalledWith(400);
     });
 
     test("returns a generic 500 for an unexpected error", async () => {
@@ -153,14 +147,14 @@ describe("clientsController", () => {
       expect(service).not.toHaveBeenCalled();
     });
 
-    test("returns the client and a confirmation", async () => {
+    test("returns a confirmation", async () => {
       vi.mocked(service).mockResolvedValue(client as never);
 
       const result = await call(handler, { query: { email: "x@test.com" } });
 
       expect(service).toHaveBeenCalledWith("x@test.com");
       expect(result.status).not.toHaveBeenCalled();
-      expect(result.json).toHaveBeenCalledWith({ message: successMessage, client });
+      expect(result.json).toHaveBeenCalledWith({ message: successMessage });
     });
 
     test("returns 404 'Client not found' for an unknown email", async () => {

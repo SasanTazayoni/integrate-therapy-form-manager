@@ -10,7 +10,7 @@ const TEST_FORM = "TEST_FORM" as FormType;
 
 vi.spyOn(api, "validateFormToken").mockResolvedValue({
   ok: false,
-  data: { error: "Invalid token" },
+  error: "Invalid token",
 });
 
 
@@ -146,7 +146,7 @@ describe("QuestionnaireForm component", () => {
   test("shows InvalidTokenModal when validateFormToken fails", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: false,
-      data: { error: "Invalid token" },
+      error: "Invalid token",
     });
 
     const router = createMemoryRouter(
@@ -180,7 +180,6 @@ describe("QuestionnaireForm component", () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "John Doe", dob: "1990-01-01" },
       },
@@ -218,7 +217,6 @@ describe("QuestionnaireForm component", () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "", dob: "" },
       },
@@ -255,7 +253,6 @@ describe("QuestionnaireForm component", () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "", dob: "" },
       },
@@ -293,12 +290,11 @@ describe("QuestionnaireForm component", () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "", dob: "" },
       },
     });
-    vi.spyOn(api, "updateClientInfo").mockResolvedValue({ ok: true });
+    vi.spyOn(api, "updateClientInfo").mockResolvedValue({ ok: true, data: { message: "Details saved" } });
 
     const router = createMemoryRouter(
       [
@@ -334,49 +330,10 @@ describe("QuestionnaireForm component", () => {
     });
   });
 
-  test("shows error modal when validateFormToken returns mismatched questionnaire", async () => {
-    vi.spyOn(api, "validateFormToken").mockResolvedValue({
-      ok: true,
-      data: {
-        valid: false,
-        questionnaire: "OTHER_FORM",
-        client: { name: "John Doe", dob: "1990-01-01" },
-        message: "Form mismatch error",
-      },
-    });
-
-    const router = createMemoryRouter(
-      [
-        {
-          path: "/",
-          element: (
-            <QuestionnaireForm
-              questionnaire={TEST_FORM}
-              token="some-token"
-            >
-              <div>Child Content</div>
-            </QuestionnaireForm>
-          ),
-        },
-      ],
-      { initialEntries: ["/"] }
-    );
-
-    const { container } = render(<RouterProvider router={router} />);
-
-    await waitFor(() => {
-      const modal = container.querySelector("h2");
-      expect(modal?.textContent).toBe("Invalid Form");
-      const loader = container.querySelector(".animate-spin");
-      expect(loader).toBeNull();
-    });
-  });
-
   test("shows correct validation errors in ClientInfoModal", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "", dob: "" },
       },
@@ -428,7 +385,6 @@ describe("QuestionnaireForm component", () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "", dob: "" },
       },
@@ -471,64 +427,16 @@ describe("QuestionnaireForm component", () => {
     expect(errorEl.textContent).toBe("Server rejected update");
   });
 
-  test("shows fallback error if updateClientInfo fails without error message", async () => {
-    vi.spyOn(api, "validateFormToken").mockResolvedValue({
-      ok: true,
-      data: {
-        valid: true,
-        questionnaire: TEST_FORM,
-        client: { name: "", dob: "" },
-      },
-    });
-
-    vi.spyOn(api, "updateClientInfo").mockResolvedValue({
-      ok: false,
-      error: undefined,
-    } as unknown as Awaited<ReturnType<typeof api.updateClientInfo>>);
-
-    const router = createMemoryRouter(
-      [
-        {
-          path: "/",
-          element: (
-            <QuestionnaireForm
-              questionnaire={TEST_FORM}
-              token="token"
-            >
-              <div>Child</div>
-            </QuestionnaireForm>
-          ),
-        },
-      ],
-      { initialEntries: ["/"] }
-    );
-
-    const { getByTestId } = render(<RouterProvider router={router} />);
-    const modal = await waitFor(() => getByTestId("client-info-modal"));
-
-    fireEvent.change(getByTestId("modal-name"), {
-      target: { value: "John Doe" },
-    });
-    fireEvent.change(getByTestId("modal-dob"), {
-      target: { value: "1990-01-01" },
-    });
-
-    fireEvent.click(modal.querySelector("button")!);
-    const errorEl = await waitFor(() => getByTestId("client-info-error"));
-    expect(errorEl.textContent).toBe("Failed to update info");
-  });
-
   test("closes modal after successful client info submission", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
         questionnaire: TEST_FORM,
         client: { name: "", dob: "" },
       },
     });
 
-    vi.spyOn(api, "updateClientInfo").mockResolvedValue({ ok: true });
+    vi.spyOn(api, "updateClientInfo").mockResolvedValue({ ok: true, data: { message: "Details saved" } });
 
     const router = createMemoryRouter(
       [
@@ -590,8 +498,7 @@ describe("QuestionnaireForm component", () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
-        valid: true,
-        questionnaire: "OTHER_FORM",
+        questionnaire: "OTHER_FORM" as FormType,
         client: { name: "John Doe", dob: "1990-01-01" },
       },
     });
@@ -646,69 +553,9 @@ describe("QuestionnaireForm component", () => {
 
     resolveToken({
       ok: true,
-      data: { valid: true, questionnaire: TEST_FORM, client: { name: "John", dob: "1990-01-01" } },
+      data: { questionnaire: TEST_FORM, client: { name: "John", dob: "1990-01-01" } },
     });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
-  });
-
-  test("does nothing if component unmounts before validateFormToken rejects", async () => {
-    let rejectToken!: (reason: Error) => void;
-    vi.spyOn(api, "validateFormToken").mockImplementation(
-      () => new Promise((_resolve, reject) => { rejectToken = reject; })
-    );
-    const consoleError = vi.spyOn(console, "error");
-
-    const router = createMemoryRouter(
-      [
-        {
-          path: "/",
-          element: (
-            <QuestionnaireForm questionnaire={TEST_FORM} token="valid-token">
-              <div>Child</div>
-            </QuestionnaireForm>
-          ),
-        },
-      ],
-      { initialEntries: ["/"] }
-    );
-
-    const { unmount } = render(<RouterProvider router={router} />);
-    unmount();
-
-    rejectToken(new Error("Network down"));
-
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(consoleError).not.toHaveBeenCalled();
-  });
-
-  test("shows the invalid form modal when validateFormToken rejects", async () => {
-    vi.spyOn(api, "validateFormToken").mockImplementation(() =>
-      Promise.reject({})
-    );
-
-    const router = createMemoryRouter(
-      [
-        {
-          path: "/",
-          element: (
-            <QuestionnaireForm
-              questionnaire={TEST_FORM}
-              token="token-fallback-catch"
-            >
-              <div>Child Content</div>
-            </QuestionnaireForm>
-          ),
-        },
-      ],
-      { initialEntries: ["/"] }
-    );
-
-    const { container } = render(<RouterProvider router={router} />);
-
-    await waitFor(() => {
-      const modal = container.querySelector("h2");
-      expect(modal?.textContent).toBe("Invalid Form");
-    });
   });
 });

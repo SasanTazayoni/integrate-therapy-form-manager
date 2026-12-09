@@ -7,6 +7,7 @@ import {
   type SelectedColumn,
   type YSQTableSchema,
 } from "../utils/YSQHelpers";
+import type { YsqScores } from "../../backend/data/apiTypes";
 
 type YSQSchemasTableProps = {
   selectedColumn: SelectedColumn;
@@ -15,38 +16,35 @@ type YSQSchemasTableProps = {
     event: React.MouseEvent<HTMLElement>,
     column: "raw" | "456"
   ) => void;
-  ysqSubmittedAt?: string;
-  ysqScores?: Record<string, string | null>;
-  ysq456Scores?: Record<string, string | null>;
+  ysq?: YsqScores | null;
 };
 
 export default function YSQSchemasTable({
   selectedColumn,
   onHeaderClick,
   onHeaderRightClick,
-  ysqSubmittedAt,
-  ysqScores = {},
-  ysq456Scores = {},
+  ysq,
 }: YSQSchemasTableProps) {
+  const ysqSubmittedAt = ysq?.submittedAt;
   const schemas: YSQTableSchema[] = [
-    { name: "Emotional Deprivation", code: "ED", max: 54 },
-    { name: "Abandonment", code: "AB", max: 102 },
-    { name: "Mistrust/Abuse", code: "MA", max: 102 },
-    { name: "Social Isolation", code: "SI", max: 60 },
-    { name: "Defectiveness/Shame", code: "DS", max: 90 },
-    { name: "Failure", code: "FA", max: 54 },
-    { name: "Dependence/Incompetence", code: "DI", max: 90 },
-    { name: "Vulnerability to Harm", code: "VU", max: 72 },
-    { name: "Enmeshment/Under-Developed Self", code: "EU", max: 66 },
-    { name: "Subjugation", code: "SB", max: 60 },
-    { name: "Self-Sacrifice", code: "SS", max: 102 },
-    { name: "Emotional Inhibition", code: "EI", max: 54 },
-    { name: "Unrelenting Standards", code: "US", max: 96 },
-    { name: "Entitlement/Grandiosity", code: "ET", max: 66 },
-    { name: "Insufficient Self-Control", code: "IS", max: 90 },
-    { name: "Approval Seeking", code: "AS", max: 84 },
-    { name: "Negativity/Pessimism", code: "NP", max: 66 },
-    { name: "Punitiveness", code: "PU", max: 84 },
+    { name: "Emotional Deprivation", code: "ed", max: 54 },
+    { name: "Abandonment", code: "ab", max: 102 },
+    { name: "Mistrust/Abuse", code: "ma", max: 102 },
+    { name: "Social Isolation", code: "si", max: 60 },
+    { name: "Defectiveness/Shame", code: "ds", max: 90 },
+    { name: "Failure", code: "fa", max: 54 },
+    { name: "Dependence/Incompetence", code: "di", max: 90 },
+    { name: "Vulnerability to Harm", code: "vu", max: 72 },
+    { name: "Enmeshment/Under-Developed Self", code: "eu", max: 66 },
+    { name: "Subjugation", code: "sb", max: 60 },
+    { name: "Self-Sacrifice", code: "ss", max: 102 },
+    { name: "Emotional Inhibition", code: "ei", max: 54 },
+    { name: "Unrelenting Standards", code: "us", max: 96 },
+    { name: "Entitlement/Grandiosity", code: "et", max: 66 },
+    { name: "Insufficient Self-Control", code: "is", max: 90 },
+    { name: "Approval Seeking", code: "as", max: 84 },
+    { name: "Negativity/Pessimism", code: "np", max: 66 },
+    { name: "Punitiveness", code: "pu", max: 84 },
   ];
 
   return (
@@ -96,7 +94,7 @@ export default function YSQSchemasTable({
         <tbody>
           {schemas.map((schema) => {
             const { rawScore, score456, rating, highlightLevel } =
-              getSchemaRowScores(schema, selectedColumn, ysqScores, ysq456Scores);
+              getSchemaRowScores(schema.code, selectedColumn, ysq);
 
             const bgClass =
               highlightLevel === "severe"
@@ -112,9 +110,9 @@ export default function YSQSchemasTable({
               >
                 <td className="border border-gray-300 p-2 font-medium text-center md:text-left">
                   <span className="hidden md:inline">
-                    {schema.name} ({schema.code})
+                    {schema.name} ({schema.code.toUpperCase()})
                   </span>
-                  <span className="md:hidden font-bold">{schema.code}</span>
+                  <span className="md:hidden font-bold">{schema.code.toUpperCase()}</span>
                 </td>
                 <td
                   className={`border border-gray-300 p-2 ${cellTextClass(

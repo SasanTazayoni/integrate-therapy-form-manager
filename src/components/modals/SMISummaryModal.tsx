@@ -3,6 +3,7 @@ import { formatDate, formatDateOnly } from "../../utils/formatDate";
 import Modal from "../Modal";
 import Button from "../Button";
 import { SMI_SCORE_KEYS, type SmiScoreKey } from "../../../backend/data/smiModes";
+import type { SmiSubmission } from "../../../backend/data/apiTypes";
 import { classifyBoundaryAndAlignment, type BoundaryResult } from "../../utils/SMIUtils";
 import SMIModesScoreSummaryTable from "../../tables/SMIModesTableScores";
 import SMIModesScoreSummaryCards from "../../tables/SMIModesScoreSummaryCards";
@@ -21,17 +22,15 @@ const MODE_GROUPS: { label: string; items: SmiScoreKey[] }[] = [
 type SMISummaryModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  smiScores: Record<string, string | null>;
-  submittedAt?: string;
-  clientName?: string;
-  clientDob?: string;
+  smi: SmiSubmission | null;
+  clientName?: string | null;
+  clientDob?: string | null;
 };
 
 export default function SMISummaryModal({
   isOpen,
   onClose,
-  smiScores,
-  submittedAt,
+  smi,
   clientName,
   clientDob,
 }: SMISummaryModalProps) {
@@ -39,7 +38,7 @@ export default function SMISummaryModal({
   const modalRef = useRef<HTMLDivElement | null>(null);
 
   const formattedDob = formatDateOnly(clientDob);
-  const formattedSubmittedAt = submittedAt ? `(${formatDate(submittedAt)})` : "";
+  const formattedSubmittedAt = smi?.submittedAt ? `(${formatDate(smi.submittedAt)})` : "";
 
   useEffect(() => {
     if (!isOpen) setClosing(true);
@@ -62,7 +61,7 @@ export default function SMISummaryModal({
   if (!isOpen) return null;
 
   const smiTableData: Record<string, BoundaryResult> = Object.fromEntries(
-    SMI_SCORE_KEYS.map((key) => [key, classifyBoundaryAndAlignment(smiScores[key], key)])
+    SMI_SCORE_KEYS.map((key) => [key, classifyBoundaryAndAlignment(smi?.scores[key].score, key)])
   );
 
   return (

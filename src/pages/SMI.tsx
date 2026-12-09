@@ -8,6 +8,7 @@ import { Item } from "../data/SMICommon";
 import useSMIForm from "../hooks/useSMIForm";
 import Question from "../components/SMIQuestions";
 import { submitSMIForm } from "../api/formsFrontend";
+import { submitFormWithToken } from "../utils/submitFormWithToken";
 import SMIInstructions from "../components/SMIInstructions";
 import Button from "../components/Button";
 import RatingScaleTooltip from "../components/RatingScaleTooltip";
@@ -68,26 +69,15 @@ const SMI = () => {
     />
   );
 
-  const onValidSubmit = async () => {
-    if (!token) {
-      setFormError("Token missing");
-      return;
-    }
-
-    const { ok, error, code } = await submitSMIForm({ token, answers });
-
-    if (!ok) {
-      if (code === "INVALID_TOKEN") {
-        setShowInvalidTokenModal(true);
-        return;
-      }
-      setFormError(error ?? "Failed to submit the SMI form.");
-      return;
-    }
-
-    setFormError("");
-    navigate("/submitted");
-  };
+  const onValidSubmit = () =>
+    submitFormWithToken({
+      token,
+      answers,
+      submitFn: submitSMIForm,
+      setFormError,
+      setShowInvalidTokenModal,
+      navigate,
+    });
 
   if (showInvalidTokenModal) {
     return <InvalidTokenModal />;

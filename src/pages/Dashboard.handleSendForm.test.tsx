@@ -19,6 +19,7 @@ import * as formsApi from "../api/formsFrontend";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
 import { FORM_TYPES } from "../constants/formTypes";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -47,7 +48,7 @@ beforeAll(() => {
   const modalRoot = document.createElement("div");
   modalRoot.setAttribute("id", "modal-root");
   document.body.appendChild(modalRoot);
-  vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: true, data: {} as never });
+  vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: true, data: clientFormsStatus() });
 });
 
 afterAll(() => {
@@ -72,6 +73,7 @@ describe("Dashboard - handleSendForm", () => {
   });
 
   test("button does nothing if clientFormsStatus is missing", async () => {
+    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: false, error: "Client not found", status: 404 });
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "test@example.com",
       clientFormsStatus: null,
@@ -93,7 +95,7 @@ describe("Dashboard - handleSendForm", () => {
   test("button does nothing if confirmedEmail is missing", async () => {
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
-      clientFormsStatus: { exists: true, clientStatus: "active" as const, forms: { [FORM_TYPE]: {} as never } as never },
+      clientFormsStatus: clientFormsStatus({ forms: { [FORM_TYPE]: {} as never } as never }),
       setEmail: setEmailMock,
       setClientFormsStatus: setClientFormsStatusMock,
     }));
@@ -113,15 +115,13 @@ describe("Dashboard - handleSendForm", () => {
     const mockEmail = "TEST@Example.com";
     const normalizedEmail = mockEmail.toLowerCase();
 
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
       forms: {
         [FORM_TYPE]: { submitted: false, activeToken: false },
       } as never,
-    };
+    });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
@@ -177,15 +177,13 @@ describe("Dashboard - handleSendForm", () => {
 
     const FORM_TYPE_LOCAL = FORM_TYPES[2];
 
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
       forms: {
         [FORM_TYPE_LOCAL]: { submitted: false, activeToken: false },
       } as never,
-    };
+    });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
@@ -195,7 +193,7 @@ describe("Dashboard - handleSendForm", () => {
     const errorMessage = "Network error";
     vi.mocked(formsApi.sendFormToken).mockResolvedValue({
       ok: false,
-      data: { error: errorMessage },
+      error: errorMessage,
     });
 
     const setClientFormsStatusSpy = vi.fn();
@@ -242,60 +240,15 @@ describe("Dashboard - handleSendForm", () => {
     });
   });
 
-  test("shows fallback error and resets activeToken if sendFormToken fails without error message", async () => {
-    const mockEmail = "test@example.com";
-    const FORM_TYPE_LOCAL = "YSQ";
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
-      ok: true,
-      data: {
-        exists: true,
-        clientStatus: "active" as const,
-        inactive: false,
-        formsCompleted: 2,
-        forms: {
-          [FORM_TYPE_LOCAL]: { submitted: false, activeToken: false },
-        } as never,
-      },
-    });
-
-    vi.mocked(formsApi.sendFormToken).mockResolvedValue({
-      ok: false,
-      data: { error: "" },
-    });
-
-    const { getByTestId, findByText } = render(
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    );
-
-    fireEvent.change(getByTestId("email-input"), {
-      target: { value: mockEmail },
-    });
-    fireEvent.click(getByTestId("check-button"));
-
-    await waitFor(() =>
-      expect(clientsApi.fetchClientStatus).toHaveBeenCalledWith(mockEmail)
-    );
-
-    const sendButton = getByTestId(`send-${FORM_TYPE_LOCAL}-button`);
-    fireEvent.click(sendButton);
-    await findByText(`Failed to send ${FORM_TYPE_LOCAL} form`);
-    expect(sendButton).not.toBeDisabled();
-  });
-
   test("keeps the current status when the refresh after sending a form fails", async () => {
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 0,
       forms: { [FORM_TYPE]: { submitted: false, activeToken: false } } as never,
-    };
+    });
     vi.mocked(clientsApi.fetchClientStatus)
       .mockResolvedValueOnce({ ok: true, data: mockClientStatus })
-      .mockResolvedValueOnce({ ok: false, data: { error: "Refresh failed" } } as never);
+      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" } as never);
     vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: {} as never });
 
     const setClientFormsStatusLocal = vi.fn();
@@ -329,18 +282,16 @@ describe("Dashboard - handleSendForm", () => {
     const statusSpy = vi.fn();
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
-      data: {
-        exists: true,
-        clientStatus: "active" as const,
+      data: clientFormsStatus({
         inactive: false,
         formsCompleted: 0,
         forms: { [FORM_TYPE]: { submitted: false, activeToken: false } } as never,
-      },
+      }),
     });
     let failSend!: () => void;
     vi.mocked(formsApi.sendFormToken).mockReturnValue(
       new Promise((resolve) => {
-        failSend = () => resolve({ ok: false, data: { error: "Email delivery failed" } } as never);
+        failSend = () => resolve({ ok: false, error: "Email delivery failed" } as never);
       })
     );
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({

@@ -3,7 +3,7 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import BURNS from "./BURNS";
 import * as useBurnsFormModule from "../hooks/useBURNSForm";
-import * as becksBurnsHelpers from "../utils/becksBurnsHelpers";
+import * as submitHelpers from "../utils/submitFormWithToken";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 vi.mock("../components/QuestionnaireForm", () => ({
@@ -62,7 +62,7 @@ describe("BURNS component", () => {
   });
 
   test("renders InvalidTokenModal when showInvalidTokenModal becomes true", async () => {
-    vi.spyOn(becksBurnsHelpers, "submitFormWithToken").mockImplementation(
+    vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(
       (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (show: boolean) => void }) => {
         setShowInvalidTokenModal(true);
       }) as never
@@ -94,7 +94,7 @@ describe("BURNS component", () => {
 
   test("calls submitFormWithToken on valid submit", () => {
     const mockSubmitFn = vi.fn();
-    vi.spyOn(becksBurnsHelpers, "submitFormWithToken").mockImplementation(mockSubmitFn);
+    vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(mockSubmitFn);
 
     const { getByTestId } = render(
       <MemoryRouter initialEntries={["/burns/abc123"]}>

@@ -6,6 +6,7 @@ import { ClientProvider } from "../context/ClientProvider";
 import * as clientsApi from "../api/clientsFrontend";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 const EMAIL = "olivia@complete.com";
 
@@ -47,7 +48,7 @@ describe("Dashboard - Clear and navigating to the Summary", () => {
     vi.restoreAllMocks();
     vi.spyOn(clientsApi, "fetchClientStatus").mockResolvedValue({
       ok: true,
-      data: { exists: true, clientStatus: "active", inactive: false, formsCompleted: 0, forms: {} as never },
+      data: clientFormsStatus({ inactive: false, formsCompleted: 0 }),
     });
   });
 

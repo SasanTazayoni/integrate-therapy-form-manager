@@ -1,5 +1,5 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
-import type { ClientFormsStatus } from "../types/formStatusTypes";
+import type { ClientFormsStatus } from "../../backend/data/apiTypes";
 
 export type ClientContextType = {
   email: string;

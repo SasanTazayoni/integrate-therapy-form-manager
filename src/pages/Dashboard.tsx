@@ -71,10 +71,14 @@ export default function Dashboard() {
     setSuccessMessage("");
   };
 
+  const refreshClientStatus = async (clientEmail: string) => {
+    const result = await fetchClientStatus(clientEmail);
+    if (result.ok) setClientFormsStatus(result.data);
+  };
+
   const handleConfirmAddClient = async () => {
-    const normalizedEmail = normalizeEmail(email);
-    const { ok, data } = await addClient(normalizedEmail);
-    if (!ok) return setError(data.error || "Failed to add client");
+    const result = await addClient(normalizeEmail(email));
+    if (!result.ok) return setError(result.error);
 
     setError("");
     setShowAddClientPrompt(false);
@@ -94,18 +98,17 @@ export default function Dashboard() {
     setSuccessMessage("");
     setLoading(true);
 
-    const { ok, data } = await fetchClientStatus(normalizedEmail);
-    if (!ok) {
-      if (data.error === "Client not found") {
+    const result = await fetchClientStatus(normalizedEmail);
+    if (!result.ok) {
+      setClientFormsStatus(null);
+      if (result.status === 404) {
         setError(CLIENT_NOT_IN_DATABASE_MESSAGE);
         setShowAddClientPrompt(true);
-        setClientFormsStatus(null);
       } else {
-        setError(data.error || "Failed to fetch progress");
-        setClientFormsStatus(null);
+        setError(result.error);
       }
     } else {
-      setClientFormsStatus(data);
+      setClientFormsStatus(result.data);
       setShowAddClientPrompt(false);
       setSuccessMessage(
         `Retrieved data successfully for ${truncateEmail(normalizedEmail)}`
@@ -144,16 +147,13 @@ export default function Dashboard() {
     setFormActionLoading((previous) => ({ ...previous, [formType]: true }));
     setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
 
-    const { ok, data } = await sendFormToken(normalizedEmail, formType);
+    const result = await sendFormToken(normalizedEmail, formType);
 
-    if (!ok) {
+    if (!result.ok) {
       setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
-      setError(data.error || `Failed to send ${formType} form`);
+      setError(result.error);
     } else {
-      const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
-        normalizedEmail
-      );
-      if (fetchOk) setClientFormsStatus(updatedStatus);
+      await refreshClientStatus(normalizedEmail);
     }
 
     setFormActionLoading((previous) => ({ ...previous, [formType]: false }));
@@ -164,39 +164,27 @@ export default function Dashboard() {
 
     const normalizedEmail = normalizeEmail(confirmedEmail);
 
-    setFormActionLoading((previous) => {
-      const updated = { ...previous };
-      formTypes.forEach((type) => (updated[type] = true));
-      return updated;
-    });
-
-    try {
-      const { ok, data } = await sendMultipleFormTokens(normalizedEmail);
-
-      if (!ok) {
-        setError(data.error || "Failed to send multiple forms");
-        setSuccessMessage("");
-        return;
-      }
-
-      const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
-        normalizedEmail
-      );
-      if (fetchOk) setClientFormsStatus(updatedStatus);
-
-      setSuccessMessage("All eligible forms have been sent successfully");
-      setError("");
-    } catch (error) {
-      console.error("Error sending all forms:", error);
-      setError("Unexpected error occurred while sending all forms");
-      setSuccessMessage("");
-    } finally {
+    const setLoadingFor = (value: boolean) =>
       setFormActionLoading((previous) => {
         const updated = { ...previous };
-        formTypes.forEach((type) => (updated[type] = false));
+        formTypes.forEach((type) => (updated[type] = value));
         return updated;
       });
+
+    setLoadingFor(true);
+
+    const result = await sendMultipleFormTokens(normalizedEmail);
+
+    if (!result.ok) {
+      setError(result.error);
+      setSuccessMessage("");
+    } else {
+      await refreshClientStatus(normalizedEmail);
+      setSuccessMessage("All eligible forms have been sent successfully");
+      setError("");
     }
+
+    setLoadingFor(false);
   };
 
   const openRevokeModal = (formType: FormType) => {
@@ -226,14 +214,14 @@ export default function Dashboard() {
     setFormActionLoading((previous) => ({ ...previous, [formType]: true }));
     setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
 
-    const { ok, data } = await revokeFormToken(normalizedEmail, formType);
+    const result = await revokeFormToken(normalizedEmail, formType);
 
-    if (!ok) {
+    if (!result.ok) {
       setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
-      setError(data.error || `Failed to revoke ${formType} form`);
+      setError(result.error);
     } else {
       setClientFormsStatus(
-        updateFormStatus(formType, { activeToken: false, revokedAt: data.revokedAt ?? null })
+        updateFormStatus(formType, { activeToken: false, revokedAt: result.data.revokedAt })
       );
     }
 
@@ -245,76 +233,34 @@ export default function Dashboard() {
     if (!confirmedEmail) return setError("No confirmed email found!");
 
     setLoading(true);
-    try {
-      const { ok, data } = await deleteClient(confirmedEmail);
-      if (!ok) {
-        setError(data.error || "Failed to delete client");
-        setSuccessMessage("");
-        return;
-      }
-      handleClear();
-      setSuccessMessage(`Client ${confirmedEmail} deleted successfully`);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const result = await deleteClient(confirmedEmail);
+    setLoading(false);
 
-  const handleDeactivateClient = async () => {
-    if (loading) return;
-    if (!confirmedEmail) {
-      setError("No confirmed email found!");
+    if (!result.ok) {
+      setError(result.error);
+      setSuccessMessage("");
       return;
     }
-
-    setLoading(true);
-    try {
-      const { ok, data } = await deactivateClient(confirmedEmail);
-
-      if (!ok) {
-        setError(data.error || "Failed to deactivate client");
-        setSuccessMessage("");
-        return;
-      }
-
-      setSuccessMessage(`Client ${confirmedEmail} deactivated successfully`);
-      setError("");
-
-      const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
-        confirmedEmail
-      );
-      if (fetchOk) setClientFormsStatus(updatedStatus);
-    } finally {
-      setLoading(false);
-    }
+    handleClear();
+    setSuccessMessage(`Client ${confirmedEmail} deleted successfully`);
   };
 
-  const handleActivateClient = async () => {
+  const handleChangeClientStatus = async (activate: boolean) => {
     if (loading) return;
-    if (!confirmedEmail) {
-      setError("No confirmed email found!");
-      return;
-    }
+    if (!confirmedEmail) return setError("No confirmed email found!");
 
     setLoading(true);
-    try {
-      const { ok, data } = await activateClient(confirmedEmail);
+    const result = await (activate ? activateClient : deactivateClient)(confirmedEmail);
 
-      if (!ok) {
-        setError(data.error || "Failed to activate client");
-        setSuccessMessage("");
-        return;
-      }
-
-      setSuccessMessage(`Client ${confirmedEmail} activated successfully`);
+    if (!result.ok) {
+      setError(result.error);
+      setSuccessMessage("");
+    } else {
+      setSuccessMessage(`Client ${confirmedEmail} ${activate ? "activated" : "deactivated"} successfully`);
       setError("");
-
-      const { ok: fetchOk, data: updatedStatus } = await fetchClientStatus(
-        confirmedEmail
-      );
-      if (fetchOk) setClientFormsStatus(updatedStatus);
-    } finally {
-      setLoading(false);
+      await refreshClientStatus(confirmedEmail);
     }
+    setLoading(false);
   };
 
   return (
@@ -348,9 +294,7 @@ export default function Dashboard() {
           className="block mb-2 mt-4 text-sm font-medium text-center"
         >
           {clientFormsStatus
-            ? `Client Email — Forms completed: ${
-                clientFormsStatus.formsCompleted ?? 0
-              } / ${FORM_TYPES.length}`
+            ? `Client Email — Forms completed: ${clientFormsStatus.formsCompleted} / ${FORM_TYPES.length}`
             : "Please enter client email to check the progress"}
         </label>
 
@@ -373,11 +317,11 @@ export default function Dashboard() {
         />
 
         <ClientActions
-          disabled={!clientFormsStatus || !clientFormsStatus.exists}
+          disabled={!clientFormsStatus}
           isInactive={isInactive}
           onDeleteClient={handleDeleteClient}
-          onDeactivateClient={handleDeactivateClient}
-          onActivateClient={handleActivateClient}
+          onDeactivateClient={() => handleChangeClientStatus(false)}
+          onActivateClient={() => handleChangeClientStatus(true)}
           loading={loading || isFormActionInProgress}
         />
       </div>

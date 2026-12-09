@@ -15,6 +15,7 @@ import Dashboard from "./Dashboard";
 import { useClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -57,17 +58,18 @@ describe("Dashboard - handleConfirmAddClient", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: false,
-      data: { error: "Client not found" },
+      error: "Client not found",
+      status: 404,
     });
 
     vi.mocked(clientsApi.addClient).mockResolvedValueOnce({
       ok: true,
-      data: { exists: true, clientStatus: "active" as const, inactive: false, formsCompleted: 0, forms: {} as never },
+      data: { message: "Client added" },
     });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: true,
-      data: { exists: true, clientStatus: "active" as const, inactive: false, formsCompleted: 0, forms: {} as never },
+      data: clientFormsStatus({ inactive: false, formsCompleted: 0 }),
     });
 
     const { getByTestId } = render(
@@ -98,12 +100,13 @@ describe("Dashboard - handleConfirmAddClient", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: false,
-      data: { error: "Client not found" },
+      error: "Client not found",
+      status: 404,
     });
 
     vi.mocked(clientsApi.addClient).mockResolvedValueOnce({
       ok: false,
-      data: { error: "Failed to add client" },
+      error: "Failed to add client",
     });
 
     const { getByTestId, getByText } = render(
@@ -135,17 +138,18 @@ describe("Dashboard - handleConfirmAddClient", () => {
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: false,
-      data: { error: "Client not found" },
+      error: "Client not found",
+      status: 404,
     });
 
     vi.mocked(clientsApi.addClient).mockResolvedValueOnce({
       ok: true,
-      data: { exists: true, clientStatus: "active" as const, inactive: false, formsCompleted: 0, forms: {} as never },
+      data: { message: "Client added" },
     });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: true,
-      data: { exists: true, clientStatus: "active" as const, inactive: false, formsCompleted: 0, forms: {} as never },
+      data: clientFormsStatus({ inactive: false, formsCompleted: 0 }),
     });
 
     const { getByTestId, findByText } = render(
@@ -166,37 +170,5 @@ describe("Dashboard - handleConfirmAddClient", () => {
     fireEvent.click(addClientButton);
 
     await findByText(`Retrieved data successfully for ${mockEmail}`);
-  });
-
-  test("shows fallback error if addClient fails without error message", async () => {
-    const mockEmail = "test@example.com";
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
-      ok: false,
-      data: { error: "Client not found" },
-    });
-
-    vi.mocked(clientsApi.addClient).mockResolvedValueOnce({
-      ok: false,
-      data: { error: "" },
-    });
-
-    const { getByTestId, findByText } = render(
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    );
-
-    fireEvent.change(getByTestId("email-input"), {
-      target: { value: mockEmail },
-    });
-    fireEvent.click(getByTestId("check-button"));
-
-    const addClientButton = await waitFor(() =>
-      getByTestId("add-client-button")
-    );
-
-    fireEvent.click(addClientButton);
-    await findByText("Failed to add client");
   });
 });

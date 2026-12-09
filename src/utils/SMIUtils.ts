@@ -1,8 +1,4 @@
 import { SMI_BOUNDARIES, SMI_LABELS, type SmiScoreKey } from "../../backend/data/smiModes";
-import { classifyScore } from "../../backend/utils/classifyScore";
-
-export { classifyScore };
-
 export type BoundaryResult = {
   column: string | null;
   alignment: "left" | "center" | "right" | null;
@@ -15,13 +11,10 @@ export const SMI_COLUMNS = SMI_LABELS.slice(0, -1).map(
 const NO_RESULT: BoundaryResult = { column: null, alignment: null };
 
 export function classifyBoundaryAndAlignment(
-  scoreStr: string | null | undefined,
+  score: number | undefined,
   categoryKey: SmiScoreKey
 ): BoundaryResult {
-  if (!scoreStr) return NO_RESULT;
-
-  const score = parseFloat(scoreStr);
-  if (Number.isNaN(score)) return NO_RESULT;
+  if (score === undefined) return NO_RESULT;
 
   const boundaries = SMI_BOUNDARIES[categoryKey];
 

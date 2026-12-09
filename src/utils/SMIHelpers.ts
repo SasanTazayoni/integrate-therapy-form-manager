@@ -1,10 +1,5 @@
-import {
-  SMI_BOUNDARIES,
-  SMI_MODE_NAMES,
-  isReversedSmiScale,
-  type SmiScoreKey,
-} from "../../backend/data/smiModes";
-import { classifyScore } from "./SMIUtils";
+import { SMI_MODE_NAMES, isReversedSmiScale, type SmiScoreKey } from "../../backend/data/smiModes";
+import type { SmiSubmission } from "../../backend/data/apiTypes";
 
 export const shouldHighlight = (rating: string) =>
   ["high", "very high"].some((level) => rating.toLowerCase().includes(level));
@@ -20,18 +15,9 @@ export const getHighlightLevel = (rating: string): HighlightLevel => {
 export const smiModeLabel = (key: SmiScoreKey) =>
   isReversedSmiScale(key) ? `${SMI_MODE_NAMES[key]} *` : SMI_MODE_NAMES[key];
 
-export const getCellData = (
-  key: SmiScoreKey,
-  smiScores: Record<string, string | null>
-) => {
-  const rawScoreValue = smiScores[key];
-  if (!rawScoreValue) return null;
+export const getCellData = (key: SmiScoreKey, smi: SmiSubmission | null) => {
+  const entry = smi?.scores[key];
+  if (!entry) return null;
 
-  const score = parseFloat(rawScoreValue);
-  if (Number.isNaN(score)) return null;
-
-  const rating = classifyScore(score, SMI_BOUNDARIES[key]);
-  const highlightLevel = getHighlightLevel(rating);
-
-  return { score, rating, display: `${score} (${rating})`, highlightLevel };
+  return { display: `${entry.score} (${entry.label})`, highlightLevel: getHighlightLevel(entry.label) };
 };

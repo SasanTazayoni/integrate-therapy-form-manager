@@ -1,10 +1,10 @@
 import { Loader2 } from "lucide-react";
-import type { FormStatus } from "../types/formStatusTypes";
+import type { FormProgress } from "../../backend/data/apiTypes";
 import type { FormType } from "../constants/formTypes";
 import { formatDate } from "../utils/formatDate";
 
 type Props = {
-  status?: FormStatus;
+  status?: FormProgress;
   formType: FormType;
   formActionLoading: Record<FormType, boolean>;
   clientInactive: boolean;

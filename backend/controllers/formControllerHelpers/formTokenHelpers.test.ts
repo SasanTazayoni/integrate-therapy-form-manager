@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
-import { getValidFormByToken, validateTokenOrFail } from "./formTokenHelpers";
+import { getValidFormByToken, requireValidForm } from "./formTokenHelpers";
 import prisma from "../../prisma/client";
 import { isFormTokenUsable } from "../../utils/formUtils";
 import { hashToken } from "../../utils/tokens";
-import type { Response } from "express";
+import { InvalidTokenError } from "../../utils/httpErrors";
 
 vi.mock("../../prisma/client", () => {
   return {
@@ -23,10 +23,6 @@ const mockPrisma = prisma as unknown as {
   form: { findUnique: Mock };
 };
 
-type MockResponse = {
-  status: Mock;
-  json: Mock;
-};
 
 describe("getValidFormByToken", () => {
   const mockForm = { id: 1, token: "abc123", client: { status: "active" } };
@@ -76,44 +72,26 @@ describe("getValidFormByToken", () => {
   });
 });
 
-describe("validateTokenOrFail", () => {
+describe("requireValidForm", () => {
   const mockForm = { id: 1, token: "abc123", client: { status: "active" } };
-  const mockRes: MockResponse = {
-    status: vi.fn().mockReturnThis(),
-    json: vi.fn(),
-  };
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test("returns null and sends 403 if form is invalid", async () => {
+  test("throws an INVALID_TOKEN error if the token does not give a usable form", async () => {
     mockPrisma.form.findUnique.mockResolvedValue(null);
-    const result = await validateTokenOrFail("abc123", mockRes as unknown as Response);
-    expect(result).toBeNull();
-    expect(mockRes.status).toHaveBeenCalledWith(403);
-    expect(mockRes.json).toHaveBeenCalledWith({
-      error: "Token is invalid or expired",
-      code: "INVALID_TOKEN",
-    });
-  });
 
-  test("returns null and sends 403 if the client has been deactivated", async () => {
-    mockPrisma.form.findUnique.mockResolvedValue({
-      ...mockForm,
-      client: { status: "inactive" },
-    });
-    vi.mocked(isFormTokenUsable).mockReturnValue(true);
-    const result = await validateTokenOrFail("abc123", mockRes as unknown as Response);
-    expect(result).toBeNull();
-    expect(mockRes.status).toHaveBeenCalledWith(403);
+    const error = await requireValidForm("abc123").catch((error) => error);
+
+    expect(error).toBeInstanceOf(InvalidTokenError);
+    expect(error).toMatchObject({ status: 403, code: "INVALID_TOKEN", message: "Token is invalid or expired" });
   });
 
   test("returns the form if token is valid", async () => {
     mockPrisma.form.findUnique.mockResolvedValue(mockForm);
     vi.mocked(isFormTokenUsable).mockReturnValue(true);
-    const result = await validateTokenOrFail("abc123", mockRes as unknown as Response);
-    expect(result).toBe(mockForm);
-    expect(mockRes.status).not.toHaveBeenCalled();
+
+    await expect(requireValidForm("abc123")).resolves.toBe(mockForm);
   });
 });

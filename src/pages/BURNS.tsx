@@ -8,7 +8,7 @@ import useBurnsForm from "../hooks/useBURNSForm";
 import BurnsQuestions from "../components/BurnsQuestions";
 import { submitBurnsForm } from "../api/formsFrontend";
 import Button from "../components/Button";
-import { submitFormWithToken } from "../utils/becksBurnsHelpers";
+import { submitFormWithToken } from "../utils/submitFormWithToken";
 
 const BURNS = () => {
   const { token } = useParams<{ token: string }>();

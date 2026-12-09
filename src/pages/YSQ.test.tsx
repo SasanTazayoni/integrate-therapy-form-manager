@@ -3,7 +3,8 @@ import { render, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import YSQ from "../pages/YSQ";
 import * as useYSQFormHook from "../hooks/useYSQForm";
-import * as YSQHelpers from "../utils/YSQHelpers";
+import * as submitHelpers from "../utils/submitFormWithToken";
+import { submitYSQForm } from "../api/formsFrontend";
 import * as YSQQuestions from "../components/YSQQuestions";
 import YSQEmotionalDeprivation from "../data/YSQEmotionalDeprivation";
 
@@ -118,7 +119,7 @@ describe("YSQ Component", () => {
 
   test("renders InvalidTokenModal when token triggers INVALID_TOKEN", async () => {
     vi.spyOn(useYSQFormHook, "default").mockReturnValue(baseYSQForm);
-    vi.spyOn(YSQHelpers, "submitYSQWithToken").mockImplementation(
+    vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(
       (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (show: boolean) => void }) => {
         setShowInvalidTokenModal(true);
       }) as never
@@ -183,7 +184,7 @@ describe("YSQ Component", () => {
     expect(handleResetClick).toHaveBeenCalled();
   });
 
-  test("submitYSQWithToken called with correct arguments and navigate is functional", async () => {
+  test("submits the YSQ answers with the token through the shared submit helper", async () => {
     const mockSetFormError = vi.fn();
 
     vi.spyOn(useYSQFormHook, "default").mockReturnValue({
@@ -193,7 +194,7 @@ describe("YSQ Component", () => {
     });
 
     const mockSubmit = vi
-      .spyOn(YSQHelpers, "submitYSQWithToken")
+      .spyOn(submitHelpers, "submitFormWithToken")
       .mockImplementation((({
         navigate,
       }: {
@@ -215,6 +216,7 @@ describe("YSQ Component", () => {
       const args = mockSubmit.mock.calls[0]![0];
       expect(args.token).toBe("dummy-token");
       expect(args.answers).toEqual({ 1: 1, 2: 2 });
+      expect(args.submitFn).toBe(submitYSQForm);
       expect(args.setFormError).toBe(mockSetFormError);
       expect(typeof args.setShowInvalidTokenModal).toBe("function");
       expect(typeof args.navigate).toBe("function");

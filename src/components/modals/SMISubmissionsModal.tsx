@@ -3,37 +3,25 @@ import { Loader } from "lucide-react";
 import { useClientContext } from "../../context/ClientContext";
 import { fetchAllSmiForms } from "../../api/formsFrontend";
 import { formatDate } from "../../utils/formatDate";
-import { isSmiScoreKey } from "../../../backend/data/smiModes";
+import type { SmiHistoryResponse, SmiSubmission } from "../../../backend/data/apiTypes";
 import Modal from "../Modal";
 import Button from "../Button";
 
 type SMISubmissionsModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  setLocalSmiScores: React.Dispatch<
-    React.SetStateAction<Record<string, string | null>>
-  >;
-  setLocalSmiSubmittedAt: React.Dispatch<
-    React.SetStateAction<string | undefined>
-  >;
+  onSelect: (submission: SmiSubmission) => void;
 };
 
 export default function SMISubmissionsModal({
   isOpen,
   onClose,
-  setLocalSmiScores,
-  setLocalSmiSubmittedAt,
+  onSelect,
 }: SMISubmissionsModalProps) {
   const { email } = useClientContext();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [smiForms, setSmiForms] = useState<
-    {
-      id: string;
-      submittedAt: string;
-      smiScores: Record<string, number | null>;
-    }[]
-  >([]);
+  const [smiForms, setSmiForms] = useState<SmiHistoryResponse["smiForms"]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,52 +36,17 @@ export default function SMISubmissionsModal({
       setLoading(true);
       setError(null);
 
-      try {
-        const result = await fetchAllSmiForms(email);
-        const forms = result.data.smiForms ?? [];
+      const result = await fetchAllSmiForms(email);
+      const forms = result.ok ? result.data.smiForms : [];
 
-        if (result.ok) {
-          if (forms.length === 0) {
-            setSmiForms([]);
-            setError("No SMI submissions found.");
-          } else {
-            setSmiForms(
-              forms.map((smiForm) => ({
-                id: smiForm.id,
-                submittedAt: smiForm.submittedAt,
-                smiScores: smiForm.smiScores,
-              })),
-            );
-          }
-        } else {
-          setError("Failed to fetch SMI submissions.");
-          setSmiForms([]);
-        }
-      } catch {
-        setError("Failed to fetch SMI submissions.");
-        setSmiForms([]);
-      } finally {
-        setLoading(false);
-      }
+      setSmiForms(forms);
+      if (!result.ok) setError("Failed to fetch SMI submissions.");
+      else if (forms.length === 0) setError("No SMI submissions found.");
+      setLoading(false);
     };
 
     fetchForms();
   }, [isOpen, email]);
-
-  const handleSelect = (form: {
-    submittedAt: string;
-    smiScores: Record<string, number | null>;
-  }) => {
-    const normalizedScores: Record<string, string | null> = {};
-
-    Object.entries(form.smiScores).forEach(([shortKey, value]) => {
-      const fullKey = `smi_${shortKey}_score`;
-      if (isSmiScoreKey(fullKey)) normalizedScores[fullKey] = value != null ? String(value) : null;
-    });
-
-    setLocalSmiScores(normalizedScores);
-    setLocalSmiSubmittedAt(form.submittedAt);
-  };
 
   if (!isOpen) return null;
 
@@ -132,26 +85,18 @@ export default function SMISubmissionsModal({
 
       {!loading && smiForms.length > 0 && (
         <ul className="space-y-2 mb-2" data-testid="smi-form-list">
-          {smiForms.map((form) => {
-            const disabled = Object.keys(form.smiScores).length === 0;
-            return (
-              <li key={form.id} data-testid={`smi-form-${form.id}`}>
-                <button
-                  type="button"
-                  onClick={() => handleSelect(form)}
-                  disabled={disabled}
-                  className={`bg-transparent border-0 p-0 ${
-                    disabled
-                      ? "cursor-not-allowed text-gray-400"
-                      : "cursor-pointer text-blue-500 hover:text-blue-700"
-                  }`}
-                  data-testid={`smi-form-item-${form.id}`}
-                >
-                  {formatDate(form.submittedAt)}
-                </button>
-              </li>
-            );
-          })}
+          {smiForms.map((form) => (
+            <li key={form.id} data-testid={`smi-form-${form.id}`}>
+              <button
+                type="button"
+                onClick={() => onSelect(form)}
+                className="bg-transparent border-0 p-0 cursor-pointer text-blue-500 hover:text-blue-700"
+                data-testid={`smi-form-item-${form.id}`}
+              >
+                {formatDate(form.submittedAt)}
+              </button>
+            </li>
+          ))}
         </ul>
       )}
 

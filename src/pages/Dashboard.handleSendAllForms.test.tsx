@@ -22,6 +22,7 @@ import * as ClientContextModule from "../context/ClientContext";
 import * as formsApi from "../api/formsFrontend";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -68,7 +69,7 @@ describe("Dashboard - handleSendAllForms", () => {
       clientFormsStatus: null,
       setClientFormsStatus: setClientFormsStatusMock,
     }));
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: true, data: {} as never });
+    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: true, data: clientFormsStatus() });
   });
 
   test("button does nothing if confirmedEmail is missing", async () => {
@@ -85,6 +86,7 @@ describe("Dashboard - handleSendAllForms", () => {
   });
 
   test("send all button does nothing if clientFormsStatus is missing", async () => {
+    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({ ok: false, error: "Client not found", status: 404 });
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "test@example.com",
       setEmail: setEmailMock,
@@ -108,9 +110,7 @@ describe("Dashboard - handleSendAllForms", () => {
     const mockEmail = "TEST@Example.com";
     const normalizedEmail = mockEmail.toLowerCase();
 
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
       forms: {
@@ -119,7 +119,7 @@ describe("Dashboard - handleSendAllForms", () => {
         BECKS: { activeToken: false, submitted: false },
         BURNS: { activeToken: false, submitted: false },
       } as never,
-    };
+    });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
@@ -176,9 +176,7 @@ describe("Dashboard - handleSendAllForms", () => {
     const mockEmail = "TEST@Example.com";
     const normalizedEmail = mockEmail.toLowerCase();
 
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
       forms: {
@@ -187,7 +185,7 @@ describe("Dashboard - handleSendAllForms", () => {
         BECKS: { activeToken: false, submitted: false },
         BURNS: { activeToken: false, submitted: false },
       } as never,
-    };
+    });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
@@ -196,140 +194,8 @@ describe("Dashboard - handleSendAllForms", () => {
 
     vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({
       ok: false,
-      data: { error: "Failed to send multiple forms" },
+      error: "Failed to send multiple forms",
     });
-
-    const setEmailMockLocal = vi.fn();
-    const setClientFormsStatusMockLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
-      email: "",
-      clientFormsStatus: null,
-      setEmail: setEmailMockLocal,
-      setClientFormsStatus: setClientFormsStatusMockLocal,
-    }));
-
-    const { getByTestId } = render(
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    );
-
-    const emailInput = getByTestId("email-input");
-    fireEvent.change(emailInput, { target: { value: mockEmail } });
-
-    const checkButton = getByTestId("check-button");
-    fireEvent.click(checkButton);
-
-    await waitFor(() => {
-      expect(clientsApi.fetchClientStatus).toHaveBeenCalledWith(
-        normalizedEmail
-      );
-    });
-
-    const sendAllButton = getByTestId("send-all-forms-button");
-    fireEvent.click(sendAllButton);
-
-    await waitFor(() => {
-      const errorMessage = getByTestId("error-message");
-      expect(errorMessage).toHaveTextContent("Failed to send multiple forms");
-    });
-
-    await waitFor(() => {
-      expect(sendAllButton).not.toBeDisabled();
-    });
-  });
-
-  test("displays unexpected error if sendMultipleFormTokens throws", async () => {
-    const mockEmail = "TEST@Example.com";
-    const normalizedEmail = mockEmail.toLowerCase();
-
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
-      inactive: false,
-      formsCompleted: 0,
-      forms: {
-        YSQ: { activeToken: false, submitted: false },
-        SMI: { activeToken: false, submitted: false },
-        BECKS: { activeToken: false, submitted: false },
-        BURNS: { activeToken: false, submitted: false },
-      } as never,
-    };
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
-      ok: true,
-      data: mockClientStatus,
-    });
-
-    vi.mocked(formsApi.sendMultipleFormTokens).mockImplementation(() => {
-      throw new Error("Network failure");
-    });
-
-    const setEmailMockLocal = vi.fn();
-    const setClientFormsStatusMockLocal = vi.fn();
-    vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
-      email: "",
-      clientFormsStatus: null,
-      setEmail: setEmailMockLocal,
-      setClientFormsStatus: setClientFormsStatusMockLocal,
-    }));
-
-    const { getByTestId } = render(
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    );
-
-    const emailInput = getByTestId("email-input");
-    fireEvent.change(emailInput, { target: { value: mockEmail } });
-
-    const checkButton = getByTestId("check-button");
-    fireEvent.click(checkButton);
-
-    await waitFor(() => {
-      expect(clientsApi.fetchClientStatus).toHaveBeenCalledWith(
-        normalizedEmail
-      );
-    });
-
-    const sendAllButton = getByTestId("send-all-forms-button");
-    fireEvent.click(sendAllButton);
-
-    await waitFor(() => {
-      const errorMessage = getByTestId("error-message");
-      expect(errorMessage).toHaveTextContent(
-        "Unexpected error occurred while sending all forms"
-      );
-    });
-
-    await waitFor(() => {
-      expect(sendAllButton).not.toBeDisabled();
-    });
-  });
-
-  test("displays fallback error if sendMultipleFormTokens returns ok: false without message", async () => {
-    const mockEmail = "TEST@Example.com";
-    const normalizedEmail = mockEmail.toLowerCase();
-
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
-      inactive: false,
-      formsCompleted: 0,
-      forms: {
-        YSQ: { activeToken: false, submitted: false },
-        SMI: { activeToken: false, submitted: false },
-        BECKS: { activeToken: false, submitted: false },
-        BURNS: { activeToken: false, submitted: false },
-      } as never,
-    };
-
-    vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
-      ok: true,
-      data: mockClientStatus,
-    });
-
-    vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: false, data: { error: "" } });
 
     const setEmailMockLocal = vi.fn();
     const setClientFormsStatusMockLocal = vi.fn();
@@ -372,16 +238,14 @@ describe("Dashboard - handleSendAllForms", () => {
   });
 
   test("keeps the current status when the refresh after sending all forms fails", async () => {
-    const mockClientStatus = {
-      exists: true,
-      clientStatus: "active" as const,
+    const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 0,
       forms: { YSQ: { activeToken: false, submitted: false }, SMI: { activeToken: false, submitted: false }, BECKS: { activeToken: false, submitted: false }, BURNS: { activeToken: false, submitted: false } } as never,
-    };
+    });
     vi.mocked(clientsApi.fetchClientStatus)
       .mockResolvedValueOnce({ ok: true, data: mockClientStatus })
-      .mockResolvedValueOnce({ ok: false, data: { error: "Refresh failed" } } as never);
+      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" } as never);
     vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: {} as never });
 
     const setClientFormsStatusLocal = vi.fn();

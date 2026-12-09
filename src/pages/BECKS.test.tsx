@@ -2,7 +2,7 @@ import { render, fireEvent } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import BECKS from "./BECKS";
 import * as useBecksFormModule from "../hooks/useBECKSForm";
-import * as becksBurnsHelpers from "../utils/becksBurnsHelpers";
+import * as submitHelpers from "../utils/submitFormWithToken";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 type BecksFormReturn = ReturnType<typeof useBecksFormModule.default>;
@@ -54,13 +54,13 @@ describe("BECKS component", () => {
     mockSubmitFn = vi.fn();
     mockSetFormError = vi.fn();
 
-    vi.spyOn(becksBurnsHelpers, "submitFormWithToken").mockImplementation(
+    vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(
       mockSubmitFn
     );
   });
 
   test("renders InvalidTokenModal when showInvalidTokenModal becomes true", async () => {
-    vi.spyOn(becksBurnsHelpers, "submitFormWithToken").mockImplementation(
+    vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(
       (({ setShowInvalidTokenModal }: { setShowInvalidTokenModal: (show: boolean) => void }) => {
         setShowInvalidTokenModal(true);
       }) as never

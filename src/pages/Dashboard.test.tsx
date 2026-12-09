@@ -8,6 +8,7 @@ import { fetchClientStatus } from "../api/clientsFrontend";
 import { sendFormToken, sendMultipleFormTokens } from "../api/formsFrontend";
 import validateEmail from "../utils/validators";
 import { normalizeEmail } from "../utils/normalizeEmail";
+import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext");
 vi.mock("../api/clientsFrontend");
@@ -52,22 +53,7 @@ vi.mock("../components/modals/RevokeConfirmModal", () => ({
   default: () => <div data-testid="revoke-modal" />,
 }));
 
-const mockClientFormsStatus = {
-  clientExists: true,
-  exists: true,
-  clientName: "Alice",
-  clientDob: undefined,
-  inactive: false,
-  formsCompleted: 0,
-  clientStatus: "active" as const,
-  forms: {
-    YSQ: { submitted: false, activeToken: false },
-    SMI: { submitted: false, activeToken: false },
-    BECKS: { submitted: false, activeToken: false },
-    BURNS: { submitted: false, activeToken: false },
-  },
-  scores: { bdi: null, bai: null, ysq: {}, ysq456: {}, smi: {} },
-};
+const mockClientFormsStatus = clientFormsStatus({ clientName: "Alice" });
 
 describe("Dashboard", () => {
   beforeEach(() => {
@@ -107,7 +93,7 @@ describe("Dashboard", () => {
   test("handleSendForm does nothing if form action already loading for that type", async () => {
     const { getByTestId } = await renderWithConfirmedEmail();
 
-    let resolveFirst: (value: { ok: true; data: Record<string, never> }) => void;
+    let resolveFirst: (value: Awaited<ReturnType<typeof sendFormToken>>) => void;
     vi.mocked(sendFormToken).mockImplementation(
       () => new Promise((resolve) => { resolveFirst = resolve; })
     );
@@ -120,6 +106,6 @@ describe("Dashboard", () => {
 
     expect(sendFormToken).toHaveBeenCalledTimes(1);
 
-    resolveFirst!({ ok: true, data: {} });
+    resolveFirst!({ ok: true, data: { message: "Form sent via email" } });
   });
 });

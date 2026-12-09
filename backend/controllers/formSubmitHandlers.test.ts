@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import type { Request, Response } from "express";
 import prisma from "../prisma/client";
-import { getValidFormByToken } from "./formControllerHelpers/formTokenHelpers";
+import { requireValidForm } from "./formControllerHelpers/formTokenHelpers";
 import {
   submitBecksForm,
   submitBurnsForm,
@@ -9,13 +9,14 @@ import {
   submitSMIForm,
 } from "./formSubmitHandlers";
 import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
+import { InvalidTokenError } from "../utils/httpErrors";
 
 vi.mock("../prisma/client", () => ({
   default: { $transaction: vi.fn() },
 }));
 
 vi.mock("./formControllerHelpers/formTokenHelpers", () => ({
-  getValidFormByToken: vi.fn(),
+  requireValidForm: vi.fn(),
 }));
 
 const tx = {
@@ -69,7 +70,7 @@ beforeEach(() => {
 
 describe.each(handlers)("$name submission", ({ name, handler, model, answers, expected }) => {
   test("scores the answers and saves the result with the form in one transaction", async () => {
-    vi.mocked(getValidFormByToken).mockResolvedValue(validForm(name) as never);
+    vi.mocked(requireValidForm).mockResolvedValue(validForm(name) as never);
     const response = res();
     await handler(req({ token: "tok", answers }), response);
 
@@ -88,11 +89,11 @@ describe.each(handlers)("$name submission", ({ name, handler, model, answers, ex
     expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "form_submitted", client_id: "client-1", form_id: "form-1", form_type: name }],
     });
-    expect(response.json).toHaveBeenCalledWith({ success: true });
+    expect(response.json).toHaveBeenCalledWith({ message: "Form submitted" });
   });
 
   test("rejects a link for a different questionnaire", async () => {
-    vi.mocked(getValidFormByToken).mockResolvedValue(
+    vi.mocked(requireValidForm).mockResolvedValue(
       validForm(name === "YSQ" ? "SMI" : "YSQ") as never
     );
     const response = res();
@@ -104,7 +105,7 @@ describe.each(handlers)("$name submission", ({ name, handler, model, answers, ex
   });
 
   test("rejects incomplete answers without saving anything", async () => {
-    vi.mocked(getValidFormByToken).mockResolvedValue(validForm(name) as never);
+    vi.mocked(requireValidForm).mockResolvedValue(validForm(name) as never);
     const [firstId] = Object.keys(answers);
     const incomplete = { ...answers };
     delete incomplete[firstId as keyof typeof incomplete];
@@ -131,14 +132,14 @@ describe("shared submission behaviour", () => {
   });
 
   test("returns 403 for an invalid, expired or used link", async () => {
-    vi.mocked(getValidFormByToken).mockResolvedValue(null);
+    vi.mocked(requireValidForm).mockRejectedValue(new InvalidTokenError());
     const response = res();
     await submitBecksForm(req({ token: "tok", answers: fill(BDI_ITEM_IDS, 0) }), response);
     expect(response.status).toHaveBeenCalledWith(403);
   });
 
   test("returns 403 and saves no result if the form closed between checking and saving", async () => {
-    vi.mocked(getValidFormByToken).mockResolvedValue(validForm("BECKS") as never);
+    vi.mocked(requireValidForm).mockResolvedValue(validForm("BECKS") as never);
     tx.form.updateMany.mockResolvedValue({ count: 0 });
     const response = res();
     await submitBecksForm(req({ token: "tok", answers: fill(BDI_ITEM_IDS, 0) }), response);
@@ -151,7 +152,7 @@ describe("shared submission behaviour", () => {
 
   test("returns 500 if saving fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(getValidFormByToken).mockResolvedValue(validForm("BECKS") as never);
+    vi.mocked(requireValidForm).mockResolvedValue(validForm("BECKS") as never);
     tx.bdiResult.create.mockRejectedValueOnce(new Error("DB error"));
     const response = res();
     await submitBecksForm(req({ token: "tok", answers: fill(BDI_ITEM_IDS, 0) }), response);

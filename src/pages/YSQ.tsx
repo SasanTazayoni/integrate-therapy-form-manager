@@ -26,7 +26,9 @@ import useYSQForm from "../hooks/useYSQForm";
 import Question from "../components/YSQQuestions";
 import YSQInstructions from "../components/YSQInstructions";
 import Button from "../components/Button";
-import { YSQSchema, submitYSQWithToken } from "../utils/YSQHelpers";
+import type { YSQSchema } from "../utils/YSQHelpers";
+import { submitYSQForm } from "../api/formsFrontend";
+import { submitFormWithToken } from "../utils/submitFormWithToken";
 import RatingScaleTooltip from "../components/RatingScaleTooltip";
 
 const YSQ_SCHEMAS: YSQSchema[] = [
@@ -97,9 +99,10 @@ const YSQ = () => {
   };
 
   const onValidSubmit = () =>
-    submitYSQWithToken({
+    submitFormWithToken({
       token,
       answers,
+      submitFn: submitYSQForm,
       setFormError,
       setShowInvalidTokenModal,
       navigate,

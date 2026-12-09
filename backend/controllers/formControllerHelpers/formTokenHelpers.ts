@@ -2,7 +2,7 @@ import { ClientStatus } from "../../generated/prisma/client";
 import prisma from "../../prisma/client";
 import { isFormTokenUsable } from "../../utils/formUtils";
 import { hashToken } from "../../utils/tokens";
-import { Response } from "express";
+import { InvalidTokenError } from "../../utils/httpErrors";
 
 export async function getValidFormByToken(token: string) {
   if (!token) return null;
@@ -21,16 +21,8 @@ export async function getValidFormByToken(token: string) {
   return form;
 }
 
-export async function validateTokenOrFail(token: string, res: Response) {
+export async function requireValidForm(token: string) {
   const form = await getValidFormByToken(token);
-
-  if (!form) {
-    res.status(403).json({
-      error: "Token is invalid or expired",
-      code: "INVALID_TOKEN",
-    });
-    return null;
-  }
-
+  if (!form) throw new InvalidTokenError();
   return form;
 }

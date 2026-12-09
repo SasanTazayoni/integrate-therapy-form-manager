@@ -11,7 +11,6 @@ import { BECKS_MODERATE_MAX } from "../../backend/utils/becksScoreUtils";
 import { BURNS_MODERATE_MAX } from "../../backend/utils/burnsScoreUtils";
 import { useNavigate } from "react-router-dom";
 import { useClientContext } from "../context/ClientContext";
-import { parseScore } from "../utils/parseScores";
 import Button from "../components/Button";
 
 const FormResultsSummary = () => {
@@ -19,12 +18,8 @@ const FormResultsSummary = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { clientFormsStatus } = useClientContext();
-  const [localSmiScores, setLocalSmiScores] = useState(
-    clientFormsStatus?.scores?.smi ?? {}
-  );
-  const [localSmiSubmittedAt, setLocalSmiSubmittedAt] = useState(
-    clientFormsStatus?.forms?.SMI?.submittedAt
-  );
+  const scores = clientFormsStatus?.scores;
+  const [displayedSmi, setDisplayedSmi] = useState(scores?.smi ?? null);
 
   const navigate = useNavigate();
 
@@ -41,14 +36,8 @@ const FormResultsSummary = () => {
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
 
-  const ysqSubmittedAt = clientFormsStatus?.forms?.YSQ?.submittedAt;
-
-  const { score: bdiScore, label: bdiLabel } = parseScore(
-    clientFormsStatus?.scores?.bdi?.bdi_score ?? null
-  );
-  const { score: baiScore, label: baiLabel } = parseScore(
-    clientFormsStatus?.scores?.bai?.bai_score ?? null
-  );
+  const bdi = scores?.bdi;
+  const bai = scores?.bai;
 
   return (
     <ProtectedAccess>
@@ -99,36 +88,30 @@ const FormResultsSummary = () => {
 
         <SMIModesTable
           openModal={openModal}
-          submittedAt={localSmiSubmittedAt}
-          smiScores={localSmiScores}
-          setLocalSmiScores={setLocalSmiScores}
-          setLocalSmiSubmittedAt={setLocalSmiSubmittedAt}
+          smi={displayedSmi}
+          onSelectSubmission={setDisplayedSmi}
         />
 
         <YSQSchemasTable
           selectedColumn={selectedColumn}
           onHeaderClick={onHeaderClick}
           onHeaderRightClick={onHeaderRightClick}
-          ysqSubmittedAt={
-            ysqSubmittedAt ? new Date(ysqSubmittedAt).toISOString() : undefined
-          }
-          ysqScores={clientFormsStatus?.scores?.ysq}
-          ysq456Scores={clientFormsStatus?.scores?.ysq456}
+          ysq={scores?.ysq}
         />
 
         <section className="score-cards-container flex flex-row justify-center items-center gap-4 max-w-xl lg:max-w-2xl mx-auto">
           {[
             {
               title: "BAI",
-              value: baiScore !== null ? `${baiScore} (${baiLabel})` : "___",
-              submittedAt: clientFormsStatus?.forms.BURNS?.submittedAt,
-              highlight: baiScore !== null && baiScore > BURNS_MODERATE_MAX,
+              value: bai ? `${bai.score} (${bai.label})` : "___",
+              submittedAt: bai?.submittedAt,
+              highlight: !!bai && bai.score > BURNS_MODERATE_MAX,
             },
             {
               title: "BDI",
-              value: bdiScore !== null ? `${bdiScore} (${bdiLabel})` : "___",
-              submittedAt: clientFormsStatus?.forms.BECKS?.submittedAt,
-              highlight: bdiScore !== null && bdiScore > BECKS_MODERATE_MAX,
+              value: bdi ? `${bdi.score} (${bdi.label})` : "___",
+              submittedAt: bdi?.submittedAt,
+              highlight: !!bdi && bdi.score > BECKS_MODERATE_MAX,
             },
           ].map(({ title, value, submittedAt, highlight }) => (
             <ScoreCard
@@ -144,8 +127,7 @@ const FormResultsSummary = () => {
         <SMISummaryModal
           isOpen={isModalOpen}
           onClose={closeModal}
-          smiScores={localSmiScores}
-          submittedAt={localSmiSubmittedAt}
+          smi={displayedSmi}
           clientName={clientFormsStatus?.clientName}
           clientDob={clientFormsStatus?.clientDob}
         />

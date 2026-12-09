@@ -1,8 +1,8 @@
 import type { FormType } from "../constants/formTypes";
-import type { ClientFormsStatus, FormStatus } from "../types/formStatusTypes";
+import type { ClientFormsStatus, FormProgress } from "../../backend/data/apiTypes";
 
 export const updateFormStatus =
-  (formType: FormType, changes: Partial<FormStatus>) =>
+  (formType: FormType, changes: Partial<FormProgress>) =>
   (previous: ClientFormsStatus | null): ClientFormsStatus | null =>
     previous && {
       ...previous,

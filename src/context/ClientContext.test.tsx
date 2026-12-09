@@ -2,7 +2,7 @@ import { render, act } from "@testing-library/react";
 import { describe, test, expect } from "vitest";
 import { useClientContext } from "./ClientContext";
 import { ClientProvider } from "./ClientProvider";
-import type { ClientFormsStatus } from "../types/formStatusTypes";
+import type { ClientFormsStatus } from "../../backend/data/apiTypes";
 
 describe("ClientContext", () => {
   test("throws error if used outside provider", () => {

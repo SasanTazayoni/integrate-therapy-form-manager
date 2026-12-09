@@ -122,15 +122,16 @@ describe("getClientFormsStatus", () => {
 
     const result = await getClientFormsStatus("test@example.com");
 
-    expect(result.clientExists).toBe(true);
     expect(result.clientName).toBe("Alice");
-    expect(result.scores!.bdi).toEqual({
-      bdi_score: `${BECKS_NORMAL_MAX}-${getBecksScoreCategory(BECKS_NORMAL_MAX)}`,
-      submitted_at: "2024-01-01T00:00:00.000Z",
+    expect(result.scores.bdi).toEqual({
+      score: BECKS_NORMAL_MAX,
+      label: getBecksScoreCategory(BECKS_NORMAL_MAX),
+      submittedAt: "2024-01-01T00:00:00.000Z",
     });
-    expect(result.scores!.bai).toEqual({
-      bai_score: `${BURNS_BORDERLINE_MAX}-${getBurnsScoreCategory(BURNS_BORDERLINE_MAX)}`,
-      submitted_at: "2024-02-01T00:00:00.000Z",
+    expect(result.scores.bai).toEqual({
+      score: BURNS_BORDERLINE_MAX,
+      label: getBurnsScoreCategory(BURNS_BORDERLINE_MAX),
+      submittedAt: "2024-02-01T00:00:00.000Z",
     });
   });
 
@@ -140,16 +141,16 @@ describe("getClientFormsStatus", () => {
       makeForm({ id: "new", status: "submitted", submitted_at: new Date("2024-06-01"), bdiResult: { bdi_score: BECKS_MILD_MAX } }),
     ]);
     const result = await getClientFormsStatus("test@example.com");
-    expect(result.scores!.bdi?.bdi_score).toBe(`${BECKS_MILD_MAX}-${getBecksScoreCategory(BECKS_MILD_MAX)}`);
+    expect(result.scores.bdi).toMatchObject({ score: BECKS_MILD_MAX, label: getBecksScoreCategory(BECKS_MILD_MAX) });
   });
 
-  test("returns null scores and empty score maps when nothing has been submitted", async () => {
+  test("returns null scores when nothing has been submitted", async () => {
     setup([makeForm({ form_type: "BECKS" })]);
     const result = await getClientFormsStatus("test@example.com");
-    expect(result.scores).toEqual({ bdi: null, bai: null, ysq: {}, ysq456: {}, smi: { submitted_at: null } });
+    expect(result.scores).toEqual({ bdi: null, bai: null, ysq: null, smi: null });
   });
 
-  test("YSQ raw totals are plain numbers; only 4/5/6 scores carry a rating", async () => {
+  test("YSQ raw totals are plain numbers; only 4/5/6 scores carry a label", async () => {
     const ysqResult = Object.fromEntries(
       YSQ_SCHEMAS.flatMap((code, index) => [
         [`ysq_${code}_score`, 20 + index],
@@ -162,11 +163,10 @@ describe("getClientFormsStatus", () => {
 
     for (const [index, code] of YSQ_SCHEMAS.entries()) {
       const score456 = index === 0 ? 0 : 10 + index;
-      expect(result.scores!.ysq[`ysq_${code}_score`]).toBe(String(20 + index));
-      expect(result.scores!.ysq456[`ysq_${code}_456`]).toBe(`${score456}-${getScoreCategory(code, score456)}`);
+      expect(result.scores.ysq!.raw[code]).toBe(20 + index);
+      expect(result.scores.ysq!.score456[code]).toEqual({ score: score456, label: getScoreCategory(code, score456) });
     }
-    expect(Object.keys(result.scores!.ysq)).toHaveLength(18);
-    expect(Object.keys(result.scores!.ysq456)).toHaveLength(18);
+    expect(result.scores.ysq!.submittedAt).toBe(now.toISOString());
   });
 
   test("SMI modes are labelled from their result row", async () => {
@@ -176,16 +176,25 @@ describe("getClientFormsStatus", () => {
     const result = await getClientFormsStatus("test@example.com");
 
     for (const key of SMI_SCORE_KEYS) {
-      expect(result.scores!.smi[key]).toBe(`3.25-${classifyScore(3.25, SMI_BOUNDARIES[key])}`);
+      expect(result.scores.smi!.scores[key]).toEqual({ score: 3.25, label: classifyScore(3.25, SMI_BOUNDARIES[key]) });
     }
-    expect(result.scores!.smi.submitted_at).toBe("2024-03-01T00:00:00.000Z");
+    expect(result.scores.smi!.submittedAt).toBe("2024-03-01T00:00:00.000Z");
   });
 
   test("a client with no forms has nothing completed and no active links", async () => {
     setup([]);
     const result = await getClientFormsStatus("test@example.com");
     expect(result.formsCompleted).toBe(0);
-    expect(Object.values(result.formsStatus!).every((progress) => !progress.submitted && !progress.activeToken)).toBe(true);
+    for (const progress of Object.values(result.forms)) {
+      expect(progress).toEqual({
+        activeToken: false,
+        submitted: false,
+        submittedAt: null,
+        tokenSentAt: null,
+        tokenExpiresAt: null,
+        revokedAt: null,
+      });
+    }
   });
 
   test("reports inactive clients from their status", async () => {
@@ -205,9 +214,9 @@ describe("getClientFormsStatus", () => {
     const result = await getClientFormsStatus("test@example.com");
 
     expect(result.formsCompleted).toBe(1);
-    expect(result.formsStatus![FORM_TYPES[0]].submitted).toBe(true);
-    expect(result.formsStatus![FORM_TYPES[1]].activeToken).toBe(true);
-    expect(result.formsStatus![FORM_TYPES[1]].tokenSentAt).toBe(inPast);
+    expect(result.forms[FORM_TYPES[0]].submitted).toBe(true);
+    expect(result.forms[FORM_TYPES[1]].activeToken).toBe(true);
+    expect(result.forms[FORM_TYPES[1]].tokenSentAt).toBe(inPast.toISOString());
   });
 
   test.each([
@@ -217,7 +226,7 @@ describe("getClientFormsStatus", () => {
   ])("%s is not reported as active", async (_label, overrides) => {
     setup([makeForm({ form_type: "BECKS", ...overrides })]);
     const result = await getClientFormsStatus("test@example.com");
-    expect(result.formsStatus!.BECKS.activeToken).toBe(false);
+    expect(result.forms.BECKS.activeToken).toBe(false);
   });
 
   test("SMI stays submitted after a new SMI link is sent", async () => {
@@ -235,8 +244,8 @@ describe("getClientFormsStatus", () => {
 
     const result = await getClientFormsStatus("test@example.com");
 
-    expect(result.formsStatus!.SMI.submitted).toBe(true);
-    expect(result.formsStatus!.SMI.activeToken).toBe(true);
+    expect(result.forms.SMI.submitted).toBe(true);
+    expect(result.forms.SMI.activeToken).toBe(true);
   });
 
   test("a client with no name returns clientName as null", async () => {
@@ -260,8 +269,8 @@ describe("getClientFormsStatus", () => {
 
     const result = await getClientFormsStatus("test@example.com");
 
-    expect(result.scores!.bdi!.submitted_at).toBeNull();
-    expect(result.scores!.bai!.submitted_at).toBeNull();
+    expect(result.scores.bdi!.submittedAt).toBeNull();
+    expect(result.scores.bai!.submittedAt).toBeNull();
   });
 });
 

@@ -2,40 +2,60 @@ import { Request, Response } from "express";
 import prisma from "../prisma/client";
 import { AuditEventType, ClientStatus, FormStatus } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
-import { SMI_SCORE_KEYS } from "../data/smiModes";
 import { sendFormLink, sendMultipleFormLinks } from "../utils/formEmails";
 import { FORM_TYPES, FormType } from "../data/formTypes";
+import type {
+  ApiError,
+  MessageResponse,
+  RevokeFormResponse,
+  SmiHistoryResponse,
+  ValidateTokenResponse,
+} from "../data/apiTypes";
 import { findClientByEmail } from "./clientsRepository";
 import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
-import { getValidFormByToken, validateTokenOrFail } from "./formControllerHelpers/formTokenHelpers";
+import { requireValidForm } from "./formControllerHelpers/formTokenHelpers";
 import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";
-import { mapFormSafe } from "../utils/formHelpers";
+import { labelSmiScores } from "../utils/labelScores";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { queryString } from "../utils/queryString";
-import { CLIENT_NOT_FOUND } from "../utils/httpErrors";
+import {
+  BadRequestError,
+  CLIENT_NOT_FOUND,
+  ConflictError,
+  NotFoundError,
+  respondWithError,
+} from "../utils/httpErrors";
 
 const INACTIVE_CLIENT_ERROR =
   "This client is inactive. Activate them before sending forms.";
 
-export const sendForm = async (
-  req: Request<{ formType: FormType }, unknown, { email: string }>,
-  res: Response
-) => {
-  const { email } = req.body;
+type FormTypeRequest = Request<{ formType: FormType }, unknown, { email?: string } | undefined>;
+
+const requireEmailAndFormType = (req: FormTypeRequest) => {
+  const email = req.body?.email;
   const { formType } = req.params;
+  if (!email || !FORM_TYPES.includes(formType)) throw new BadRequestError("Invalid input");
+  return { email, formType };
+};
 
-  if (!email || !formType || !FORM_TYPES.includes(formType)) {
-    return res.status(400).json({ error: "Invalid input" });
-  }
+const requireClient = async (email: string) => {
+  const client = await findClientByEmail(email);
+  if (!client) throw new NotFoundError(CLIENT_NOT_FOUND);
+  return client;
+};
 
+const requireActiveClient = async (email: string) => {
+  const client = await requireClient(email);
+  if (client.status !== ClientStatus.active) throw new ConflictError(INACTIVE_CLIENT_ERROR);
+  return client;
+};
+
+export const sendForm = async (req: FormTypeRequest, res: Response<MessageResponse | ApiError>) => {
   try {
-    const client = await findClientByEmail(email);
-    if (!client) return res.status(404).json({ error: CLIENT_NOT_FOUND });
-    if (client.status !== ClientStatus.active) {
-      return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
-    }
+    const { email, formType } = requireEmailAndFormType(req);
+    const client = await requireActiveClient(email);
 
-    const [form] = await createAndSendForms(client.id, [formType], ([link]) =>
+    await createAndSendForms(client.id, [formType], ([link]) =>
       sendFormLink({
         to: client.email,
         token: link!.token,
@@ -44,27 +64,20 @@ export const sendForm = async (
       })
     );
 
-    return res
-      .status(201)
-      .json({ message: "Form sent via email", form: mapFormSafe(form) });
+    return res.status(201).json({ message: "Form sent via email" });
   } catch (error) {
     return sendFormsErrorResponse(error, res, "sendForm");
   }
 };
 
 export const sendMultipleForms = async (
-  req: Request<Record<string, string>, unknown, { email: string }>,
-  res: Response
+  req: Request<Record<string, string>, unknown, { email?: string } | undefined>,
+  res: Response<MessageResponse | ApiError>
 ) => {
-  const { email } = req.body;
-  if (!email) return res.status(400).json({ error: "Email required" });
-
   try {
-    const client = await findClientByEmail(email);
-    if (!client) return res.status(404).json({ error: CLIENT_NOT_FOUND });
-    if (client.status !== ClientStatus.active) {
-      return res.status(409).json({ error: INACTIVE_CLIENT_ERROR });
-    }
+    const email = req.body?.email;
+    if (!email) throw new BadRequestError("Email required");
+    const client = await requireActiveClient(email);
 
     const blocking = await prisma.form.findMany({
       where: {
@@ -80,12 +93,10 @@ export const sendMultipleForms = async (
     const typesToSend = FORM_TYPES.filter((type) => !blockedTypes.has(type));
 
     if (typesToSend.length === 0) {
-      return res.status(409).json({
-        error: "No forms to send. Active tokens or submitted forms already exist.",
-      });
+      throw new ConflictError("No forms to send. Active tokens or submitted forms already exist.");
     }
 
-    const forms = await createAndSendForms(client.id, typesToSend, (links) =>
+    await createAndSendForms(client.id, typesToSend, (links) =>
       sendMultipleFormLinks({
         email: client.email,
         clientName: client.name ?? undefined,
@@ -93,64 +104,35 @@ export const sendMultipleForms = async (
       })
     );
 
-    return res.status(201).json({
-      message: "Forms sent via email",
-      sentForms: forms.map(mapFormSafe),
-    });
+    return res.status(201).json({ message: "Forms sent via email" });
   } catch (error) {
     return sendFormsErrorResponse(error, res, "sendMultipleForms");
   }
 };
 
-export const validateToken = async (
-  req: Request<Record<string, string>, unknown, unknown, { token?: string }>,
-  res: Response
-) => {
-  const token = req.query.token;
-
-  if (!token || typeof token !== "string") {
-    return res.status(400).json({ valid: false, message: "Missing token" });
-  }
-
+export const validateToken = async (req: Request, res: Response<ValidateTokenResponse | ApiError>) => {
   try {
-    const form = await getValidFormByToken(token);
+    const token = queryString(req.query.token);
+    if (!token) throw new BadRequestError("Missing token");
 
-    if (!form) {
-      return res
-        .status(403)
-        .json({ valid: false, message: "Token is invalid or expired" });
-    }
+    const form = await requireValidForm(token);
 
     return res.json({
-      valid: true,
       questionnaire: form.form_type,
       client: {
         name: form.client.name ?? null,
-        dob: form.client.dob ?? null,
+        dob: form.client.dob?.toISOString() ?? null,
       },
     });
   } catch (error) {
-    console.error("Error validating token:", error);
-    return res
-      .status(500)
-      .json({ valid: false, message: "Server error validating token" });
+    return respondWithError(res, error, "Server error validating token");
   }
 };
 
-export const revokeFormToken = async (
-  req: Request<{ formType: FormType }, unknown, { email: string }>,
-  res: Response
-) => {
-  const { formType } = req.params;
-  const { email } = req.body;
-
-  if (!email || !formType || !FORM_TYPES.includes(formType)) {
-    return res.status(400).json({ error: "Invalid input" });
-  }
-
+export const revokeFormToken = async (req: FormTypeRequest, res: Response<RevokeFormResponse | ApiError>) => {
   try {
-    const client = await findClientByEmail(email);
-    if (!client) return res.status(404).json({ error: CLIENT_NOT_FOUND });
+    const { email, formType } = requireEmailAndFormType(req);
+    const client = await requireClient(email);
 
     const now = new Date();
     const revoked = await prisma.$transaction(async (tx) => {
@@ -175,45 +157,31 @@ export const revokeFormToken = async (
       return forms;
     });
 
-    if (revoked.length === 0) {
-      return res
-        .status(404)
-        .json({ error: "No active form tokens found to revoke" });
-    }
+    if (revoked.length === 0) throw new NotFoundError("No active form tokens found to revoke");
 
     return res.json({
       message: "Form token(s) revoked successfully",
-      revokedAt: now,
+      revokedAt: now.toISOString(),
     });
   } catch (error) {
-    console.error("Error revoking form token:", error);
-    return res.status(500).json({ error: "Failed to revoke form token" });
+    return respondWithError(res, error, "Failed to revoke form token");
   }
 };
 
-export const updateClientInfo = async (req: Request, res: Response) => {
-  const { token, name, dob } = req.body ?? {};
-
-  if (typeof token !== "string" || !token) {
-    return res.status(400).json({ error: "Missing required fields" });
-  }
-
-  const trimmedName = typeof name === "string" ? name.trim() : "";
-  if (!trimmedName) {
-    return res.status(400).json({ error: "Please enter your full name" });
-  }
-  if (trimmedName.length > 100) {
-    return res.status(400).json({ error: "Name must be 100 characters or fewer" });
-  }
-
-  const parsedDob = parseDateOfBirth(dob);
-  if (!parsedDob) {
-    return res.status(400).json({ error: INVALID_DOB });
-  }
-
+export const updateClientInfo = async (req: Request, res: Response<MessageResponse | ApiError>) => {
   try {
-    const form = await validateTokenOrFail(token, res);
-    if (!form) return;
+    const { token, name, dob } = req.body ?? {};
+
+    if (typeof token !== "string" || !token) throw new BadRequestError("Missing required fields");
+
+    const trimmedName = typeof name === "string" ? name.trim() : "";
+    if (!trimmedName) throw new BadRequestError("Please enter your full name");
+    if (trimmedName.length > 100) throw new BadRequestError("Name must be 100 characters or fewer");
+
+    const parsedDob = parseDateOfBirth(dob);
+    if (!parsedDob) throw new BadRequestError(INVALID_DOB);
+
+    const form = await requireValidForm(token);
 
     await prisma.$transaction(async (tx) => {
       await tx.client.update({
@@ -230,25 +198,19 @@ export const updateClientInfo = async (req: Request, res: Response) => {
       ]);
     });
 
-    return res.json({ success: true });
+    return res.json({ message: "Details saved" });
   } catch (error) {
-    console.error("Error updating client info:", error);
-    return res.status(500).json({ error: "Server error updating client info" });
+    return respondWithError(res, error, "Server error updating client info");
   }
 };
 
-export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
-  const emailRaw = queryString(req.query.email);
-
-  if (!emailRaw) {
-    return res.status(400).json({ error: "Email is required" });
-  }
-
-  const email = normalizeEmail(emailRaw);
-
+export const getAllSubmittedSMIForms = async (req: Request, res: Response<SmiHistoryResponse | ApiError>) => {
   try {
+    const email = queryString(req.query.email);
+    if (!email) throw new BadRequestError("Email is required");
+
     const client = await prisma.client.findUnique({
-      where: { email },
+      where: { email: normalizeEmail(email) },
       select: {
         name: true,
         forms: {
@@ -263,21 +225,16 @@ export const getAllSubmittedSMIForms = async (req: Request, res: Response) => {
       },
     });
 
-    if (!client) {
-      return res.status(404).json({ error: CLIENT_NOT_FOUND });
-    }
+    if (!client) throw new NotFoundError(CLIENT_NOT_FOUND);
 
-    const results = client.forms.map((form) => ({
-      id: form.id,
-      submittedAt: form.submitted_at,
-      smiScores: Object.fromEntries(
-        SMI_SCORE_KEYS.map((key) => [key.replace(/^smi_|_score$/g, ""), form.smiResult?.[key] ?? null])
-      ),
-    }));
+    const smiForms = client.forms.flatMap((form) =>
+      form.smiResult
+        ? [{ id: form.id, submittedAt: form.submitted_at?.toISOString() ?? null, scores: labelSmiScores(form.smiResult) }]
+        : []
+    );
 
-    return res.json({ clientName: client.name ?? null, smiForms: results });
+    return res.json({ clientName: client.name ?? null, smiForms });
   } catch (error) {
-    console.error("Error retrieving SMI submissions:", error);
-    return res.status(500).json({ error: "Internal server error" });
+    return respondWithError(res, error, "Failed to fetch SMI submissions");
   }
 };

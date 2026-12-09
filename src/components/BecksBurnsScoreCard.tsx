@@ -3,7 +3,7 @@ import { formatDate } from "../utils/formatDate";
 type ScoreCardProps = {
   title: string;
   value: string;
-  submittedAt?: string;
+  submittedAt?: string | null;
   highlight?: boolean;
 };
 

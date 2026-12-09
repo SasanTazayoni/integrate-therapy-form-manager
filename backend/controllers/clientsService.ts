@@ -1,14 +1,12 @@
 import { Client, ClientStatus } from "../generated/prisma/client";
-import { findClientByEmail, getClientDashboardData, createNewClient } from "./clientsRepository";
+import { findClientByEmail, getClientDashboardData, createNewClient, type LatestForm } from "./clientsRepository";
 import { FORM_TYPES, FormType } from "../data/formTypes";
-import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
+import type { ClientFormsStatus, FormProgress } from "../data/apiTypes";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { isFormTokenUsable } from "../utils/formUtils";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
-import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { classifyScore } from "../utils/classifyScore";
-import { SMI_BOUNDARIES, SMI_SCORE_KEYS } from "../data/smiModes";
+import { labelSmiScores, labelYsq456Scores, ysqRawScores } from "../utils/labelScores";
 import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
 import {
   BadRequestError,
@@ -18,35 +16,15 @@ import {
   NotFoundError,
 } from "../utils/httpErrors";
 
-export type FormProgress = {
-  activeToken: boolean;
-  submitted: boolean;
-  submittedAt?: Date | null;
-  tokenSentAt?: Date | null;
-  tokenExpiresAt?: Date | null;
-  revokedAt?: Date | null;
-};
+const isoOrNull = (date: Date | null | undefined) => date?.toISOString() ?? null;
 
-const labelled = (value: number, label: string) => `${value}-${label}`;
-
-export type Scores = {
-  bdi: { bdi_score: string; submitted_at: string | null } | null;
-  bai: { bai_score: string; submitted_at: string | null } | null;
-  ysq: Record<string, string | null>;
-  ysq456: Record<string, string | null>;
-  smi: Record<string, string | null> & { submitted_at?: string | null };
-};
-
-export type ClientFormsStatus = {
-  clientExists: true;
-  clientName: string | null;
-  clientDob: string | null;
-  clientStatus: string;
-  inactivatedAt: string | null;
-  inactive: boolean;
-  formsStatus: Record<FormType, FormProgress>;
-  formsCompleted: number;
-  scores: Scores;
+const NOT_SENT: FormProgress = {
+  activeToken: false,
+  submitted: false,
+  submittedAt: null,
+  tokenSentAt: null,
+  tokenExpiresAt: null,
+  revokedAt: null,
 };
 
 export const getClientFormsStatus = async (
@@ -58,82 +36,58 @@ export const getClientFormsStatus = async (
 
   const { latestForms, latestResults } = await getClientDashboardData(client.id);
   const { bdi, bai, ysq, smi } = latestResults;
-
-  const ysqScores: Record<string, string | null> = {};
-  const ysq456Scores: Record<string, string | null> = {};
-  if (ysq) {
-    for (const code of YSQ_SCHEMAS) {
-      const rawScore = ysq[`ysq_${code}_score`];
-      const score456 = ysq[`ysq_${code}_456`];
-      ysqScores[`ysq_${code}_score`] = String(rawScore);
-      ysq456Scores[`ysq_${code}_456`] = labelled(score456, getScoreCategory(code, score456));
-    }
-  }
-
-  const smiScores: Record<string, string | null> = {};
-  if (smi) {
-    for (const key of SMI_SCORE_KEYS) {
-      smiScores[key] = labelled(smi[key], classifyScore(smi[key], SMI_BOUNDARIES[key]));
-    }
-  }
-
   const now = new Date();
 
-  const progressOf = (type: FormType): FormProgress => {
-    const mostRecent = latestForms[type];
-    if (!mostRecent) return { activeToken: false, submitted: false, revokedAt: null };
+  const progressOf = (type: FormType, mostRecent: LatestForm | null): FormProgress => {
+    if (!mostRecent) return NOT_SENT;
     return {
       activeToken: isFormTokenUsable(mostRecent, now),
       submitted: type === "SMI" ? smi !== null : !!mostRecent.submitted_at,
-      submittedAt: mostRecent.submitted_at,
-      tokenSentAt: mostRecent.token_sent_at,
-      tokenExpiresAt: mostRecent.token_expires_at,
-      revokedAt: mostRecent.revoked_at,
+      submittedAt: isoOrNull(mostRecent.submitted_at),
+      tokenSentAt: isoOrNull(mostRecent.token_sent_at),
+      tokenExpiresAt: isoOrNull(mostRecent.token_expires_at),
+      revokedAt: isoOrNull(mostRecent.revoked_at),
     };
   };
 
-  const formsStatus: Record<FormType, FormProgress> = {
-    YSQ: progressOf("YSQ"),
-    SMI: progressOf("SMI"),
-    BECKS: progressOf("BECKS"),
-    BURNS: progressOf("BURNS"),
+  const forms: Record<FormType, FormProgress> = {
+    YSQ: progressOf("YSQ", latestForms.YSQ),
+    SMI: progressOf("SMI", latestForms.SMI),
+    BECKS: progressOf("BECKS", latestForms.BECKS),
+    BURNS: progressOf("BURNS", latestForms.BURNS),
   };
 
   const formsCompleted = FORM_TYPES.reduce(
-    (count, type) => (formsStatus[type].submitted ? count + 1 : count),
+    (count, type) => (forms[type].submitted ? count + 1 : count),
     0
   );
 
-  const inactive = client.status !== ClientStatus.active;
-
   return {
-    clientExists: true,
     clientName: client.name ?? null,
-    clientDob: client.dob ? client.dob.toISOString() : null,
-    clientStatus: client.status,
-    inactivatedAt: client.inactivated_at?.toISOString() ?? null,
-    inactive,
-    formsStatus,
+    clientDob: isoOrNull(client.dob),
+    inactive: client.status !== ClientStatus.active,
+    forms,
     formsCompleted,
     scores: {
-      bdi: bdi
-        ? {
-            bdi_score: labelled(bdi.bdi_score, getBecksScoreCategory(bdi.bdi_score)),
-            submitted_at: bdi.form.submitted_at?.toISOString() ?? null,
-          }
-        : null,
-      bai: bai
-        ? {
-            bai_score: labelled(bai.bai_score, getBurnsScoreCategory(bai.bai_score)),
-            submitted_at: bai.form.submitted_at?.toISOString() ?? null,
-          }
-        : null,
-      smi: {
-        ...smiScores,
-        submitted_at: smi?.form.submitted_at?.toISOString() ?? null,
+      bdi: bdi && {
+        score: bdi.bdi_score,
+        label: getBecksScoreCategory(bdi.bdi_score),
+        submittedAt: isoOrNull(bdi.form.submitted_at),
       },
-      ysq: ysqScores,
-      ysq456: ysq456Scores,
+      bai: bai && {
+        score: bai.bai_score,
+        label: getBurnsScoreCategory(bai.bai_score),
+        submittedAt: isoOrNull(bai.form.submitted_at),
+      },
+      ysq: ysq && {
+        submittedAt: isoOrNull(ysq.form.submitted_at),
+        raw: ysqRawScores(ysq),
+        score456: labelYsq456Scores(ysq),
+      },
+      smi: smi && {
+        submittedAt: isoOrNull(smi.form.submitted_at),
+        scores: labelSmiScores(smi),
+      },
     },
   };
 };
