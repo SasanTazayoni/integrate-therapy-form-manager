@@ -22,7 +22,7 @@ import * as ClientContextModule from "../context/ClientContext";
 import * as formsApi from "../api/formsFrontend";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
-import { clientFormsStatus } from "../testUtils/clientFormsStatus";
+import { clientFormsStatus, formsWith } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -113,12 +113,12 @@ describe("Dashboard - handleSendAllForms", () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
-      forms: {
+      forms: formsWith({
         YSQ: { activeToken: false, submitted: false },
         SMI: { activeToken: false, submitted: false },
         BECKS: { activeToken: false, submitted: false },
         BURNS: { activeToken: false, submitted: false },
-      } as never,
+      }),
     });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
@@ -126,7 +126,7 @@ describe("Dashboard - handleSendAllForms", () => {
       data: mockClientStatus,
     });
 
-    vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: {} as never });
+    vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: { message: "Form sent via email" } });
 
     const setEmailMockLocal = vi.fn();
     const setClientFormsStatusMockLocal = vi.fn();
@@ -179,12 +179,12 @@ describe("Dashboard - handleSendAllForms", () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
-      forms: {
+      forms: formsWith({
         YSQ: { activeToken: false, submitted: false },
         SMI: { activeToken: false, submitted: false },
         BECKS: { activeToken: false, submitted: false },
         BURNS: { activeToken: false, submitted: false },
-      } as never,
+      }),
     });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
@@ -241,12 +241,12 @@ describe("Dashboard - handleSendAllForms", () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 0,
-      forms: { YSQ: { activeToken: false, submitted: false }, SMI: { activeToken: false, submitted: false }, BECKS: { activeToken: false, submitted: false }, BURNS: { activeToken: false, submitted: false } } as never,
+      forms: formsWith({ YSQ: { activeToken: false, submitted: false }, SMI: { activeToken: false, submitted: false }, BECKS: { activeToken: false, submitted: false }, BURNS: { activeToken: false, submitted: false } }),
     });
     vi.mocked(clientsApi.fetchClientStatus)
       .mockResolvedValueOnce({ ok: true, data: mockClientStatus })
-      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" } as never);
-    vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: {} as never });
+      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" });
+    vi.mocked(formsApi.sendMultipleFormTokens).mockResolvedValue({ ok: true, data: { message: "Form sent via email" } });
 
     const setClientFormsStatusLocal = vi.fn();
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({

@@ -1,6 +1,6 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import RouteError from "./RouteError";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router-dom")>();
@@ -13,40 +13,39 @@ vi.mock("react-router-dom", async (importOriginal) => {
   };
 });
 
-vi.mock("../components/Modal", () => ({
-  default: ({ children, ...props }: { children: React.ReactNode }) => (
-    <div data-testid="modal" {...props}>
-      {children}
-    </div>
-  ),
-}));
-
 const { useRouteError } = await import("react-router-dom");
 
+const DEFAULT_MESSAGE = "An unexpected error occurred. Please try again.";
+
+const expectErrorDialog = (title: string, message: string) => {
+  const dialog = screen.getByRole("alertdialog", { name: title });
+  expect(dialog).toHaveAttribute("aria-modal", "true");
+  expect(dialog).toHaveAccessibleDescription(message);
+};
+
 describe("RouteError", () => {
+  beforeEach(() => {
+    const modalRoot = document.createElement("div");
+    modalRoot.id = "modal-root";
+    document.body.appendChild(modalRoot);
+  });
+
   afterEach(() => {
+    document.getElementById("modal-root")?.remove();
     vi.clearAllMocks();
   });
 
   test("falls back to default when not a RouteErrorResponse", () => {
     vi.mocked(useRouteError).mockReturnValue(new Error("Boom"));
-    const { getByText } = render(<RouteError />);
-    expect(getByText("Something went wrong")).toBeInTheDocument();
+    render(<RouteError />);
+    expectErrorDialog("Something went wrong", DEFAULT_MESSAGE);
     expect(document.title).toBe("Something went wrong | Integrate Therapy");
-    expect(
-      getByText("An unexpected error occurred. Please try again.")
-    ).toBeInTheDocument();
   });
 
   test("uses data string", () => {
-    vi.mocked(useRouteError).mockReturnValue({
-      status: 400,
-      statusText: "Bad Request",
-      data: "Custom string",
-    });
-    const { getByText } = render(<RouteError />);
-    expect(getByText("400 Bad Request")).toBeInTheDocument();
-    expect(getByText("Custom string")).toBeInTheDocument();
+    vi.mocked(useRouteError).mockReturnValue({ status: 400, statusText: "Bad Request", data: "Custom string" });
+    render(<RouteError />);
+    expectErrorDialog("400 Bad Request", "Custom string");
   });
 
   test("uses data.message from object", () => {
@@ -55,60 +54,18 @@ describe("RouteError", () => {
       statusText: "Not Found",
       data: { message: "Not found msg" },
     });
-    const { getByText } = render(<RouteError />);
-    expect(getByText("404 Not Found")).toBeInTheDocument();
-    expect(getByText("Not found msg")).toBeInTheDocument();
+    render(<RouteError />);
+    expectErrorDialog("404 Not Found", "Not found msg");
   });
 
-  test("falls back if data is empty object", () => {
-    vi.mocked(useRouteError).mockReturnValue({
-      status: 500,
-      statusText: "Internal Server Error",
-      data: {},
-    });
-    const { getByText } = render(<RouteError />);
-    expect(getByText("500 Internal Server Error")).toBeInTheDocument();
-    expect(
-      getByText("An unexpected error occurred. Please try again.")
-    ).toBeInTheDocument();
-  });
-
-  test("falls back if data is null", () => {
-    vi.mocked(useRouteError).mockReturnValue({
-      status: 418,
-      statusText: "I'm a teapot",
-      data: null,
-    });
-    const { getByText } = render(<RouteError />);
-    expect(getByText("418 I'm a teapot")).toBeInTheDocument();
-    expect(
-      getByText("An unexpected error occurred. Please try again.")
-    ).toBeInTheDocument();
-  });
-
-  test("falls back to default if data.message is empty string", () => {
-    vi.mocked(useRouteError).mockReturnValue({
-      status: 422,
-      statusText: "Unprocessable Entity",
-      data: { message: "" },
-    });
-    const { getByText } = render(<RouteError />);
-    expect(getByText("422 Unprocessable Entity")).toBeInTheDocument();
-    expect(
-      getByText("An unexpected error occurred. Please try again.")
-    ).toBeInTheDocument();
-  });
-
-  test("falls back to default if RouteErrorResponse data is an empty string", () => {
-    vi.mocked(useRouteError).mockReturnValue({
-      status: 500,
-      statusText: "Server Error",
-      data: "",
-    });
-    const { getByText } = render(<RouteError />);
-    expect(getByText("500 Server Error")).toBeInTheDocument();
-    expect(
-      getByText("An unexpected error occurred. Please try again.")
-    ).toBeInTheDocument();
+  test.each([
+    ["an empty object", {}],
+    ["null", null],
+    ["an empty message", { message: "" }],
+    ["an empty string", ""],
+  ])("falls back to the default message when data is %s", (_label, data) => {
+    vi.mocked(useRouteError).mockReturnValue({ status: 500, statusText: "Server Error", data });
+    render(<RouteError />);
+    expectErrorDialog("500 Server Error", DEFAULT_MESSAGE);
   });
 });

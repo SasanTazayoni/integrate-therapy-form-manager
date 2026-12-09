@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen, waitFor } from "@testing-library/react";
 import SMISummaryModal from "./SMISummaryModal";
 import type { SmiSubmission } from "../../../backend/data/apiTypes";
 import { SMI_SCORE_KEYS } from "../../../backend/data/smiModes";
@@ -26,27 +26,6 @@ vi.mock("../../tables/SMIModesScoreSummaryCards", () => ({
   ),
 }));
 
-vi.mock("../Modal", () => ({
-  default: ({
-    children,
-    onCloseFinished,
-    closing,
-    onOverlayClick,
-  }: {
-    children: React.ReactNode;
-    onCloseFinished?: () => void;
-    closing?: boolean;
-    onOverlayClick?: () => void;
-  }) => (
-    <div className="wide-modal" onClick={onOverlayClick}>
-      {children}
-      {closing && (
-        <button data-testid="finish-close" onClick={onCloseFinished} />
-      )}
-    </div>
-  ),
-}));
-
 describe("SMISummaryModal", () => {
   const mockSmi: SmiSubmission = {
     submittedAt: "2025-08-21T00:00:00Z",
@@ -57,54 +36,52 @@ describe("SMISummaryModal", () => {
   const mockClientName = "John Doe";
   const mockClientDob = "1990-01-01";
 
-  test("renders modal when isOpen is true and shows client info", () => {
-    const onClose = vi.fn();
-    const { container } = render(
+  const summaryDialog = () => screen.queryByRole("dialog", { name: /SMI Score Summary Sheet/ });
+
+  test("renders a wide modal titled with the submission date, showing client info", () => {
+    render(
       <SMISummaryModal
         isOpen={true}
-        onClose={onClose}
+        onClose={vi.fn()}
         smi={mockSmi}
         clientName={mockClientName}
         clientDob={mockClientDob}
       />
     );
 
-    const modal = container.querySelector(".wide-modal");
-    expect(modal).not.toBeNull();
-    expect(container.textContent).toContain(mockClientName);
-    expect(container.textContent).toContain("1990");
-    expect(container.querySelector("[data-testid='cards']")).not.toBeNull();
+    const dialog = summaryDialog()!;
+    expect(dialog).toHaveClass("modal", "wide-modal");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAccessibleName(/21 Aug 2025/);
+    expect(dialog).toHaveTextContent(mockClientName);
+    expect(dialog).toHaveTextContent("1990");
+    expect(screen.getByTestId("cards")).toBeInTheDocument();
   });
 
   test("does not render modal when isOpen is false", () => {
-    const { container } = render(
-      <SMISummaryModal isOpen={false} onClose={() => {}} smi={null} />
-    );
-    expect(container.querySelector(".wide-modal")).toBeNull();
+    render(<SMISummaryModal isOpen={false} onClose={() => {}} smi={null} />);
+    expect(summaryDialog()).toBeNull();
   });
 
-  test("clicking overlay sets closing and calls onClose when finished", () => {
+  test("clicking the overlay fades the modal out, then calls onClose", async () => {
     const onClose = vi.fn();
-    const { container, getByTestId } = render(
-      <SMISummaryModal isOpen={true} onClose={onClose} smi={null} />
-    );
+    render(<SMISummaryModal isOpen={true} onClose={onClose} smi={null} />);
+    const overlay = summaryDialog()!.parentElement!;
 
-    fireEvent.click(container.querySelector(".wide-modal")!);
-    fireEvent.click(getByTestId("finish-close"));
+    fireEvent.click(overlay);
 
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(overlay).toHaveClass("fade-out");
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
-  test("handleCloseButtonClick sets closing and calls onClose after finishing", () => {
+  test("the Close button fades the modal out, then calls onClose", async () => {
     const onClose = vi.fn();
-    const { getByTestId } = render(
-      <SMISummaryModal isOpen={true} onClose={onClose} smi={null} />
-    );
+    render(<SMISummaryModal isOpen={true} onClose={onClose} smi={null} />);
 
-    fireEvent.click(getByTestId("internal-close-button"));
-    const finishCloseButton = getByTestId("finish-close");
-    expect(finishCloseButton).toBeInTheDocument();
-    fireEvent.click(finishCloseButton);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(summaryDialog()!.parentElement).toHaveClass("fade-out");
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });

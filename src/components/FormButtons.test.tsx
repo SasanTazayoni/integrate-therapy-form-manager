@@ -124,23 +124,6 @@ describe("FormButtons", () => {
     expect(getByTestId("revoke-YSQ-button")).not.toBeDisabled();
   });
 
-  test("send button enabled when status is undefined (fallback false)", () => {
-    const props = {
-      ...defaultProps,
-      clientFormsStatus: {
-        forms: {
-          SMI: undefined,
-          YSQ: formProgress({ activeToken: false, submitted: false }),
-          BECKS: formProgress({ activeToken: false, submitted: false }),
-          BURNS: formProgress({ activeToken: false, submitted: false }),
-        } as unknown as Record<FormType, FormProgress>,
-      },
-    };
-
-    const { getByTestId } = render(<FormButtons {...props} />);
-    expect(getByTestId("send-SMI-button")).not.toBeDisabled();
-  });
-
   test("handles clientFormsStatus being null (clientExists = false)", () => {
     const props = {
       clientFormsStatus: null,

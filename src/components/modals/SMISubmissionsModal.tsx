@@ -54,7 +54,6 @@ export default function SMISubmissionsModal({
     <Modal
       ariaLabelledBy="smi-submissions-title"
       onOverlayClick={onClose}
-      data-testid="smi-modal"
     >
       <div className="items-center mb-4">
         <h2

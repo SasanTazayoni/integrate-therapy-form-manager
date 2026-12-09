@@ -19,7 +19,7 @@ import * as formsApi from "../api/formsFrontend";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
 import { FORM_TYPES } from "../constants/formTypes";
-import { clientFormsStatus } from "../testUtils/clientFormsStatus";
+import { clientFormsStatus, formsWith } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -95,7 +95,7 @@ describe("Dashboard - handleSendForm", () => {
   test("button does nothing if confirmedEmail is missing", async () => {
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
-      clientFormsStatus: clientFormsStatus({ forms: { [FORM_TYPE]: {} as never } as never }),
+      clientFormsStatus: clientFormsStatus({ forms: formsWith({ [FORM_TYPE]: {} }) }),
       setEmail: setEmailMock,
       setClientFormsStatus: setClientFormsStatusMock,
     }));
@@ -118,9 +118,9 @@ describe("Dashboard - handleSendForm", () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
-      forms: {
+      forms: formsWith({
         [FORM_TYPE]: { submitted: false, activeToken: false },
-      } as never,
+      }),
     });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
@@ -128,7 +128,7 @@ describe("Dashboard - handleSendForm", () => {
       data: mockClientStatus,
     });
 
-    vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: {} as never });
+    vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: { message: "Form sent via email" } });
 
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
       email: "",
@@ -180,9 +180,9 @@ describe("Dashboard - handleSendForm", () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 1,
-      forms: {
+      forms: formsWith({
         [FORM_TYPE_LOCAL]: { submitted: false, activeToken: false },
-      } as never,
+      }),
     });
 
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
@@ -244,12 +244,12 @@ describe("Dashboard - handleSendForm", () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 0,
-      forms: { [FORM_TYPE]: { submitted: false, activeToken: false } } as never,
+      forms: formsWith({ [FORM_TYPE]: { submitted: false, activeToken: false } }),
     });
     vi.mocked(clientsApi.fetchClientStatus)
       .mockResolvedValueOnce({ ok: true, data: mockClientStatus })
-      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" } as never);
-    vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: {} as never });
+      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" });
+    vi.mocked(formsApi.sendFormToken).mockResolvedValue({ ok: true, data: { message: "Form sent via email" } });
 
     const setClientFormsStatusLocal = vi.fn();
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({
@@ -285,13 +285,13 @@ describe("Dashboard - handleSendForm", () => {
       data: clientFormsStatus({
         inactive: false,
         formsCompleted: 0,
-        forms: { [FORM_TYPE]: { submitted: false, activeToken: false } } as never,
+        forms: formsWith({ [FORM_TYPE]: { submitted: false, activeToken: false } }),
       }),
     });
     let failSend!: () => void;
     vi.mocked(formsApi.sendFormToken).mockReturnValue(
       new Promise((resolve) => {
-        failSend = () => resolve({ ok: false, error: "Email delivery failed" } as never);
+        failSend = () => resolve({ ok: false, error: "Email delivery failed" });
       })
     );
     vi.mocked(ClientContextModule.useClientContext).mockImplementation(statefulClientContext({

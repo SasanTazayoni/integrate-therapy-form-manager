@@ -1,7 +1,7 @@
 import TestClientProvider from "../testUtils/TestClientProvider";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
-import { render, fireEvent, waitFor } from "@testing-library/react";
+import { render, fireEvent, waitFor, screen } from "@testing-library/react";
 import {
   describe,
   test,
@@ -16,7 +16,7 @@ import Dashboard from "./Dashboard";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import * as formsApi from "../api/formsFrontend";
-import { clientFormsStatus } from "../testUtils/clientFormsStatus";
+import { clientFormsStatus, formsWith } from "../testUtils/clientFormsStatus";
 
 vi.mock("../api/clientsFrontend", () => ({
   fetchClientStatus: vi.fn(),
@@ -43,49 +43,23 @@ afterAll(() => {
   if (modalRoot) document.body.removeChild(modalRoot);
 });
 
-vi.mock("../components/modals/RevokeConfirmModal", () => {
-  return {
-    default: ({
-      closing,
-      onCancel,
-      onCloseFinished,
-      onConfirm,
-    }: {
-      closing: boolean;
-      onCancel: () => void;
-      onCloseFinished: () => void;
-      onConfirm: () => void;
-    }) => (
-      <div data-testid="revoke-modal" data-closing={closing ? "true" : "false"}>
-        <button data-testid="cancel-button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button data-testid="revoke-confirm-button" onClick={onConfirm}>
-          Revoke
-        </button>
-        <button data-testid="close-modal" onClick={onCloseFinished}>
-          Close
-        </button>
-      </div>
-    ),
-  };
-});
-
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return { ...(actual as object), useNavigate: () => vi.fn() };
 });
 
 describe("Dashboard - RevokeConfirmModal", () => {
-  let resolveRevoke: ((value: { ok: true; data: { revokedAt: string } }) => void) | null;
+  let resolveRevoke: ((value: Awaited<ReturnType<typeof formsApi.revokeFormToken>>) => void) | null;
+
+  const revokeDialog = () => screen.queryByRole("dialog", { name: "Confirm Revoke" });
 
   const mockClientFormsStatus = clientFormsStatus({
-    forms: {
+    forms: formsWith({
       YSQ: { submitted: false, activeToken: true },
       SMI: { submitted: false, activeToken: false },
       BECKS: { submitted: false, activeToken: false },
       BURNS: { submitted: false, activeToken: false },
-    } as never,
+    }),
   });
 
   const contextValue = {
@@ -93,10 +67,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
     setEmail: vi.fn(),
     clientFormsStatus: mockClientFormsStatus,
     setClientFormsStatus: vi.fn(),
-    successMessage: "",
-    setSuccessMessage: vi.fn(),
-    error: "",
-    setError: vi.fn(),
   };
 
   beforeEach(() => {
@@ -115,12 +85,12 @@ describe("Dashboard - RevokeConfirmModal", () => {
       data: clientFormsStatus({
         inactive: false,
         formsCompleted: 0,
-        forms: {
+        forms: formsWith({
           YSQ: { submitted: false, activeToken: false },
           SMI: { submitted: false, activeToken: true },
           BECKS: { submitted: false, activeToken: false },
           BURNS: { submitted: false, activeToken: false },
-        } as never,
+        }),
       }),
     });
   });
@@ -131,7 +101,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
   });
 
   test("modal does NOT appear when revokeFormType is null", () => {
-    const { queryByTestId } = render(
+    render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -139,7 +109,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
       </MemoryRouter>
     );
 
-    expect(queryByTestId("revoke-modal")).toBeNull();
+    expect(revokeDialog()).toBeNull();
   });
 
   test("modal appears when showRevokeModal and revokeFormType are set", async () => {
@@ -148,7 +118,7 @@ describe("Dashboard - RevokeConfirmModal", () => {
       data: mockClientFormsStatus,
     });
 
-    const { getByTestId, queryByTestId } = render(
+    const { getByTestId } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -166,17 +136,17 @@ describe("Dashboard - RevokeConfirmModal", () => {
     fireEvent.click(revokeButton);
 
     await waitFor(() => {
-      expect(queryByTestId("revoke-modal")).toBeTruthy();
+      expect(revokeDialog()).toBeInTheDocument();
     });
   });
 
-  test("modal disappears after handleCloseFinished", async () => {
+  test("modal disappears once its closing animation has finished", async () => {
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: true,
       data: mockClientFormsStatus,
     });
 
-    const { getByTestId, queryByTestId } = render(
+    const { getByTestId } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -194,18 +164,17 @@ describe("Dashboard - RevokeConfirmModal", () => {
     fireEvent.click(revokeButton);
 
     await waitFor(() => {
-      expect(queryByTestId("revoke-modal")).toBeTruthy();
+      expect(revokeDialog()).toBeInTheDocument();
     });
 
-    const closeButton = getByTestId("close-modal");
-    fireEvent.click(closeButton);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => {
-      expect(queryByTestId("revoke-modal")).toBeNull();
+      expect(revokeDialog()).toBeNull();
     });
   });
 
-  test("closeRevokeModal sets closingRevokeModal to true", async () => {
+  test("cancelling starts the modal's closing animation", async () => {
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValueOnce({
       ok: true,
       data: mockClientFormsStatus,
@@ -226,13 +195,12 @@ describe("Dashboard - RevokeConfirmModal", () => {
     );
 
     fireEvent.click(getByTestId("revoke-YSQ-button"));
-    const modal = getByTestId("revoke-modal");
-    expect(modal).toBeTruthy();
+    const overlay = revokeDialog()!.parentElement!;
 
-    fireEvent.click(getByTestId("cancel-button"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => {
-      expect(modal).toHaveAttribute("data-closing", "true");
+      expect(overlay).toHaveClass("fade-out");
     });
   });
 
@@ -243,9 +211,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
       data: clientFormsStatus({
-        forms: {
+        forms: formsWith({
           YSQ: { submitted: false, activeToken: true },
-        } as never,
+        }),
       }),
     });
 
@@ -295,9 +263,9 @@ describe("Dashboard - RevokeConfirmModal", () => {
     vi.mocked(clientsApi.fetchClientStatus).mockResolvedValue({
       ok: true,
       data: clientFormsStatus({
-        forms: {
+        forms: formsWith({
           YSQ: { submitted: false, activeToken: true },
-        } as never,
+        }),
       }),
     });
 
@@ -367,7 +335,10 @@ describe("Dashboard - RevokeConfirmModal", () => {
       expect(formsApi.revokeFormToken).toHaveBeenCalledTimes(1);
     });
 
-    resolveRevoke!({ ok: true, data: { revokedAt: new Date().toISOString() } });
+    resolveRevoke!({
+      ok: true,
+      data: { message: "Form token(s) revoked successfully", revokedAt: new Date().toISOString() },
+    });
 
     await waitFor(() => {
       expect(formsApi.revokeFormToken).toHaveBeenCalledTimes(1);

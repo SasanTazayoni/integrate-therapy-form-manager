@@ -49,9 +49,6 @@ vi.mock("../components/FormButtons", () => ({
     </div>
   ),
 }));
-vi.mock("../components/modals/RevokeConfirmModal", () => ({
-  default: () => <div data-testid="revoke-modal" />,
-}));
 
 const mockClientFormsStatus = clientFormsStatus({ clientName: "Alice" });
 

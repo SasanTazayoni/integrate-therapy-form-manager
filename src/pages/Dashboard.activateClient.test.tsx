@@ -179,7 +179,7 @@ describe("Dashboard - activate client flow", () => {
     fetchSpy.mockClear();
     fetchSpy
       .mockResolvedValueOnce({ ok: true, data: mockClientFormsStatus })
-      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" } as never);
+      .mockResolvedValueOnce({ ok: false, error: "Refresh failed" });
     vi.spyOn(clientsApi, "activateClient").mockResolvedValue({
       ok: true,
       data: { message: "" },

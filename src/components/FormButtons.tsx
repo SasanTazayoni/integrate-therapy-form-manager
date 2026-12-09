@@ -30,7 +30,7 @@ export default function FormButtons({
     !!status?.activeToken || (!!status?.submitted && formType !== "SMI");
 
   const sendableFormTypes = formTypes.filter((formType) => {
-    const status = clientFormsStatus?.forms?.[formType];
+    const status = clientFormsStatus?.forms[formType];
     return (
       clientExists &&
       !clientInactive &&
@@ -61,7 +61,7 @@ export default function FormButtons({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full justify-items-center">
         {formTypes.map((formType: FormType) => {
-          const status = clientFormsStatus?.forms?.[formType];
+          const status = clientFormsStatus?.forms[formType];
 
           const sendDisabled =
             !clientExists ||
@@ -71,9 +71,8 @@ export default function FormButtons({
             searchLoading;
 
           const revokeDisabled =
-            !clientExists ||
+            !status?.activeToken ||
             clientInactive ||
-            !(status?.activeToken ?? false) ||
             formActionLoading[formType] ||
             searchLoading;
 
