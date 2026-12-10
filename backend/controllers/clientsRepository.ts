@@ -25,18 +25,23 @@ const WITH_SUBMITTED_AT = { form: { select: { submitted_at: true } } } as const;
 const NEWEST_SUBMISSION_FIRST = { form: { submitted_at: "desc" } } as const;
 const RESULT_KEYS = { form_id: true, form_type: true } as const;
 
-const latestFormOfType = (client_id: string, form_type: FormType) =>
-  prisma.form.findFirst({
-    where: { client_id, form_type },
+const formsNewestFirst = (client_id: string) =>
+  prisma.form.findMany({
+    where: { client_id },
     orderBy: { token_sent_at: "desc" },
-    select: FORM_STATUS_FIELDS,
+    select: { form_type: true, ...FORM_STATUS_FIELDS },
   });
+
+export type LatestForm = Awaited<ReturnType<typeof formsNewestFirst>>[number];
+
+const latestOfEachType = (forms: LatestForm[]): Record<FormType, LatestForm | null> =>
+  recordFromKeys(FORM_TYPES, (type) => forms.find((form) => form.form_type === type) ?? null);
 
 export const getClientDashboardData = async (client_id: string) => {
   const ofClient = { form: { client_id } };
 
-  const [latestForms, bdi, bai, ysq, smi] = await Promise.all([
-    Promise.all(FORM_TYPES.map((type) => latestFormOfType(client_id, type))),
+  const [forms, bdi, bai, ysq, smi] = await Promise.all([
+    formsNewestFirst(client_id),
     prisma.bdiResult.findFirst({
       where: ofClient,
       orderBy: NEWEST_SUBMISSION_FIRST,
@@ -62,12 +67,11 @@ export const getClientDashboardData = async (client_id: string) => {
   ]);
 
   return {
-    latestForms: recordFromKeys(FORM_TYPES, (_type, index) => latestForms[index] ?? null),
+    latestForms: latestOfEachType(forms),
     latestResults: { bdi, bai, ysq, smi },
   };
 };
 
-export type LatestForm = NonNullable<Awaited<ReturnType<typeof latestFormOfType>>>;
 export type ClientDashboardData = Awaited<ReturnType<typeof getClientDashboardData>>;
 
 export const createNewClient = async (data: {

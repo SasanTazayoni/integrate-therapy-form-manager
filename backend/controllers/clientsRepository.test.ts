@@ -15,7 +15,7 @@ const mockPrisma = prisma as unknown as {
     create: Mock;
   };
   form: {
-    findFirst: Mock;
+    findMany: Mock;
   };
   bdiResult: { findFirst: Mock };
   baiResult: { findFirst: Mock };
@@ -63,32 +63,39 @@ describe("clientsRepository", () => {
     const newestSubmission = { form: { submitted_at: "desc" } };
     const submittedAt = { form: { select: { submitted_at: true } } };
 
-    const mockQueries = (latestForm: (type: string) => unknown, results: Record<string, unknown> = {}) => {
-      mockPrisma.form.findFirst = vi.fn(({ where }: { where: { form_type: string } }) =>
-        Promise.resolve(latestForm(where.form_type))
-      );
+    const mockQueries = (formsNewestFirst: unknown[], results: Record<string, unknown> = {}) => {
+      mockPrisma.form.findMany = vi.fn().mockResolvedValue(formsNewestFirst);
       for (const model of ["bdiResult", "baiResult", "ysqResult", "smiResult"] as const) {
         mockPrisma[model] = { findFirst: vi.fn().mockResolvedValue(results[model] ?? null) };
       }
     };
 
-    test("asks only for the status columns of the newest form of each type", async () => {
-      mockQueries(() => null);
+    test("fetches the client's forms in one query, newest first, with only their type and status columns", async () => {
+      mockQueries([]);
 
       await getClientDashboardData("123");
 
-      expect(mockPrisma.form.findFirst).toHaveBeenCalledTimes(4);
-      for (const form_type of ["YSQ", "SMI", "BECKS", "BURNS"]) {
-        expect(mockPrisma.form.findFirst).toHaveBeenCalledWith({
-          where: { client_id: "123", form_type },
-          orderBy: { token_sent_at: "desc" },
-          select: statusFields,
-        });
-      }
+      expect(mockPrisma.form.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.form.findMany).toHaveBeenCalledWith({
+        where: { client_id: "123" },
+        orderBy: { token_sent_at: "desc" },
+        select: { form_type: true, ...statusFields },
+      });
+    });
+
+    test("picks the newest form of each type, and null for a type never sent", async () => {
+      const newestYsq = { form_type: "YSQ", status: "pending" };
+      const olderYsq = { form_type: "YSQ", status: "expired" };
+      const newestSmi = { form_type: "SMI", status: "submitted" };
+      mockQueries([newestYsq, newestSmi, olderYsq]);
+
+      const { latestForms } = await getClientDashboardData("123");
+
+      expect(latestForms).toEqual({ YSQ: newestYsq, SMI: newestSmi, BECKS: null, BURNS: null });
     });
 
     test("asks only for the newest result of each questionnaire, with its submission date", async () => {
-      mockQueries(() => null);
+      mockQueries([]);
 
       await getClientDashboardData("123");
 
@@ -114,9 +121,9 @@ describe("clientsRepository", () => {
     });
 
     test("returns the latest form per type and the latest result per questionnaire", async () => {
-      const ysqForm = { status: "pending" };
+      const ysqForm = { form_type: "YSQ", status: "pending" };
       const bdi = { bdi_score: 12, form: { submitted_at: new Date("2026-01-01") } };
-      mockQueries((type) => (type === "YSQ" ? ysqForm : null), { bdiResult: bdi });
+      mockQueries([ysqForm], { bdiResult: bdi });
 
       const result = await getClientDashboardData("123");
 
