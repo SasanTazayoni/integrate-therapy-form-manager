@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import { parseTrustProxyHops } from "./trustProxy";
+import { isProduction } from "./environment";
 
 export const MIN_JWT_SECRET_LENGTH = 32;
 export const MIN_THERAPIST_PASSWORD_LENGTH = 16;
@@ -23,7 +24,7 @@ export function isHttpUrl(value: string): boolean {
 }
 
 export function findEnvProblems(env: NodeJS.ProcessEnv = process.env): string[] {
-  const production = env.NODE_ENV === "production";
+  const production = isProduction(env);
   const problems: string[] = [];
 
   for (const name of REQUIRED) {

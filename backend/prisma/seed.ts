@@ -10,6 +10,7 @@ import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
 import { getYsqScoreCategory } from "../utils/YSQScoreUtils";
 import { classifySmiScore } from "../utils/classifySmiScore";
+import { isProduction } from "../utils/environment";
 
 type Answers = Record<string, number>;
 type YsqRating = "Low" | "Medium" | "High" | "Very High";
@@ -244,7 +245,7 @@ export async function seed(now = new Date()) {
 }
 
 async function main() {
-  if (process.env.NODE_ENV === "production") {
+  if (isProduction()) {
     console.error("Refusing to seed: NODE_ENV is production and seeding deletes all data.");
     process.exit(1);
   }

@@ -8,13 +8,14 @@ import authRoutes from "./routes/authBackend";
 import { getFrontendBaseUrl } from "./utils/getFrontendBaseUrl";
 import { parseTrustProxyHops } from "./utils/trustProxy";
 import { isAllowedOrigin, originNotAllowedError } from "./utils/corsOrigin";
+import { isProduction } from "./utils/environment";
 
 const app = express();
 
 app.set("trust proxy", parseTrustProxyHops(process.env.TRUST_PROXY_HOPS));
 
-type HttpError = Error & {
-  status?: number;
+type ErrorWithStatus = Error & {
+  status?: unknown;
 };
 
 // --- Security / middleware ---
@@ -22,7 +23,7 @@ app.use(helmet());
 
 // --- Dynamic CORS ---
 const frontendUrl = getFrontendBaseUrl();
-const isDevelopment = process.env.NODE_ENV !== "production";
+const isDevelopment = !isProduction();
 
 app.use(
   cors({
@@ -50,7 +51,7 @@ app.use((_req, res) => {
 // --- Error handler ---
 app.use(
   (
-    error: HttpError,
+    error: ErrorWithStatus,
     _req: express.Request,
     res: express.Response,
     _next: express.NextFunction
@@ -64,7 +65,7 @@ app.use(
         ? statusCandidate
         : 500;
 
-    if (process.env.NODE_ENV === "production") {
+    if (isProduction()) {
       console.error(`[${requestId}]`, error?.message ?? error);
     } else {
       console.error(`[${requestId}]`, error);
