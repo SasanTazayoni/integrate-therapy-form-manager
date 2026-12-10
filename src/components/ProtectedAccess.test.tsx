@@ -185,10 +185,12 @@ describe("ProtectedAccess", () => {
       "src",
       `${import.meta.env.BASE_URL}locked-dashboard-desktop.webp`
     );
-    expect(container.querySelector("source")).toHaveAttribute(
-      "srcset",
-      `${import.meta.env.BASE_URL}locked-dashboard-mobile.webp`
-    );
+    expect(
+      [...container.querySelectorAll("source")].map((source) => source.getAttribute("srcset"))
+    ).toEqual([
+      `${import.meta.env.BASE_URL}locked-dashboard-mobile.webp`,
+      `${import.meta.env.BASE_URL}locked-dashboard-tablet.webp`,
+    ]);
   });
 
   test("uses the summary placeholder on the summary page", () => {
@@ -202,10 +204,12 @@ describe("ProtectedAccess", () => {
       "src",
       `${import.meta.env.BASE_URL}locked-summary-desktop.webp`
     );
-    expect(container.querySelector("source")).toHaveAttribute(
-      "srcset",
-      `${import.meta.env.BASE_URL}locked-summary-mobile.webp`
-    );
+    expect(
+      [...container.querySelectorAll("source")].map((source) => source.getAttribute("srcset"))
+    ).toEqual([
+      `${import.meta.env.BASE_URL}locked-summary-mobile.webp`,
+      `${import.meta.env.BASE_URL}locked-summary-tablet.webp`,
+    ]);
   });
 
   test("removes the page content from the DOM when the session is locked", () => {

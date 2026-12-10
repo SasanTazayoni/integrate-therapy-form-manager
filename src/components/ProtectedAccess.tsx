@@ -154,6 +154,10 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
             media="(max-width: 640px)"
             srcSet={`${lockedImageBase}-mobile.webp`}
           />
+          <source
+            media="(max-width: 1023px)"
+            srcSet={`${lockedImageBase}-tablet.webp`}
+          />
           <img
             src={`${lockedImageBase}-desktop.webp`}
             alt=""

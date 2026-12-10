@@ -267,7 +267,7 @@ function DashboardContent() {
       <PageTitle title="Dashboard" />
       <LockButton />
       <div className="p-4 pt-6 max-w-xl mx-auto">
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-3 px-12 md:px-0">
           <img
             src={logoUrl}
             alt=""
