@@ -36,7 +36,6 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",
     "@types/supertest": "^6.0.3",
-    "@vitest/ui": "^5.1.2",
     "cross-env": "^10.0.0",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
