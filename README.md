@@ -1,6 +1,6 @@
 ﻿# Integrate Therapy Form Manager
 
-![HTML](./tech/html.png) ![CSS](./tech/css.png) ![Typescript](./tech/typescript.png) ![Vite](./tech/vite.png) ![React](./tech/react.png) ![Jest](./tech/jest.png) ![Tailwind](./tech/tailwind.png) ![REST-API](./tech/restapi.png) ![Prisma](./tech/prisma.png) ![PostgreSQL](./tech/postgresql.png) ![Neon](./tech/neon.png) ![Node](./tech/node.png) ![Express](./tech/express.png) ![Resend](./tech/resend.png) ![ChatGPT](./tech/chatgpt.png) ![Claude](./tech/claude.png) ![VSCode](./tech/vscode.png) ![render](./tech/render.png) ![ESLint](./tech/eslint.png)
+![HTML](./tech/html.png) ![CSS](./tech/css.png) ![Typescript](./tech/typescript.png) ![Vite](./tech/vite.png) ![React](./tech/react.png) ![Tailwind](./tech/tailwind.png) ![REST-API](./tech/restapi.png) ![Prisma](./tech/prisma.png) ![PostgreSQL](./tech/postgresql.png) ![Neon](./tech/neon.png) ![Node](./tech/node.png) ![Express](./tech/express.png) ![Resend](./tech/resend.png) ![ChatGPT](./tech/chatgpt.png) ![Claude](./tech/claude.png) ![VSCode](./tech/vscode.png) ![render](./tech/render.png) ![ESLint](./tech/eslint.png)
 
 > **⚠️ Note:** This is a production application handling sensitive therapy client data. A live demo is not publicly available for privacy and GDPR compliance reasons. Please see the [video demonstrations](#introduction) and [screenshots](#features) below.
 
@@ -31,13 +31,13 @@ This project was developed for a sole-trader psychotherapist to address a specif
 
 The purpose of this project is to simplify the therapist’s workflow and save many hours of unnecessary manual work - such as calculating scores, creating charts, and sending multiple emails back and forth to correct client mistakes. What started as a seemingly simple idea turned out to be far more complex and involved than initially anticipated. I began by drafting a blueprint of how the system should function, but this design evolved continuously as I gained a deeper understanding of how the process could be refined and automated.
 
-This application was developed progressively throughout 2025 as a full-stack web application. It proved to be a challenging project because there were many aspects to consider simultaneously. While I am not yet at a software architect level, I leveraged significant assistance from AI tools throughout development to improve efficiency, code quality, and system design.
+This application was developed progressively from April 2025 and refined throughout 2026 as a full-stack web application. It proved to be a challenging project because there were many aspects to consider simultaneously. While I am not yet at a software architect level, I leveraged significant assistance from AI tools throughout development to improve efficiency, code quality, and system design.
 
 This project includes a password-protected admin dashboard that manages the distribution of therapy forms and client records. From the dashboard, an administrator can send either a single form or multiple forms to a client via email, create new client entries (based on an email address), revoke active forms or tokens, delete database records, and deactivate or reactivate client accounts.
 
-Emails are sent through the Resend API, and each contains a unique access token that allows the client to securely open their assigned form. Tokens remain valid for 14 days and are automatically deactivated after expiry or once the form is submitted, preventing clients from retaining indefinite access.
+Emails are sent through the Resend API, and each contains a unique access token that allows the client to securely open their assigned form. Tokens remain valid for 14 days and stop working once they expire, once the form is submitted, or if the therapist revokes them, preventing clients from retaining indefinite access.
 
-Form submissions are automatically scored by backend scripts, and both the scores and responses are stored in a PostgreSQL (Neon) database. These results can be retrieved through the dashboard, where the “Summary” view displays pre-generated charts for clients who have completed specific questionnaires.
+Form submissions are scored automatically by the backend, and only the scores are stored in a PostgreSQL (Neon) database. The individual answers are discarded once they have been scored. These results can be retrieved through the dashboard, where the “Summary” view displays pre-generated charts for clients who have completed specific questionnaires.
 
 This application is hosted on the cloud platform Render. Due to the sensitive nature of the data, a live demo is not publicly available. However, the features section includes multiple screenshots, and I have posted a series of video examples using dummy data, both of which clearly demonstrate how the application works.
 
@@ -63,27 +63,27 @@ This application is hosted on the cloud platform Render. Due to the sensitive na
 ### 1. Token-Based Security Without User Accounts
 
 **Challenge:** Clients needed secure form access without creating accounts (reduces friction).  
-**Solution:** Implemented JWT token system with 14-day expiry and automatic deactivation post-submission.
+**Solution:** Each emailed link carries a random token, and only its SHA-256 hash is stored, so a link can't be rebuilt from the database. Links expire after 14 days, stop working once submitted or revoked, and are blocked while a client is deactivated. JSON Web Tokens are used only for the therapist's own login session.
 
 ### 2. Complex Multi-Form Scoring Algorithms
 
 **Challenge:** Different questionnaires (YSQ, SMI, BAI, BDI) required different scoring methodologies.  
-**Solution:** Built modular backend scoring functions with comprehensive validation and error handling.
+**Solution:** The backend scores every submission itself, with one scoring function per questionnaire. It rejects any submission with a missing answer or a value outside the questionnaire's scale, and the database rejects scores outside each questionnaire's possible range. The score bands used to label results (for example "Mild" or "Severe") are defined once and shared by the backend and the dashboard.
 
 ### 3. Form State Management & Data Integrity
 
 **Challenge:** Preventing duplicate submissions while allowing form resets and revocations.  
-**Solution:** Designed database schema with form status tracking and automated token lifecycle management.
+**Solution:** Each form moves from pending to submitted, revoked or expired, and the database allows only one open link per questionnaire for each client. Submitting marks the form as submitted and saves its result in a single transaction that only succeeds while the form is still open, so the same link can never be submitted twice.
 
 ### 4. Client Data Privacy (GDPR Compliance)
 
 **Challenge:** Handling sensitive therapy data with proper retention and deletion policies.  
-**Solution:** Implemented automatic client deactivation and scheduled deletion after 1 year of inactivity.
+**Solution:** Only scores are stored, never individual answers. When the therapist deactivates a client, their record and all their forms, results and audit events are deleted automatically one year later by a scheduled job, and they can also be deleted straight away. Each form email tells the client how their information is used and links to the practice's privacy policy.
 
 ### 5. Email Automation & Reliability
 
 **Challenge:** Ensuring timely form delivery and handling email failures gracefully.  
-**Solution:** Integrated Resend API with error handling and status tracking for all email operations.
+**Solution:** Emails are sent through the Resend API from a single shared template. If an email can't be delivered, the forms created for it are removed so no unusable link is left open, and the therapist is told to check the client's email address. Successfully sent forms are recorded in the audit log.
 
 # UX
 
