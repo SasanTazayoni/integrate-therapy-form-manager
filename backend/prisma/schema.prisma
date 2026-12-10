@@ -221,6 +221,5 @@ model AuditEvent {
 
   @@index([client_id])
   @@index([form_id])
-  @@index([occurred_at])
   @@map("audit_event")
 }
