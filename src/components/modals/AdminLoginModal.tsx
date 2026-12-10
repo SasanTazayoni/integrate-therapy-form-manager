@@ -51,6 +51,9 @@ export default function AdminLoginModal({
           id="admin-username"
           type="text"
           placeholder="Username"
+          autoComplete="username"
+          aria-invalid={error ? true : undefined}
+          aria-describedby="admin-login-error"
           value={username}
           onChange={handleUsernameChange}
           className="w-full p-2 border rounded"
@@ -63,6 +66,9 @@ export default function AdminLoginModal({
           id="admin-password"
           type="password"
           placeholder="Password"
+          autoComplete="current-password"
+          aria-invalid={error ? true : undefined}
+          aria-describedby="admin-login-error"
           value={password}
           onChange={handlePasswordChange}
           className="w-full p-2 border rounded"

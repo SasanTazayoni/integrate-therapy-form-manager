@@ -57,6 +57,8 @@ describe("SMISubmissionsModal", () => {
     const { getByTestId, queryByTestId } = renderModal();
 
     expect(getByTestId("smi-loading")).toBeInTheDocument();
+    expect(getByTestId("smi-loading")).toHaveAttribute("role", "status");
+    expect(getByTestId("smi-loading")).toHaveTextContent("Loading previous SMI submissions…");
     await waitFor(() => {
       expect(queryByTestId("smi-loading")).toBeNull();
       expect(getByTestId("smi-error")).toHaveTextContent("No SMI submissions found.");

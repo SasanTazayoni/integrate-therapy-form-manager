@@ -65,8 +65,9 @@ export default function SMISubmissionsModal({
       </div>
 
       {loading && (
-        <div className="flex justify-center py-4" data-testid="smi-loading">
-          <Loader className="w-6 h-6 text-gray-500 animate-spin" />
+        <div className="flex justify-center py-4" data-testid="smi-loading" role="status">
+          <Loader className="w-6 h-6 text-gray-500 animate-spin" aria-hidden="true" />
+          <span className="sr-only">Loading previous SMI submissions…</span>
         </div>
       )}
 

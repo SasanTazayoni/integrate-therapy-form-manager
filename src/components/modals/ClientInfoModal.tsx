@@ -1,5 +1,6 @@
 import Modal from "../../components/Modal";
 import Button from "../Button";
+import { MAX_NAME_LENGTH } from "../../../backend/data/clientLimits";
 
 type Props = {
   name: string;
@@ -65,6 +66,10 @@ export default function ClientInfoModal({
           <input
             id="name"
             type="text"
+            autoComplete="name"
+            maxLength={MAX_NAME_LENGTH}
+            aria-invalid={error ? true : undefined}
+            aria-describedby="client-info-error"
             value={name}
             onChange={handleNameChange}
             className="w-full p-2 border rounded"
@@ -78,6 +83,9 @@ export default function ClientInfoModal({
           <input
             id="dob"
             type="date"
+            autoComplete="bday"
+            aria-invalid={error ? true : undefined}
+            aria-describedby="client-info-error"
             value={dob}
             onChange={handleDobChange}
             className="w-full p-2 border rounded"

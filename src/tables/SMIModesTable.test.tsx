@@ -195,4 +195,17 @@ describe("SMIModesTable", () => {
       expect(modal!.parentElement).not.toBeInTheDocument();
     });
   });
+
+  test("the icon buttons' tooltips are valid inside a button and not read out twice", () => {
+    const { getAllByRole } = renderWithClient(
+      <SMIModesTable openModal={mockOpenModal} smi={null} onSelectSubmission={mockOnSelectSubmission} />
+    );
+
+    const iconButtons = getAllByRole("button", { name: /SMI score summary sheet|Previous SMI Submissions/ });
+    expect(iconButtons).toHaveLength(4);
+    for (const button of iconButtons) {
+      expect(button.querySelector("div")).toBeNull();
+      expect(button.querySelector("span")).toHaveAttribute("aria-hidden", "true");
+    }
+  });
 });

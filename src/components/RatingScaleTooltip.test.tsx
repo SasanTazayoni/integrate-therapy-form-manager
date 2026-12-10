@@ -97,4 +97,56 @@ describe("RatingScaleTooltip", () => {
 
     expect(getByText(title)).toBeInTheDocument();
   });
+
+  test("tells screen readers whether the scale is open and which panel it controls", () => {
+    const { getByLabelText, getByRole } = render(<RatingScaleTooltip title={title} items={items} />);
+    const button = getByLabelText(`Show ${title}`);
+
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const panel = getByRole("region", { name: title });
+    expect(button).toHaveAttribute("aria-controls", panel.id);
+  });
+
+  test("closes with Escape and puts focus back on the button", () => {
+    const { getByLabelText, queryByRole } = render(<RatingScaleTooltip title={title} items={items} />);
+    const button = getByLabelText(`Show ${title}`);
+    fireEvent.click(button);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(queryByRole("region")).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveFocus();
+  });
+
+  test("ignores other keys, and Escape when already closed", () => {
+    const { getByLabelText, getByRole, queryByRole } = render(<RatingScaleTooltip title={title} items={items} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(queryByRole("region")).toBeNull();
+
+    fireEvent.click(getByLabelText(`Show ${title}`));
+    fireEvent.keyDown(document, { key: "Enter" });
+    expect(getByRole("region")).toBeInTheDocument();
+  });
+
+  test("the close button puts focus back on the toggle", () => {
+    const { getByLabelText } = render(<RatingScaleTooltip title={title} items={items} />);
+    const button = getByLabelText(`Show ${title}`);
+    fireEvent.click(button);
+
+    fireEvent.click(getByLabelText("Close"));
+
+    expect(button).toHaveFocus();
+  });
+
+  test("has a visible keyboard focus style instead of removing the outline", () => {
+    const { getByLabelText } = render(<RatingScaleTooltip title={title} items={items} />);
+    const button = getByLabelText(`Show ${title}`);
+
+    expect(button.className).not.toMatch(/(^|\s)focus:outline-none(\s|$)/);
+    expect(button).toHaveClass("focus-visible:outline-3");
+  });
 });

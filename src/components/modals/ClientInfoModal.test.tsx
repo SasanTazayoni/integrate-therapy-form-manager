@@ -1,6 +1,7 @@
 import { render, fireEvent } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import ClientInfoModal from "./ClientInfoModal";
+import { MAX_NAME_LENGTH } from "../../../backend/data/clientLimits";
 
 beforeEach(() => {
   const modalRoot = document.getElementById("modal-root");
@@ -115,5 +116,24 @@ describe("ClientInfoModal", () => {
 
     expect(defaultProps.onNameChange).toHaveBeenCalledWith("");
     expect(defaultProps.onDobChange).toHaveBeenCalledWith("");
+  });
+
+  test("lets the browser fill in the name and birthday, and stops the name at the backend's limit", () => {
+    const { getByLabelText } = render(<ClientInfoModal {...defaultProps} />);
+
+    expect(getByLabelText("Full Name")).toHaveAttribute("autocomplete", "name");
+    expect(getByLabelText("Full Name")).toHaveAttribute("maxlength", String(MAX_NAME_LENGTH));
+    expect(getByLabelText("Date of Birth")).toHaveAttribute("autocomplete", "bday");
+  });
+
+  test("links both inputs to the error message, and marks them invalid only while there is an error", () => {
+    const { getByLabelText, rerender } = render(<ClientInfoModal {...defaultProps} />);
+    expect(getByLabelText("Full Name")).toHaveAttribute("aria-describedby", "client-info-error");
+    expect(getByLabelText("Full Name")).not.toHaveAttribute("aria-invalid");
+
+    rerender(<ClientInfoModal {...defaultProps} error="Please enter your full name" />);
+
+    expect(getByLabelText("Full Name")).toHaveAccessibleDescription("Please enter your full name");
+    expect(getByLabelText("Date of Birth")).toHaveAttribute("aria-invalid", "true");
   });
 });

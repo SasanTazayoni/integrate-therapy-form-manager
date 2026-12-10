@@ -91,4 +91,25 @@ describe("AdminLoginModal", () => {
     const { getByText } = setup({ error: "Invalid credentials" });
     expect(getByText("Invalid credentials")).toBeInTheDocument();
   });
+
+  test("lets the browser fill in the username and saved password", () => {
+    const { getByLabelText } = setup();
+
+    expect(getByLabelText("Username")).toHaveAttribute("autocomplete", "username");
+    expect(getByLabelText("Password")).toHaveAttribute("autocomplete", "current-password");
+  });
+
+  test("links both inputs to the error message, and marks them invalid only while there is an error", () => {
+    const withoutError = setup();
+    for (const label of ["Username", "Password"]) {
+      expect(withoutError.getByLabelText(label)).toHaveAttribute("aria-describedby", "admin-login-error");
+      expect(withoutError.getByLabelText(label)).not.toHaveAttribute("aria-invalid");
+    }
+    withoutError.unmount();
+
+    const withError = setup({ error: "Invalid credentials" });
+
+    expect(withError.getByLabelText("Username")).toHaveAccessibleDescription("Invalid credentials");
+    expect(withError.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
+  });
 });

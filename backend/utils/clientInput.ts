@@ -1,5 +1,8 @@
 import { BadRequestError } from "./httpErrors";
 import { normalizeEmail } from "./normalizeEmail";
+import { MAX_NAME_LENGTH } from "../data/clientLimits";
+
+export { MAX_NAME_LENGTH };
 
 export const EMAIL_REQUIRED = "Email is required";
 export const INVALID_EMAIL = "Email is not valid";
@@ -8,7 +11,6 @@ export const INVALID_NAME = "Name must be text";
 export const NAME_TOO_LONG = "Name must be 100 characters or fewer";
 
 export const MAX_EMAIL_LENGTH = 254;
-export const MAX_NAME_LENGTH = 100;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function requireEmail(value: unknown): string {

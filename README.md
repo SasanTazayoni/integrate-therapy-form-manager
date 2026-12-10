@@ -349,6 +349,9 @@ Across the app:
 - After a submit attempt, unanswered questions are highlighted and marked as invalid for screen readers, and the error message is announced.
 - While a questionnaire is being submitted, screen readers announce that the answers are being sent.
 - In the YSQ and SMI, the up and down arrow keys move between questions.
+- The rating-scale button on the YSQ and SMI shows a visible outline when reached with the keyboard, tells screen readers whether the scale is open, and Escape closes it and returns focus to the button.
+- Text and date inputs show a clear outline when focused.
+- The login and "Your information" forms let the browser fill in the username, password, name and date of birth, and their error messages are linked to the inputs so screen readers read them. The name field stops at the 100 characters the server accepts.
 
 ## Future features
 

@@ -264,7 +264,8 @@ input[type="date"]:focus,
 input[type="tel"]:focus,
 textarea:focus {
   border-color: var(--color-secondary);
-  outline: 0;
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 1px;
 }
 
 /* Links */
