@@ -1,7 +1,7 @@
 import axios from "axios";
 import { expireSession, getToken } from "./authSession";
 
-const rawBase = (import.meta.env.VITE_API_URL as string) || "/";
+const rawBase = import.meta.env.VITE_API_URL || "/";
 const base = rawBase.replace(/\/+$/, "") || "/";
 
 export const LOGIN_PATH = "/auth/login";

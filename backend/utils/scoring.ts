@@ -1,5 +1,8 @@
 import type { Prisma } from "../generated/prisma/client";
 import { BAI_ITEM_IDS, BDI_ITEM_IDS, SMI_ITEM_IDS, YSQ_ITEM_IDS } from "../data/questionnaireItems";
+import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
+import { SMI_SCORE_KEYS } from "../data/smiModes";
+import { recordFromKeys, withAffixes } from "./recordFromKeys";
 
 type Answers = Record<string, number>;
 type YsqScores = Omit<Prisma.YsqResultUncheckedCreateInput, "form_id" | "form_type">;
@@ -40,14 +43,13 @@ export function scoreYsq(submittedAnswers: unknown): YsqScores | null {
   const answers = readAnswers(submittedAnswers, ALL_YSQ_IDS, 1, 6);
   if (!answers) return null;
 
-  const scores: Record<string, number> = {};
-  for (const [code, ids] of Object.entries(YSQ_ITEM_IDS)) {
-    scores[`ysq_${code}_score`] = sum(answers, ids);
-    scores[`ysq_${code}_456`] = valuesFor(answers, ids)
+  const totals = recordFromKeys(YSQ_SCHEMAS, (code) => sum(answers, YSQ_ITEM_IDS[code]));
+  const highTotals = recordFromKeys(YSQ_SCHEMAS, (code) =>
+    valuesFor(answers, YSQ_ITEM_IDS[code])
       .filter((value) => value >= 4)
-      .reduce((total, value) => total + value, 0);
-  }
-  return scores as YsqScores;
+      .reduce((total, value) => total + value, 0)
+  );
+  return { ...withAffixes(totals, "ysq_", "_score"), ...withAffixes(highTotals, "ysq_", "_456") };
 }
 
 const ALL_SMI_IDS = Object.values(SMI_ITEM_IDS).flat();
@@ -56,9 +58,8 @@ export function scoreSmi(submittedAnswers: unknown): SmiScores | null {
   const answers = readAnswers(submittedAnswers, ALL_SMI_IDS, 1, 6);
   if (!answers) return null;
 
-  const scores: Record<string, number> = {};
-  for (const [key, ids] of Object.entries(SMI_ITEM_IDS)) {
-    scores[key] = Number((sum(answers, ids) / ids.length).toFixed(2));
-  }
-  return scores as SmiScores;
+  return recordFromKeys(SMI_SCORE_KEYS, (key) => {
+    const ids = SMI_ITEM_IDS[key];
+    return Number((sum(answers, ids) / ids.length).toFixed(2));
+  });
 }
