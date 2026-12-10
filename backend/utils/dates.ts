@@ -3,6 +3,8 @@ export const INVALID_DOB = "Please enter a valid date of birth";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+export const toIsoDate = (date: Date): string => date.toISOString().slice(0, 10);
+
 export function parseDateOfBirth(input: unknown, today = new Date()): Date | null {
   if (typeof input !== "string" || !ISO_DATE.test(input)) return null;
 

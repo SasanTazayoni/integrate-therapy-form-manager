@@ -48,6 +48,18 @@ describe("ClientInfoModal", () => {
     expect(getByRole("dialog")).toBeInTheDocument();
   });
 
+  test("shows a date of birth already on record, in the YYYY-MM-DD form the backend sends", () => {
+    const { getByLabelText } = render(<ClientInfoModal {...defaultProps} name="" dob="1990-05-17" />);
+
+    expect(getByLabelText("Date of Birth")).toHaveValue("1990-05-17");
+  });
+
+  test("a full timestamp would leave the date box blank, which is why the backend sends only the date", () => {
+    const { getByLabelText } = render(<ClientInfoModal {...defaultProps} name="" dob="1990-05-17T00:00:00.000Z" />);
+
+    expect(getByLabelText("Date of Birth")).toHaveValue("");
+  });
+
   test("calls onNameChange and onDobChange when inputs change", () => {
     const { getByLabelText } = render(<ClientInfoModal {...defaultProps} />);
 

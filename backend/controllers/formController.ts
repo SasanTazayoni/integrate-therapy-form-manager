@@ -12,7 +12,7 @@ import type {
   ValidateTokenResponse,
 } from "../data/apiTypes";
 import { findClientByEmail } from "./clientsRepository";
-import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
+import { INVALID_DOB, parseDateOfBirth, toIsoDate } from "../utils/dates";
 import { requireValidForm } from "./formControllerHelpers/formTokenHelpers";
 import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";
 import { labelSmiScores } from "../utils/labelScores";
@@ -121,7 +121,7 @@ export const validateToken = async (req: Request, res: Response<ValidateTokenRes
       questionnaire: form.form_type,
       client: {
         name: form.client.name ?? null,
-        dob: form.client.dob?.toISOString() ?? null,
+        dob: form.client.dob ? toIsoDate(form.client.dob) : null,
       },
     });
   } catch (error) {

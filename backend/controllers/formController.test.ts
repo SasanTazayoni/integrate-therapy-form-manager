@@ -1,4 +1,5 @@
 import { CLIENT_NOT_FOUND, EmailDeliveryError, InvalidTokenError } from "../utils/httpErrors";
+import { parseDateOfBirth } from "../utils/dates";
 import { EMAIL_REQUIRED, INVALID_EMAIL } from "../utils/clientInput";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
@@ -303,8 +304,24 @@ describe("formController", () => {
 
     expect(res.json).toHaveBeenCalledWith({
       questionnaire: mockForm.form_type,
-      client: { name: "John", dob: "2000-01-01T00:00:00.000Z" },
+      client: { name: "John", dob: "2000-01-01" },
     });
+  });
+
+  test("validateToken's date of birth fills a date input and is accepted back when saving details", async () => {
+    vi.mocked(requireValidForm).mockResolvedValue({
+      id: "f1",
+      form_type: "YSQ",
+      client: { name: null, dob: new Date("1990-05-17T00:00:00.000Z") },
+    } as unknown as Awaited<ReturnType<typeof requireValidForm>>);
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as ValidateTokenRes & { json: Mock };
+
+    await validateToken({ query: { token: "t" } } as unknown as ValidateTokenReq, res);
+
+    const { dob } = res.json.mock.calls[0]![0].client;
+    expect(dob).toBe("1990-05-17");
+    expect(dob).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(parseDateOfBirth(dob)).toEqual(new Date("1990-05-17T00:00:00.000Z"));
   });
 
   test("validateToken returns valid form info with null client fields if missing", async () => {

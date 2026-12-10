@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { parseDateOfBirth } from "./dates";
+import { parseDateOfBirth, toIsoDate } from "./dates";
 
 describe("parseDateOfBirth", () => {
   const today = new Date("2026-12-05T10:00:00Z");
@@ -25,5 +25,13 @@ describe("parseDateOfBirth", () => {
     ["nothing", undefined],
   ])("rejects %s", (_label, input) => {
     expect(parseDateOfBirth(input, today)).toBeNull();
+  });
+});
+
+describe("toIsoDate", () => {
+  test("gives the YYYY-MM-DD date that a date input and parseDateOfBirth expect", () => {
+    const stored = new Date("1990-05-10T00:00:00.000Z");
+    expect(toIsoDate(stored)).toBe("1990-05-10");
+    expect(parseDateOfBirth(toIsoDate(stored), new Date("2026-12-05T10:00:00Z"))).toEqual(stored);
   });
 });
