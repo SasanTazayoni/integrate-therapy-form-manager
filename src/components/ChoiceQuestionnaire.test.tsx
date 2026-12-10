@@ -114,7 +114,7 @@ describe("ChoiceQuestionnaire", () => {
     expect(getByTestId("questionnaire-form")).toHaveAttribute("data-questionnaire", "BECKS");
     expect(getByText("1.")).toBeInTheDocument();
     expect(getByText("2.")).toBeInTheDocument();
-    expect(getAllByRole("group")).toHaveLength(2);
+    expect(getAllByRole("radiogroup")).toHaveLength(2);
     expect(getAllByRole("radio", { checked: true })).toHaveLength(1);
   });
 

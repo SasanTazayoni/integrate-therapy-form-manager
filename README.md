@@ -343,7 +343,9 @@ Across the app:
 - Every page has its own browser tab title, for example "Summary sheet | Integrate Therapy".
 - Keyboard focus stays inside an open modal, the page behind it can't be reached or read by screen readers, and Escape closes any modal that can be dismissed.
 - The Dashboard's email field is labelled, and its success and error messages are announced to screen readers, as are loading indicators.
-- Each questionnaire question is a group with its options, so screen readers read them together, and unanswered questions are highlighted after a submit attempt.
+- In the BDI and BAI, each question is a group with its options, so screen readers read them together.
+- In the YSQ and SMI, each answer box is named after its question, so a screen reader reads, for example, "Question 12, I worry that…" before the box.
+- After a submit attempt, unanswered questions are highlighted and marked as invalid for screen readers, and the error message is announced.
 - In the YSQ and SMI, the up and down arrow keys move between questions.
 
 ## Future features

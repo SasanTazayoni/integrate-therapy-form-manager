@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 
 type YSQQuestionsProps = {
   item: {
@@ -18,6 +18,10 @@ const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
     { item, value, onChange, showError = false, onArrowUp, onArrowDown },
     ref
   ) => {
+    const id = useId();
+    const numberId = `${id}-number`;
+    const promptId = `${id}-prompt`;
+
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -30,13 +34,19 @@ const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
 
     return (
       <div className="flex items-center gap-4 p-2 border-b border-gray-300">
-        <div className="ysq-question-number w-10 h-10 flex items-center justify-center border rounded bg-gray-100 font-semibold text-gray-400">
+        <div
+          id={numberId}
+          className="ysq-question-number w-10 h-10 flex items-center justify-center border rounded bg-gray-100 font-semibold text-gray-400"
+        >
+          <span className="sr-only">Question </span>
           {item.id}
         </div>
 
         <input
           ref={ref}
           type="number"
+          aria-labelledby={`${numberId} ${promptId}`}
+          aria-invalid={showError || undefined}
           min={1}
           max={6}
           value={value ?? ""}
@@ -55,7 +65,9 @@ const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
           }`}
         />
 
-        <div className="ysq-question flex-1">{item.prompt}</div>
+        <div id={promptId} className="ysq-question flex-1">
+          {item.prompt}
+        </div>
 
         <div className="ysq-schema-code w-12 text-sm text-center text-gray-400">
           {item.category}

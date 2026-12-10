@@ -43,6 +43,19 @@ describe("ChoiceQuestion", () => {
     expect(container.querySelector("fieldset")).toHaveClass("question", "missing");
   });
 
+  test("is a radio group named after its question, for screen readers", () => {
+    const { getByRole } = renderQuestion();
+
+    const group = getByRole("radiogroup", { name: "7: Feeling tense" });
+    expect(group).not.toHaveAttribute("aria-invalid");
+  });
+
+  test("tells screen readers an unanswered question is invalid", () => {
+    const { getByRole } = renderQuestion({ missing: true });
+
+    expect(getByRole("radiogroup", { name: "7: Feeling tense" })).toHaveAttribute("aria-invalid", "true");
+  });
+
   test("reports the chosen value as a number", () => {
     const { getByLabelText, onChange } = renderQuestion();
 

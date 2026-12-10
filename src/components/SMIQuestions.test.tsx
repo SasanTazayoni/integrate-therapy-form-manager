@@ -122,4 +122,34 @@ describe("SMIQuestions", () => {
     fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(onArrowUp).toHaveBeenCalled();
   });
+  test("names the input after its question number and text, for screen readers", () => {
+    const { getByRole } = render(
+      <SMIQuestion item={item} value={undefined} onChange={vi.fn()} />
+    );
+
+    expect(getByRole("spinbutton", { name: "Question 1 Sample question?" })).toBeInTheDocument();
+  });
+
+  test("gives each question its own label, even with the same number on the page", () => {
+    const { getAllByRole } = render(
+      <>
+        <SMIQuestion item={item} value={undefined} onChange={vi.fn()} />
+        <SMIQuestion item={{ ...item, id: 2, prompt: "Another question" }} value={undefined} onChange={vi.fn()} />
+      </>
+    );
+
+    const names = getAllByRole("spinbutton").map((input) => input.getAttribute("aria-labelledby"));
+    expect(new Set(names).size).toBe(2);
+    expect(getAllByRole("spinbutton", { name: "Question 2 Another question" })).toHaveLength(1);
+  });
+
+  test("marks an unanswered question as invalid only when the error is shown", () => {
+    const { getByRole, rerender } = render(
+      <SMIQuestion item={item} value={undefined} onChange={vi.fn()} />
+    );
+    expect(getByRole("spinbutton")).not.toHaveAttribute("aria-invalid");
+
+    rerender(<SMIQuestion item={item} value={undefined} onChange={vi.fn()} showError />);
+    expect(getByRole("spinbutton")).toHaveAttribute("aria-invalid", "true");
+  });
 });

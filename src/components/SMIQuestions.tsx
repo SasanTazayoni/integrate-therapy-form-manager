@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 import { Item } from "../data/SMICommon";
 
 type SMIQuestionProps = {
@@ -15,6 +15,10 @@ const SMIQuestion = forwardRef<HTMLInputElement, SMIQuestionProps>(
     { item, value, onChange, showError = false, onArrowUp, onArrowDown },
     ref
   ) => {
+    const id = useId();
+    const numberId = `${id}-number`;
+    const promptId = `${id}-prompt`;
+
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -27,7 +31,11 @@ const SMIQuestion = forwardRef<HTMLInputElement, SMIQuestionProps>(
 
     return (
       <div className="smi-question flex items-center gap-3 md:gap-4 p-2 border-b border-gray-300 text-sm md:text-base">
-        <div className="smi-question-number w-10 h-10 flex items-center justify-center border rounded bg-gray-100 font-semibold text-gray-400">
+        <div
+          id={numberId}
+          className="smi-question-number w-10 h-10 flex items-center justify-center border rounded bg-gray-100 font-semibold text-gray-400"
+        >
+          <span className="sr-only">Question </span>
           {item.id}
         </div>
 
@@ -35,6 +43,8 @@ const SMIQuestion = forwardRef<HTMLInputElement, SMIQuestionProps>(
           ref={ref}
           data-testid={`input-${item.id}`}
           type="number"
+          aria-labelledby={`${numberId} ${promptId}`}
+          aria-invalid={showError || undefined}
           min={1}
           max={6}
           value={value ?? ""}
@@ -53,7 +63,9 @@ const SMIQuestion = forwardRef<HTMLInputElement, SMIQuestionProps>(
           }`}
         />
 
-        <div className="flex-1">{item.prompt}</div>
+        <div id={promptId} className="flex-1">
+          {item.prompt}
+        </div>
       </div>
     );
   }

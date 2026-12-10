@@ -15,9 +15,18 @@ export default function ChoiceQuestion<Id extends string | number>({
   missing,
   onChange,
 }: ChoiceQuestionProps<Id>) {
+  const titleId = `q${id}-title`;
+
   return (
-    <fieldset className={`question ${missing ? "missing" : ""}`}>
-      <legend className="question-title">{title}</legend>
+    <fieldset
+      role="radiogroup"
+      aria-labelledby={titleId}
+      aria-invalid={missing || undefined}
+      className={`question ${missing ? "missing" : ""}`}
+    >
+      <legend id={titleId} className="question-title">
+        {title}
+      </legend>
       <div className="options">
         {options.map((option) => {
           const inputId = `q${id}-${option.value}`;
