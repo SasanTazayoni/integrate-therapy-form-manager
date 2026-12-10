@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ChoiceQuestionnaire from "./ChoiceQuestionnaire";
 import * as questionnaireFormHook from "../hooks/useQuestionnaireForm";
 import * as submitHelpers from "../utils/submitFormWithToken";
-import { ANSWER_ALL_QUESTIONS_MESSAGE, SUBMITTING_MESSAGE } from "../constants/messages";
+import { ANSWER_ALL_QUESTIONS_MESSAGE, CLEAR_ANSWER_HINT, SUBMITTING_MESSAGE } from "../constants/messages";
 
 vi.mock("./QuestionnaireForm", () => ({
   default: (props: { questionnaire: string; onSubmit: () => void; children: React.ReactNode }) => (
@@ -220,5 +220,11 @@ describe("ChoiceQuestionnaire", () => {
     expect(form.confirmReset).toHaveBeenCalled();
     expect(form.cancelReset).toHaveBeenCalled();
     expect(form.handleModalCloseFinished).toHaveBeenCalled();
+  });
+
+  test("tells clients on screen how to clear an answer", () => {
+    const { getByText } = renderPlain();
+
+    expect(getByText(CLEAR_ANSWER_HINT)).toBeInTheDocument();
   });
 });

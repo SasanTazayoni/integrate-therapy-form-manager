@@ -20,6 +20,26 @@ type YSQSchemasTableProps = {
   ysq?: YsqScores | null;
 };
 
+type ColumnToggleProps = {
+  label: string;
+  selected: boolean;
+  className: string;
+  onToggle: () => void;
+};
+
+function ColumnToggle({ label, selected, className, onToggle }: ColumnToggleProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onToggle}
+      className={`w-full p-2 font-bold bg-transparent border-0 cursor-pointer select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700 ${className}`}
+    >
+      {label}
+    </button>
+  );
+}
+
 export default function YSQSchemasTable({
   selectedColumn,
   onHeaderClick,
@@ -46,25 +66,27 @@ export default function YSQSchemasTable({
             </th>
             <th
               data-testid="raw-header"
-              className={`border border-gray-300 p-2 w-1/12 md:w-1/12 cursor-pointer select-none ${headerTextClass(
-                "raw",
-                selectedColumn
-              )}`}
-              onClick={() => onHeaderClick("raw")}
+              className="border border-gray-300 p-0 w-1/12 md:w-1/12"
               onContextMenu={(event) => onHeaderRightClick(event, "raw")}
             >
-              Raw
+              <ColumnToggle
+                label="Raw"
+                selected={selectedColumn === "raw"}
+                className={headerTextClass("raw", selectedColumn)}
+                onToggle={() => onHeaderClick("raw")}
+              />
             </th>
             <th
               data-testid="456-header"
-              className={`border border-gray-300 p-2 w-1/12 md:w-1/12 cursor-pointer select-none ${headerTextClass(
-                "456",
-                selectedColumn
-              )}`}
-              onClick={() => onHeaderClick("456")}
+              className="border border-gray-300 p-0 w-1/12 md:w-1/12"
               onContextMenu={(event) => onHeaderRightClick(event, "456")}
             >
-              4/5/6
+              <ColumnToggle
+                label="4/5/6"
+                selected={selectedColumn === "456"}
+                className={headerTextClass("456", selectedColumn)}
+                onToggle={() => onHeaderClick("456")}
+              />
             </th>
             <th className="border border-gray-300 p-2 w-1/12 md:w-1/12">Max</th>
             <th className="border border-gray-300 p-2 w-4/12 md:w-8/12">

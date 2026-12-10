@@ -8,6 +8,7 @@ import useQuestionnaireForm from "../hooks/useQuestionnaireForm";
 import type { Answers, SubmitAnswers } from "../api/formsFrontend";
 import useSubmitWithToken from "../hooks/useSubmitWithToken";
 import QuestionnaireActions from "./QuestionnaireActions";
+import { CLEAR_ANSWER_HINT } from "../constants/messages";
 
 const ANSWER_VALUES = [0, 1, 2, 3] as const;
 
@@ -70,6 +71,8 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
       token={token}
       onSubmit={handleSubmit(onValidSubmit)}
     >
+      <p className="text-center text-sm text-gray-600 mb-4">{CLEAR_ANSWER_HINT}</p>
+
       <div className="questionnaire">
         {items.map((item, index) => {
           const startsCategory = item.category !== undefined && items[index - 1]?.category !== item.category;

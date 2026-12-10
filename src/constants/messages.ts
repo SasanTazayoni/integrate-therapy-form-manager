@@ -11,3 +11,4 @@ export const MISSING_DOB_MESSAGE = "Please enter your date of birth";
 export const SUBMITTING_MESSAGE = "Submitting your answers… this can take up to a minute.";
 export const NO_CLIENT_SELECTED_MESSAGE =
   "No client is selected. Search for a client on the dashboard to see their summary sheet.";
+export const CLEAR_ANSWER_HINT = "To clear an answer, select it again.";

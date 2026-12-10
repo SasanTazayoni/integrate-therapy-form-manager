@@ -82,4 +82,33 @@ describe("ChoiceQuestion", () => {
 
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  test("choosing the selected option again clears the answer, by mouse, touch or keyboard", () => {
+    const { getByLabelText, onChange } = renderQuestion({ answer: 2 });
+
+    fireEvent.click(getByLabelText("2Moderately"));
+
+    expect(onChange).toHaveBeenCalledWith(7, undefined);
+  });
+
+  test("choosing a different option selects it without clearing anything", () => {
+    const { getByLabelText, onChange } = renderQuestion({ answer: 2 });
+
+    fireEvent.click(getByLabelText("1Somewhat"));
+
+    expect(onChange).toHaveBeenCalledWith(7, 1);
+    expect(onChange).not.toHaveBeenCalledWith(7, undefined);
+  });
+
+  test("Space on the chosen option clears it, for keyboard users, but Space on another option or other keys do not", () => {
+    const chosen = renderQuestion({ answer: 2 });
+    fireEvent.keyUp(chosen.getByLabelText("2Moderately"), { key: " " });
+    expect(chosen.onChange).toHaveBeenCalledWith(7, undefined);
+    chosen.unmount();
+
+    const other = renderQuestion({ answer: 2 });
+    fireEvent.keyUp(other.getByLabelText("1Somewhat"), { key: " " });
+    fireEvent.keyUp(other.getByLabelText("2Moderately"), { key: "Enter" });
+    expect(other.onChange).not.toHaveBeenCalled();
+  });
 });

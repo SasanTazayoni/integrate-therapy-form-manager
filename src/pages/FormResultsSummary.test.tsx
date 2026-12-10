@@ -276,4 +276,18 @@ describe("FormResultsSummary", () => {
     fireEvent.click(getByText("Close"));
     expect(() => getByTestId("smi-modal")).toThrow();
   });
+
+  test("clicking the selected column heading again turns it off", () => {
+    render(<FormResultsSummary />);
+
+    act(() => ysqTableProps.onHeaderClick("456"));
+    expect(ysqTableProps.selectedColumn).toBe("456");
+
+    act(() => ysqTableProps.onHeaderClick("456"));
+    expect(ysqTableProps.selectedColumn).toBeNull();
+
+    act(() => ysqTableProps.onHeaderClick("raw"));
+    act(() => ysqTableProps.onHeaderClick("456"));
+    expect(ysqTableProps.selectedColumn).toBe("456");
+  });
 });

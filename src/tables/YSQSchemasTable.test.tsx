@@ -217,4 +217,19 @@ describe("YSQSchemasTable", () => {
       }
     });
   });
+
+  test("the Raw and 4/5/6 headings are keyboard-reachable toggle buttons that say whether they are on", () => {
+    const { getByRole } = render(
+      <YSQSchemasTable selectedColumn="456" onHeaderClick={mockOnHeaderClick} onHeaderRightClick={mockOnHeaderRightClick} />
+    );
+
+    const raw = getByRole("button", { name: "Raw" });
+    const high = getByRole("button", { name: "4/5/6" });
+    expect(raw).toHaveAttribute("type", "button");
+    expect(raw).toHaveAttribute("aria-pressed", "false");
+    expect(high).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(high);
+    expect(mockOnHeaderClick).toHaveBeenCalledWith("456");
+  });
 });

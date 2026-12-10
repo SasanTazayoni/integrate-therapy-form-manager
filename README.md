@@ -349,6 +349,8 @@ Across the app:
 - After a submit attempt, unanswered questions are highlighted, marked as invalid for screen readers and linked to the error message, so a screen reader on one of them also says why. The error message is announced too.
 - While a questionnaire is being submitted, screen readers announce that the answers are being sent.
 - In the YSQ and SMI, the up and down arrow keys move between questions.
+- In the BDI and BAI, choosing the selected answer again clears it, by clicking, tapping or pressing Space, and a line above the questions says so.
+- On the summary sheet, the YSQ table's Raw and 4/5/6 headings are buttons: they can be reached with Tab, screen readers say whether each is on, and choosing the active one again turns it off.
 - The rating-scale button on the YSQ and SMI shows a visible outline when reached with the keyboard, tells screen readers whether the scale is open, and Escape closes it and returns focus to the button.
 - Text and date inputs show a clear outline when focused.
 - The login and "Your information" forms let the browser fill in the username, password, name and date of birth, and their error messages are linked to the inputs so screen readers read them. The name field stops at the 100 characters the server accepts.

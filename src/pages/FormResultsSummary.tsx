@@ -33,7 +33,8 @@ const FormResultsSummaryContent = () => {
     </Button>
   );
 
-  const onHeaderClick = (column: "raw" | "456") => setSelectedColumn(column);
+  const onHeaderClick = (column: "raw" | "456") =>
+    setSelectedColumn((current) => (current === column ? null : column));
 
   const onHeaderRightClick = (
     event: React.MouseEvent<HTMLElement>,

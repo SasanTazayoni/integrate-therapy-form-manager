@@ -52,6 +52,15 @@ export default function ChoiceQuestion<Id extends string | number>({
                 value={option.value.toString()}
                 checked={isChecked}
                 onChange={(event) => onChange(id, Number(event.target.value))}
+                onClick={() => {
+                  if (isChecked) onChange(id, undefined);
+                }}
+                onKeyUp={(event) => {
+                  if (event.key === " " && isChecked) {
+                    event.preventDefault();
+                    onChange(id, undefined);
+                  }
+                }}
               />
               <label htmlFor={inputId} className="option-label">
                 <span className="badge">{option.value}</span>
