@@ -1,18 +1,13 @@
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { randomUUID, timingSafeEqual } from "crypto";
+import { randomUUID } from "crypto";
 import { getEnvVar } from "../utils/requiredEnv";
 import { createLoginRateLimiter } from "../utils/loginRateLimiter";
 import { revokeSession } from "../utils/revokedSessions";
 import type { AuthSession } from "../middleware/requireAuth";
+import { credentialsMatch } from "../utils/credentials";
 
 const rateLimiter = createLoginRateLimiter();
-
-function safeCompare(received: string, expected: string): boolean {
-  const receivedBuffer = Buffer.from(received);
-  const expectedBuffer = Buffer.from(expected);
-  return receivedBuffer.length === expectedBuffer.length && timingSafeEqual(receivedBuffer, expectedBuffer);
-}
 
 export const _resetRateLimitForTesting = () => rateLimiter.clear();
 
@@ -33,10 +28,9 @@ export const loginHandler = (req: Request, res: Response) => {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
-  const expectedUsername = getEnvVar("THERAPIST_USERNAME");
-  const expectedPassword = getEnvVar("THERAPIST_PASSWORD");
+  const expected = { username: getEnvVar("THERAPIST_USERNAME"), password: getEnvVar("THERAPIST_PASSWORD") };
 
-  if (safeCompare(username, expectedUsername) && safeCompare(password, expectedPassword)) {
+  if (credentialsMatch(username, password, expected)) {
     rateLimiter.recordSuccess(ip);
     const token = jwt.sign(
       { authenticated: true },

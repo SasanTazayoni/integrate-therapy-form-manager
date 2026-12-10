@@ -407,7 +407,7 @@ Rules the database enforces on top of the diagram:
 
 **Therapist login**
 
-- The username and password are checked against the backend's environment variables, using a comparison that doesn't reveal how much of a guess was right.
+- The username and password are checked against the backend's environment variables. Both are always checked, and each comparison takes the same time whatever was typed, so the response time doesn't reveal how much of a guess was right, how long the password is, or whether the username was correct.
 - After 5 failed attempts from the same IP address, logins are blocked for 1 minute. Each further lockout doubles the wait, up to 5 minutes, and the login screen counts down until the next attempt.
 - A successful login returns a session token (a JSON Web Token) that lasts 8 hours. It's kept in the browser's session storage, so closing the tab ends the session. When it expires the login screen appears again, and the lock button ends the session straight away.
 - When the session is locked or expires, the page is removed and the client's details are cleared from the browser. The login screen sits over a blurred placeholder picture rather than the real page, so nothing can be read, even with the browser's developer tools.
