@@ -70,4 +70,22 @@ describe("Button component", () => {
     const button = getByText("Loading...");
     expect(button).toBeDisabled();
   });
+
+  test("adds a caller's className to its own classes instead of replacing them, so disabled styling survives", () => {
+    const { getByRole } = render(
+      <Button className="button--small" disabled>
+        Small
+      </Button>
+    );
+
+    const button = getByRole("button", { name: "Small" });
+    expect(button).toHaveClass("button--small", "button", "bg-gray-300", "cursor-not-allowed", "w-25");
+    expect(button).toBeDisabled();
+  });
+
+  test("still works with no className", () => {
+    const { getByRole } = render(<Button>Plain</Button>);
+
+    expect(getByRole("button", { name: "Plain" }).className).not.toMatch(/undefined/);
+  });
 });

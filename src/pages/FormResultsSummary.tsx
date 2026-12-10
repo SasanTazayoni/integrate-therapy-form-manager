@@ -73,14 +73,15 @@ const FormResultsSummaryContent = () => {
         <div className="flex items-center justify-between p-2 no-print">
           {dashboardButton}
           <div className="relative group">
-            <Button
+            <button
+              type="button"
               onClick={() => window.print()}
               aria-label="Print page"
               aria-describedby="print-tip"
               className="p-2 text-gray-500 hover:text-gray-700 transition-colors duration-200 cursor-pointer"
             >
               <Printer className="w-8 h-8" aria-hidden="true" />
-            </Button>
+            </button>
             <span
               id="print-tip"
               role="tooltip"
