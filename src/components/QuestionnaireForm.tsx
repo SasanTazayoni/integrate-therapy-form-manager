@@ -182,7 +182,6 @@ export default function QuestionnaireForm({
           </div>
 
           <form onSubmit={onSubmit}>
-            <input type="hidden" name="token" value={token} />
             {children}
           </form>
         </div>

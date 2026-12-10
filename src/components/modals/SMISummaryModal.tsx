@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { formatDate, formatDateOnly } from "../../utils/formatDate";
 import Modal from "../Modal";
 import Button from "../Button";
@@ -25,7 +25,6 @@ export default function SMISummaryModal({
   clientDob,
 }: SMISummaryModalProps) {
   const [closing, setClosing] = useState(false);
-  const modalRef = useRef<HTMLDivElement | null>(null);
 
   const formattedDob = formatDateOnly(clientDob);
   const formattedSubmittedAt = smi?.submittedAt ? `(${formatDate(smi.submittedAt)})` : "";
@@ -58,7 +57,6 @@ export default function SMISummaryModal({
       onOverlayClick={handleOverlayClick}
     >
       <div
-        ref={modalRef}
         data-testid="smi-modal"
         className="max-h-[80vh] overflow-y-auto p-4 pt-0 text-gray-800"
       >

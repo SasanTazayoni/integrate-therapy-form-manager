@@ -11,8 +11,6 @@ type Props = {
   onNameChange: (value: string) => void;
   onDobChange: (value: string) => void;
   onSubmit: () => void;
-  onClear?: () => void;
-  onCloseFinished?: () => void;
 };
 
 export default function ClientInfoModal({
@@ -24,8 +22,6 @@ export default function ClientInfoModal({
   onNameChange,
   onDobChange,
   onSubmit,
-  onClear,
-  onCloseFinished,
 }: Props) {
   function handleNameChange(event: React.ChangeEvent<HTMLInputElement>) {
     onNameChange(event.target.value);
@@ -36,7 +32,6 @@ export default function ClientInfoModal({
   }
 
   function handleClear() {
-    if (onClear) return onClear();
     onNameChange("");
     onDobChange("");
   }
@@ -50,7 +45,6 @@ export default function ClientInfoModal({
     <Modal
       ariaLabelledBy="client-info-title"
       closing={closing}
-      onCloseFinished={onCloseFinished}
       role="dialog"
       data-testid="client-info-modal"
     >

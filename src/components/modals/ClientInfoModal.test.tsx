@@ -26,8 +26,6 @@ describe("ClientInfoModal", () => {
     onNameChange: vi.fn(),
     onDobChange: vi.fn(),
     onSubmit: vi.fn(),
-    onClear: vi.fn(),
-    onCloseFinished: vi.fn(),
   };
 
   test("renders modal with title, inputs, and buttons", () => {
@@ -80,12 +78,6 @@ describe("ClientInfoModal", () => {
     expect(defaultProps.onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  test("calls onClear when Clear button is clicked", () => {
-    const { getByText } = render(<ClientInfoModal {...defaultProps} />);
-    fireEvent.click(getByText("Clear"));
-    expect(defaultProps.onClear).toHaveBeenCalledTimes(1);
-  });
-
   test("displays error message correctly", () => {
     const { getByText, rerender } = render(
       <ClientInfoModal {...defaultProps} error="Name is required" />
@@ -101,9 +93,9 @@ describe("ClientInfoModal", () => {
     expect(getByText("Name is required")).toHaveClass("opacity-0");
   });
 
-  test("resets inputs if onClear is not provided", () => {
+  test("Clear empties both inputs", () => {
     const { getByText, getByLabelText } = render(
-      <ClientInfoModal {...defaultProps} onClear={undefined} />
+      <ClientInfoModal {...defaultProps} />
     );
 
     const nameInput = getByLabelText("Full Name");

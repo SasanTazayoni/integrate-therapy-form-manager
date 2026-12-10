@@ -77,12 +77,6 @@ export default function SMISubmissionsModal({
         </p>
       )}
 
-      {!loading && !error && smiForms.length === 0 && (
-        <p className="text-gray-600" data-testid="smi-empty">
-          No previous SMI submissions found.
-        </p>
-      )}
-
       {!loading && smiForms.length > 0 && (
         <ul className="space-y-2 mb-2" data-testid="smi-form-list">
           {smiForms.map((form) => (

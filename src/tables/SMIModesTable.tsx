@@ -92,7 +92,7 @@ export default function SMIModesTable({
     return (
       <td
         key={cell ?? "actions"}
-        className={`border-r border-gray-300 p-3 align-center ${
+        className={`border-r border-gray-300 p-3 ${
           isLastCell ? "bg-gray-100" : bgClass
         }`}
       >
