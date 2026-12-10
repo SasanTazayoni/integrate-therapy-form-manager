@@ -1,4 +1,5 @@
 import { render, fireEvent } from "@testing-library/react";
+import { QUESTIONNAIRE_ERROR_ID } from "../constants/elementIds";
 import { describe, test, expect, vi } from "vitest";
 import ChoiceQuestion from "./ChoiceQuestion";
 
@@ -48,12 +49,14 @@ describe("ChoiceQuestion", () => {
 
     const group = getByRole("radiogroup", { name: "7: Feeling tense" });
     expect(group).not.toHaveAttribute("aria-invalid");
+    expect(group).not.toHaveAttribute("aria-describedby");
   });
 
   test("tells screen readers an unanswered question is invalid", () => {
     const { getByRole } = renderQuestion({ missing: true });
 
     expect(getByRole("radiogroup", { name: "7: Feeling tense" })).toHaveAttribute("aria-invalid", "true");
+    expect(getByRole("radiogroup", { name: "7: Feeling tense" })).toHaveAttribute("aria-describedby", QUESTIONNAIRE_ERROR_ID);
   });
 
   test("reports the chosen value as a number", () => {

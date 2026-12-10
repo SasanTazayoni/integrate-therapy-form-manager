@@ -1,5 +1,6 @@
 import Button from "./Button";
 import { SUBMITTING_MESSAGE } from "../constants/messages";
+import { QUESTIONNAIRE_ERROR_ID } from "../constants/elementIds";
 
 type QuestionnaireActionsProps = {
   formError: string | null;
@@ -12,7 +13,7 @@ export default function QuestionnaireActions({ formError, submitting, onReset }:
     <>
       <div className="min-h-6 text-center mt-4">
         {formError && (
-          <p role="alert" className="text-red-600 font-bold">
+          <p id={QUESTIONNAIRE_ERROR_ID} role="alert" className="text-red-600 font-bold">
             {formError}
           </p>
         )}

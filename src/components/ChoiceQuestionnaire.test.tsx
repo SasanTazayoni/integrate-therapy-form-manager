@@ -145,6 +145,19 @@ describe("ChoiceQuestionnaire", () => {
     expect(fieldsets[1]).toHaveClass("missing");
   });
 
+  test("links each unanswered question to the error message, so screen readers say why it is invalid", () => {
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({
+      ...baseForm,
+      missingIds: [2],
+      formError: ANSWER_ALL_QUESTIONS_MESSAGE,
+    });
+
+    const { getByRole } = renderPlain();
+
+    expect(getByRole("radiogroup", { name: "2." })).toHaveAccessibleDescription(ANSWER_ALL_QUESTIONS_MESSAGE);
+    expect(getByRole("radiogroup", { name: "1." })).not.toHaveAttribute("aria-describedby");
+  });
+
   test("submits the answers with the token and the questionnaire's own submit call", () => {
     const submitSpy = vi.spyOn(submitHelpers, "submitFormWithToken").mockResolvedValue();
 

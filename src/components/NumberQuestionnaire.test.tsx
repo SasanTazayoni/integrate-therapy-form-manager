@@ -101,7 +101,13 @@ describe("NumberQuestionnaire", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(ANSWER_ALL_QUESTIONS_MESSAGE);
     expect(inputs().map((input) => input.getAttribute("aria-invalid"))).toEqual([null, "true", "true"]);
+    expect(inputs()[0]).not.toHaveAttribute("aria-describedby");
+    expect(inputs()[1]).toHaveAccessibleDescription(ANSWER_ALL_QUESTIONS_MESSAGE);
+    expect(inputs()[2]).toHaveAccessibleDescription(ANSWER_ALL_QUESTIONS_MESSAGE);
     expect(submitFn).not.toHaveBeenCalled();
+
+    fireEvent.change(inputs()[1]!, { target: { value: "3" } });
+    expect(inputs()[1]).not.toHaveAttribute("aria-describedby");
   });
 
   test("shows the unavailable-form screen when the server says the link is no longer valid", async () => {

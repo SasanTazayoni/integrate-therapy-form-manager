@@ -1,4 +1,5 @@
 import { forwardRef, memo, useId } from "react";
+import { QUESTIONNAIRE_ERROR_ID } from "../constants/elementIds";
 
 export type NumberQuestionnaire = "YSQ" | "SMI";
 
@@ -75,6 +76,7 @@ const NumberQuestion = memo(forwardRef<HTMLInputElement, NumberQuestionProps>(
           type="number"
           aria-labelledby={`${numberId} ${promptId}`}
           aria-invalid={showError || undefined}
+          aria-describedby={showError ? QUESTIONNAIRE_ERROR_ID : undefined}
           min={1}
           max={6}
           value={value ?? ""}

@@ -346,7 +346,7 @@ Across the app:
 - The Dashboard's email field is labelled, and its success and error messages are announced to screen readers, as are loading indicators.
 - In the BDI and BAI, each question is a group with its options, so screen readers read them together.
 - In the YSQ and SMI, each answer box is named after its question, so a screen reader reads, for example, "Question 12, I worry that…" before the box.
-- After a submit attempt, unanswered questions are highlighted and marked as invalid for screen readers, and the error message is announced.
+- After a submit attempt, unanswered questions are highlighted, marked as invalid for screen readers and linked to the error message, so a screen reader on one of them also says why. The error message is announced too.
 - While a questionnaire is being submitted, screen readers announce that the answers are being sent.
 - In the YSQ and SMI, the up and down arrow keys move between questions.
 - The rating-scale button on the YSQ and SMI shows a visible outline when reached with the keyboard, tells screen readers whether the scale is open, and Escape closes it and returns focus to the button.
