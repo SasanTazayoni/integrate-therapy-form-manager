@@ -32,9 +32,10 @@ const MAX_TIMEOUT_MS = 2_147_483_647;
 
 type Props = {
   children: React.ReactNode;
+  lockedPage: "dashboard" | "summary";
 };
 
-export default function ProtectedAccess({ children }: Props) {
+export default function ProtectedAccess({ children, lockedPage }: Props) {
   const [state, dispatch] = useReducer(authReducer, initialState, (initialAuthState) => ({
     ...initialAuthState,
     authenticated: hasValidSession(),
@@ -141,9 +142,27 @@ export default function ProtectedAccess({ children }: Props) {
     }
   };
 
+  const lockedImageBase = `${import.meta.env.BASE_URL}locked-${lockedPage}`;
+
   return (
     <div className="relative min-h-screen">
-      <div className={state.authenticated ? "" : "blurred"}>{children}</div>
+      {state.authenticated ? (
+        children
+      ) : (
+        <picture>
+          <source
+            media="(max-width: 640px)"
+            srcSet={`${lockedImageBase}-mobile.webp`}
+          />
+          <img
+            src={`${lockedImageBase}-desktop.webp`}
+            alt=""
+            className="locked-background"
+            draggable="false"
+            data-testid="locked-background"
+          />
+        </picture>
+      )}
 
       {!state.authenticated && (
         <AdminLoginModal

@@ -13,6 +13,7 @@ import { render, fireEvent } from "@testing-library/react";
 import Dashboard from "./Dashboard";
 import { useClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
+import { storeTestToken } from "../testUtils/createTestToken";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -34,6 +35,7 @@ describe("Dashboard - email input behavior", () => {
   const setClientFormsStatusMock = vi.fn();
 
   beforeEach(() => {
+    storeTestToken();
     vi.mocked(useClientContext).mockImplementation(statefulClientContext({
       email: "",
       setEmail: setEmailMock,
@@ -43,6 +45,7 @@ describe("Dashboard - email input behavior", () => {
   });
 
   afterEach(() => {
+    sessionStorage.clear();
     vi.clearAllMocks();
   });
 

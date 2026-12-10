@@ -118,6 +118,17 @@ body {
   user-select: none;
 }
 
+.locked-background {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  pointer-events: none;
+  user-select: none;
+}
+
 .wide-modal {
   max-width: 1200px;
   width: 100%;

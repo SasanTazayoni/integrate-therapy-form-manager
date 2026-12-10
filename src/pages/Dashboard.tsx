@@ -37,7 +37,7 @@ const initialFormActionLoading: Record<FormType, boolean> = {
   BURNS: false,
 };
 
-export default function Dashboard() {
+function DashboardContent() {
   const navigate = useNavigate();
 
   const { email, setEmail, clientFormsStatus, setClientFormsStatus } =
@@ -263,7 +263,7 @@ export default function Dashboard() {
   };
 
   return (
-    <ProtectedAccess>
+    <>
       <PageTitle title="Dashboard" />
       <LockButton />
       <div className="p-4 pt-6 max-w-xl mx-auto">
@@ -355,6 +355,14 @@ export default function Dashboard() {
           onCloseFinished={handleCloseFinished}
         />
       )}
+    </>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <ProtectedAccess lockedPage="dashboard">
+      <DashboardContent />
     </ProtectedAccess>
   );
 }

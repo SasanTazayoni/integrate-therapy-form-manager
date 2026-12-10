@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { useClientContext } from "../context/ClientContext";
 import Button from "../components/Button";
 
-const FormResultsSummary = () => {
+const FormResultsSummaryContent = () => {
   const [selectedColumn, setSelectedColumn] = useState<"raw" | "456" | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -40,7 +40,7 @@ const FormResultsSummary = () => {
   const bai = scores?.bai;
 
   return (
-    <ProtectedAccess>
+    <>
       <PageTitle title="Summary sheet" />
       <div className="outer-container bg-[var(--color-block--white)] text-[var(--color-link)] font-sans">
         <div className="flex items-center justify-between p-2 no-print">
@@ -132,8 +132,14 @@ const FormResultsSummary = () => {
           clientDob={clientFormsStatus?.clientDob}
         />
       </div>
-    </ProtectedAccess>
+    </>
   );
 };
+
+const FormResultsSummary = () => (
+  <ProtectedAccess lockedPage="summary">
+    <FormResultsSummaryContent />
+  </ProtectedAccess>
+);
 
 export default FormResultsSummary;

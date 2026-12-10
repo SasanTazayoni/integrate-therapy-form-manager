@@ -200,7 +200,7 @@ The Dashboard page consists of:
 ![Login lockout countdown](documentation/adminloginlockout.png) <br>
 
 - When the 8-hour session expires, the login modal appears again.
-- A lock button in the top-right corner that ends the session straight away and returns to the login modal, for example before leaving the computer: <br>
+- A lock button in the top-right corner that ends the session straight away and returns to the login modal, for example before leaving the computer. The client's details are cleared, and the login modal is shown over a blurred placeholder picture instead of the real page: <br>
 
 ![Lock button](documentation/lockbutton.png) <br>
 
@@ -406,6 +406,7 @@ Rules the database enforces on top of the diagram:
 - The username and password are checked against the backend's environment variables, using a comparison that doesn't reveal how much of a guess was right.
 - After 5 failed attempts from the same IP address, logins are blocked for 1 minute. Each further lockout doubles the wait, up to 5 minutes, and the login screen counts down until the next attempt.
 - A successful login returns a session token (a JSON Web Token) that lasts 8 hours. It's kept in the browser's session storage, so closing the tab ends the session. When it expires the login screen appears again, and the lock button ends the session straight away.
+- When the session is locked or expires, the page is removed and the client's details are cleared from the browser. The login screen sits over a blurred placeholder picture rather than the real page, so nothing can be read, even with the browser's developer tools.
 - Every dashboard route on the backend rejects requests without a valid session token.
 
 **Form links**

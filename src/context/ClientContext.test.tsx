@@ -1,8 +1,14 @@
 import { render, act } from "@testing-library/react";
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi } from "vitest";
 import { useClientContext } from "./ClientContext";
 import { ClientProvider } from "./ClientProvider";
 import type { ClientFormsStatus } from "../../backend/data/apiTypes";
+import {
+  expireSession,
+  lockSession,
+  SESSION_EXPIRED_EVENT,
+  SESSION_LOCKED_EVENT,
+} from "../api/authSession";
 
 describe("ClientContext", () => {
   test("throws error if used outside provider", () => {
@@ -90,6 +96,49 @@ describe("ClientContext", () => {
 
     expect(seen).toHaveLength(2);
     expect(seen[1]).toBe(seen[0]);
+  });
+
+  test.each([
+    ["locked", lockSession],
+    ["expires", expireSession],
+  ])("clears the client email and data when the session is %s", (_, endSession) => {
+    let contextValues: ReturnType<typeof useClientContext> | null = null;
+    const TestComponent = () => {
+      contextValues = useClientContext();
+      return null;
+    };
+
+    render(
+      <ClientProvider>
+        <TestComponent />
+      </ClientProvider>
+    );
+    act(() => {
+      contextValues!.setEmail("test@example.com");
+      contextValues!.setClientFormsStatus({ YSQ: true } as unknown as ClientFormsStatus);
+    });
+
+    act(() => {
+      endSession();
+    });
+
+    expect(contextValues!.email).toBe("");
+    expect(contextValues!.clientFormsStatus).toBeNull();
+  });
+
+  test("stops listening for session events after unmounting", () => {
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const { unmount } = render(
+      <ClientProvider>
+        <div />
+      </ClientProvider>
+    );
+
+    unmount();
+
+    expect(removeSpy).toHaveBeenCalledWith(SESSION_LOCKED_EVENT, expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith(SESSION_EXPIRED_EVENT, expect.any(Function));
+    removeSpy.mockRestore();
   });
 
   test("gives a new context value when state changes", () => {

@@ -75,7 +75,7 @@ describe("ProtectedAccess", () => {
   test("renders children without the login modal when an unexpired token is stored", () => {
     storeTestToken();
     const { getByTestId, queryByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div data-testid="protected-child">Hello</div>
       </ProtectedAccess>
     );
@@ -87,7 +87,7 @@ describe("ProtectedAccess", () => {
   test("shows the login modal when the stored token has already expired", () => {
     storeTestToken(-60);
     const { getByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -98,7 +98,7 @@ describe("ProtectedAccess", () => {
   test("shows the login modal with a message when the session expires mid-session", () => {
     storeTestToken();
     const { getByRole, getByText, queryByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -115,7 +115,7 @@ describe("ProtectedAccess", () => {
   test("locking shows the login modal again, without an error message, and logs out", () => {
     storeTestToken(60);
     const { getByRole, queryByRole, getByLabelText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -139,7 +139,7 @@ describe("ProtectedAccess", () => {
   test("logs out automatically when the token's expiry time is reached", () => {
     storeTestToken(60);
     const { getByText, queryByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -159,7 +159,7 @@ describe("ProtectedAccess", () => {
   test("stops listening for expiry after unmounting", () => {
     storeTestToken(60);
     const { unmount } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -172,20 +172,64 @@ describe("ProtectedAccess", () => {
     expect(sessionStorage.getItem(TOKEN_KEY)).not.toBeNull();
   });
 
-  test("renders login modal when not authenticated", () => {
-    const { getByRole, getByTestId } = render(
-      <ProtectedAccess>
+  test("shows the login modal over a blurred placeholder instead of the page when not authenticated", () => {
+    const { getByRole, getByTestId, queryByTestId, container } = render(
+      <ProtectedAccess lockedPage="dashboard">
         <div data-testid="protected-child">Hello</div>
       </ProtectedAccess>
     );
 
-    expect(getByTestId("protected-child")).toBeInTheDocument();
+    expect(queryByTestId("protected-child")).not.toBeInTheDocument();
     expect(getByRole("dialog")).toBeInTheDocument();
+    expect(getByTestId("locked-background")).toHaveAttribute(
+      "src",
+      `${import.meta.env.BASE_URL}locked-dashboard-desktop.webp`
+    );
+    expect(container.querySelector("source")).toHaveAttribute(
+      "srcset",
+      `${import.meta.env.BASE_URL}locked-dashboard-mobile.webp`
+    );
+  });
+
+  test("uses the summary placeholder on the summary page", () => {
+    const { getByTestId, container } = render(
+      <ProtectedAccess lockedPage="summary">
+        <div>Child</div>
+      </ProtectedAccess>
+    );
+
+    expect(getByTestId("locked-background")).toHaveAttribute(
+      "src",
+      `${import.meta.env.BASE_URL}locked-summary-desktop.webp`
+    );
+    expect(container.querySelector("source")).toHaveAttribute(
+      "srcset",
+      `${import.meta.env.BASE_URL}locked-summary-mobile.webp`
+    );
+  });
+
+  test("removes the page content from the DOM when the session is locked", () => {
+    storeTestToken(60);
+    const { getByTestId, queryByTestId } = render(
+      <ProtectedAccess lockedPage="dashboard">
+        <div data-testid="protected-child">Client details</div>
+      </ProtectedAccess>
+    );
+    expect(getByTestId("protected-child")).toBeInTheDocument();
+    expect(queryByTestId("locked-background")).not.toBeInTheDocument();
+
+    act(() => {
+      lockSession();
+    });
+
+    expect(queryByTestId("protected-child")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("Client details");
+    expect(getByTestId("locked-background")).toBeInTheDocument();
   });
 
   test("handles username/password input changes", () => {
     const { getByLabelText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -202,7 +246,7 @@ describe("ProtectedAccess", () => {
 
   test("shows error with invalid credentials", async () => {
     const { getByRole, getByText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -221,7 +265,7 @@ describe("ProtectedAccess", () => {
     vi.mocked(login).mockClear();
 
     const { getByLabelText, getByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -238,7 +282,7 @@ describe("ProtectedAccess", () => {
 
   test("clears the form when clicking clear", () => {
     const { getByLabelText, getByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -264,7 +308,7 @@ describe("ProtectedAccess", () => {
     const clearSpy = vi.spyOn(window, "clearTimeout");
 
     const { getByRole, queryByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -289,7 +333,7 @@ describe("ProtectedAccess", () => {
       .mockResolvedValueOnce({ ok: true });
 
     const { getByLabelText, getByRole, queryByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -330,7 +374,7 @@ describe("ProtectedAccess", () => {
     });
 
     const { getByRole, getByText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -357,7 +401,7 @@ describe("ProtectedAccess", () => {
     });
 
     const { getByRole, getByText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -380,7 +424,7 @@ describe("ProtectedAccess", () => {
     const clearSpy = vi.spyOn(window, "clearTimeout");
 
     const { getByRole, getByText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -405,7 +449,7 @@ describe("ProtectedAccess", () => {
     const clearIntervalSpy = vi.spyOn(window, "clearInterval");
 
     const { getByRole } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -429,7 +473,7 @@ describe("ProtectedAccess", () => {
     });
 
     const { getByRole, queryByText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
@@ -454,7 +498,7 @@ describe("ProtectedAccess", () => {
     const clearSpy = vi.spyOn(window, "clearTimeout");
 
     const { getByRole, getByLabelText } = render(
-      <ProtectedAccess>
+      <ProtectedAccess lockedPage="dashboard">
         <div>Child</div>
       </ProtectedAccess>
     );
