@@ -1,0 +1,17 @@
+import { describe, test, expect, expectTypeOf } from "vitest";
+import { FormType as PrismaFormType } from "../generated/prisma/enums";
+import { FORM_TITLES, FORM_TYPES, type FormType } from "./formTypes";
+
+describe("FORM_TYPES", () => {
+  test("lists exactly the form types in the database enum", () => {
+    expect([...FORM_TYPES].sort()).toEqual(Object.values(PrismaFormType).sort());
+  });
+
+  test("has the same type as the database enum", () => {
+    expectTypeOf<FormType>().toEqualTypeOf<PrismaFormType>();
+  });
+
+  test("has a title for every form type", () => {
+    expect(Object.keys(FORM_TITLES).sort()).toEqual([...FORM_TYPES].sort());
+  });
+});
