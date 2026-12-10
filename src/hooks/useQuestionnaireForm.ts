@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
 
 export default function useQuestionnaireForm<
   ItemId extends string | number,
@@ -39,7 +40,7 @@ export default function useQuestionnaireForm<
 
     if (unansweredIds.length > 0) {
       setMissingIds(unansweredIds);
-      setFormError("Please answer all questions");
+      setFormError(ANSWER_ALL_QUESTIONS_MESSAGE);
       return;
     }
 

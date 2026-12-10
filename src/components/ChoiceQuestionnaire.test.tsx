@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ChoiceQuestionnaire from "./ChoiceQuestionnaire";
 import * as questionnaireFormHook from "../hooks/useQuestionnaireForm";
 import * as submitHelpers from "../utils/submitFormWithToken";
+import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
 
 vi.mock("./QuestionnaireForm", () => ({
   default: (props: { questionnaire: string; onSubmit: () => void; children: React.ReactNode }) => (
@@ -99,7 +100,7 @@ const renderGrouped = () =>
 describe("ChoiceQuestionnaire", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(questionnaireFormHook, "default").mockReturnValue(baseForm as never);
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue(baseForm);
   });
 
   test("runs the form with the given items and answer values 0 to 3", () => {
@@ -134,7 +135,7 @@ describe("ChoiceQuestionnaire", () => {
   });
 
   test("marks unanswered questions", () => {
-    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, missingIds: [2] } as never);
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, missingIds: [2] });
 
     const { container } = renderPlain();
 
@@ -166,16 +167,16 @@ describe("ChoiceQuestionnaire", () => {
   });
 
   test("renders the form error as an alert", () => {
-    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, formError: "Please answer all questions" } as never);
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, formError: ANSWER_ALL_QUESTIONS_MESSAGE });
 
     const { getByRole } = renderPlain();
 
-    expect(getByRole("alert")).toHaveTextContent("Please answer all questions");
+    expect(getByRole("alert")).toHaveTextContent(ANSWER_ALL_QUESTIONS_MESSAGE);
   });
 
   test("wires the reset button and reset modal to the form", () => {
     const form = { ...baseForm, resetModalOpen: true, resetModalClosing: true };
-    vi.spyOn(questionnaireFormHook, "default").mockReturnValue(form as never);
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue(form);
 
     const { getByTestId, getByText } = renderPlain();
     fireEvent.click(getByText("Reset"));

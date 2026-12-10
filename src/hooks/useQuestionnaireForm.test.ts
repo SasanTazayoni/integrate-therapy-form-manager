@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach } from "vitest";
+import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
 import useQuestionnaireForm from "./useQuestionnaireForm";
 
 const items = [
@@ -98,7 +99,7 @@ describe("useQuestionnaireForm", () => {
         } as React.FormEvent)
       );
       expect(result.current.missingIds).toEqual([1, 2, 3]);
-      expect(result.current.formError).toBe("Please answer all questions");
+      expect(result.current.formError).toBe(ANSWER_ALL_QUESTIONS_MESSAGE);
       expect(onValid).not.toHaveBeenCalled();
     });
 
