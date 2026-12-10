@@ -10,7 +10,6 @@ import SMIModesScoreSummaryTable from "../../tables/SMIModesTableScores";
 import SMIModesScoreSummaryCards from "../../tables/SMIModesScoreSummaryCards";
 
 type SMISummaryModalProps = {
-  isOpen: boolean;
   onClose: () => void;
   smi: SmiSubmission | null;
   clientName?: string | null;
@@ -18,7 +17,6 @@ type SMISummaryModalProps = {
 };
 
 export default function SMISummaryModal({
-  isOpen,
   onClose,
   smi,
   clientName,
@@ -41,8 +39,6 @@ export default function SMISummaryModal({
   function handleCloseButtonClick() {
     setClosing(true);
   }
-
-  if (!isOpen) return null;
 
   const smiTableData: Record<string, BoundaryResult> = Object.fromEntries(
     SMI_SCORE_KEYS.map((key) => [key, classifyBoundaryAndAlignment(smi?.scores[key].score, key)])

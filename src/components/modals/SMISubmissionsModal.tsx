@@ -8,13 +8,11 @@ import Modal from "../Modal";
 import Button from "../Button";
 
 type SMISubmissionsModalProps = {
-  isOpen: boolean;
   onClose: () => void;
   onSelect: (submission: SmiSubmission) => void;
 };
 
 export default function SMISubmissionsModal({
-  isOpen,
   onClose,
   onSelect,
 }: SMISubmissionsModalProps) {
@@ -22,10 +20,9 @@ export default function SMISubmissionsModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [smiForms, setSmiForms] = useState<SmiHistoryResponse["smiForms"]>([]);
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
-
     const fetchForms = async () => {
       if (!email) {
         setError("No client email available.");
@@ -46,14 +43,20 @@ export default function SMISubmissionsModal({
     };
 
     fetchForms();
-  }, [isOpen, email]);
+  }, [email]);
 
-  if (!isOpen) return null;
+  const startClosing = () => setClosing(true);
+  const finishClosing = () => {
+    setClosing(false);
+    onClose();
+  };
 
   return (
     <Modal
       ariaLabelledBy="smi-submissions-title"
-      onOverlayClick={onClose}
+      closing={closing}
+      onCloseFinished={finishClosing}
+      onOverlayClick={startClosing}
     >
       <div className="items-center mb-4">
         <h2
@@ -95,7 +98,7 @@ export default function SMISubmissionsModal({
       )}
 
       <div className="flex justify-center mt-4">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={startClosing}>Close</Button>
       </div>
     </Modal>
   );

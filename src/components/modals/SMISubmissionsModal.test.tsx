@@ -32,8 +32,7 @@ describe("SMISubmissionsModal", () => {
   const onSelect = vi.fn();
   const onClose = vi.fn();
 
-  const renderModal = (isOpen = true) =>
-    render(<SMISubmissionsModal isOpen={isOpen} onClose={onClose} onSelect={onSelect} />);
+  const renderModal = () => render(<SMISubmissionsModal onClose={onClose} onSelect={onSelect} />);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -43,12 +42,6 @@ describe("SMISubmissionsModal", () => {
       clientFormsStatus: null,
       setClientFormsStatus: vi.fn(),
     });
-  });
-
-  test("does not render when isOpen is false", () => {
-    const { queryByText } = renderModal(false);
-
-    expect(queryByText(/Previous SMI Submissions/i)).toBeNull();
   });
 
   test("renders modal with loader initially and shows empty message", async () => {
@@ -107,13 +100,27 @@ describe("SMISubmissionsModal", () => {
     }
   });
 
-  test("clicking close button calls onClose", () => {
+  test("the Close button fades the modal out like the other modals, then calls onClose", async () => {
     historyWith();
-    const { getByText } = renderModal();
+    const { getByRole } = renderModal();
+    const overlay = getByRole("dialog").parentElement!;
 
-    fireEvent.click(getByText(/Close/i));
+    fireEvent.click(getByRole("button", { name: "Close" }));
 
-    expect(onClose).toHaveBeenCalled();
+    expect(overlay).toHaveClass("fade-out");
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  test("clicking outside the modal fades it out too, then calls onClose", async () => {
+    historyWith();
+    const { getByRole } = renderModal();
+    const overlay = getByRole("dialog").parentElement!;
+
+    fireEvent.click(overlay);
+
+    expect(overlay).toHaveClass("fade-out");
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   test("shows an error if no client email is available", async () => {

@@ -41,7 +41,6 @@ describe("SMISummaryModal", () => {
   test("renders a wide modal titled with the submission date, showing client info", () => {
     render(
       <SMISummaryModal
-        isOpen={true}
         onClose={vi.fn()}
         smi={mockSmi}
         clientName={mockClientName}
@@ -58,14 +57,9 @@ describe("SMISummaryModal", () => {
     expect(screen.getByTestId("cards")).toBeInTheDocument();
   });
 
-  test("does not render modal when isOpen is false", () => {
-    render(<SMISummaryModal isOpen={false} onClose={() => {}} smi={null} />);
-    expect(summaryDialog()).toBeNull();
-  });
-
   test("clicking the overlay fades the modal out, then calls onClose", async () => {
     const onClose = vi.fn();
-    render(<SMISummaryModal isOpen={true} onClose={onClose} smi={null} />);
+    render(<SMISummaryModal onClose={onClose} smi={null} />);
     const overlay = summaryDialog()!.parentElement!;
 
     fireEvent.click(overlay);
@@ -77,7 +71,7 @@ describe("SMISummaryModal", () => {
 
   test("the Close button fades the modal out, then calls onClose", async () => {
     const onClose = vi.fn();
-    render(<SMISummaryModal isOpen={true} onClose={onClose} smi={null} />);
+    render(<SMISummaryModal onClose={onClose} smi={null} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 

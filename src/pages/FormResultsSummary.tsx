@@ -143,13 +143,14 @@ const FormResultsSummaryContent = () => {
           ))}
         </section>
 
-        <SMISummaryModal
-          isOpen={isModalOpen}
-          onClose={closeModal}
-          smi={displayedSmi}
-          clientName={clientFormsStatus.clientName}
-          clientDob={clientFormsStatus.clientDob}
-        />
+        {isModalOpen && (
+          <SMISummaryModal
+            onClose={closeModal}
+            smi={displayedSmi}
+            clientName={clientFormsStatus.clientName}
+            clientDob={clientFormsStatus.clientDob}
+          />
+        )}
       </div>
     </>
   );

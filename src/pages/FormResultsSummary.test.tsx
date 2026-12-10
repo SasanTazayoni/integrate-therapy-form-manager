@@ -14,12 +14,11 @@ vi.mock("react-router-dom", () => ({
 }));
 
 vi.mock("../components/modals/SMISummaryModal", () => ({
-  default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? (
-      <div data-testid="smi-modal">
-        <button onClick={onClose}>Close</button>
-      </div>
-    ) : null,
+  default: ({ onClose }: { onClose: () => void }) => (
+    <div data-testid="smi-modal">
+      <button onClick={onClose}>Close</button>
+    </div>
+  ),
 }));
 
 type SMITableProps = {

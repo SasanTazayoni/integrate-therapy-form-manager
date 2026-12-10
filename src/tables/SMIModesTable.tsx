@@ -169,11 +169,12 @@ export default function SMIModesTable({
         </div>
       </div>
 
-      <SMISubmissionsModal
-        isOpen={isSmiModalOpen}
-        onClose={handleCloseSmiModal}
-        onSelect={onSelectSubmission}
-      />
+      {isSmiModalOpen && (
+        <SMISubmissionsModal
+          onClose={handleCloseSmiModal}
+          onSelect={onSelectSubmission}
+        />
+      )}
     </section>
   );
 }
