@@ -1,9 +1,6 @@
-import { Item } from "../data/YSQCommon";
 import type { YSQSchemaCode } from "../../backend/data/ysqSchemaCodes";
 import type { YsqScores } from "../../backend/data/apiTypes";
 import { getHighlightLevel, type HighlightLevel } from "./highlight";
-
-export type YSQSchema = { key: string; label: string; data: Item[] };
 
 export type YSQCellData = {
   score: number;

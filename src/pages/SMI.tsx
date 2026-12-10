@@ -1,120 +1,17 @@
-import { useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import QuestionnaireForm from "../components/QuestionnaireForm";
-import FormResetModal from "../components/modals/FormResetModal";
-import InvalidTokenModal from "../components/modals/InvalidTokenModal";
-import SMIItems from "../data/SMIItems";
-import { Item } from "../data/SMICommon";
-import useSMIForm from "../hooks/useSMIForm";
-import Question from "../components/SMIQuestion";
-import { submitSMIForm } from "../api/formsFrontend";
-import useSubmitWithToken from "../hooks/useSubmitWithToken";
-import QuestionnaireActions from "../components/QuestionnaireActions";
+import NumberQuestionnaire from "../components/NumberQuestionnaire";
+import { SMI_RATING_SCALE } from "../data/ratingScales";
 import SMIInstructions from "../components/SMIInstructions";
-import RatingScaleTooltip from "../components/RatingScaleTooltip";
+import SMIItems from "../data/SMIItems";
+import { submitSMIForm } from "../api/formsFrontend";
 
-const SMI_RATING_SCALE = [
-  "1 = Never or Almost Never",
-  "2 = Rarely",
-  "3 = Occasionally",
-  "4 = Frequently",
-  "5 = Most of the time",
-  "6 = All of the time",
-];
-
-const SMI = () => {
-  const { token } = useParams<{ token: string }>();
-  const navigate = useNavigate();
-
-  const [showInvalidTokenModal, setShowInvalidTokenModal] = useState(false);
-  const { submitting, submit } = useSubmitWithToken();
-
-  const {
-    answers,
-    formError,
-    missingIds,
-    resetModalOpen,
-    resetModalClosing,
-    handleChange,
-    handleSubmit,
-    handleResetClick,
-    confirmReset,
-    cancelReset,
-    handleModalCloseFinished,
-    setFormError,
-  } = useSMIForm();
-
-  const questionRefs = useRef<HTMLInputElement[]>([]);
-
-  const registerRef = (input: HTMLInputElement | null) => {
-    if (input && !questionRefs.current.includes(input)) {
-      questionRefs.current.push(input);
-    }
-  };
-
-  const focusQuestion = (index: number) => {
-    const input = questionRefs.current[index];
-    input?.focus();
-  };
-
-  const renderQuestion = (item: Item, index: number) => (
-    <Question
-      key={item.id}
-      item={item}
-      value={answers[item.id]}
-      onChange={(value) => handleChange(item.id, value)}
-      showError={missingIds.includes(item.id)}
-      ref={registerRef}
-      onArrowDown={() => focusQuestion(index + 1)}
-      onArrowUp={() => focusQuestion(index - 1)}
-    />
-  );
-
-  const onValidSubmit = () =>
-    submit({
-      token,
-      answers,
-      submitFn: submitSMIForm,
-      setFormError,
-      setShowInvalidTokenModal,
-      navigate,
-    });
-
-  if (showInvalidTokenModal) {
-    return <InvalidTokenModal />;
-  }
-
-  return (
-    <>
-      <RatingScaleTooltip
-        title="SMI Frequency Scale"
-        items={SMI_RATING_SCALE}
-      />
-
-      <QuestionnaireForm
-        questionnaire="SMI"
-        token={token}
-        onSubmit={handleSubmit(onValidSubmit)}
-      >
-        <SMIInstructions />
-
-        <div className="border-2 border-gray-400 divide-y divide-gray-400 rounded-lg">
-          {SMIItems.map((item, index) => renderQuestion(item, index))}
-        </div>
-
-        <QuestionnaireActions formError={formError} submitting={submitting} onReset={handleResetClick} />
-      </QuestionnaireForm>
-
-      {resetModalOpen && (
-        <FormResetModal
-          onConfirm={confirmReset}
-          onCancel={cancelReset}
-          closing={resetModalClosing}
-          onCloseFinished={handleModalCloseFinished}
-        />
-      )}
-    </>
-  );
-};
+const SMI = () => (
+  <NumberQuestionnaire
+    questionnaire="SMI"
+    items={SMIItems}
+    instructions={<SMIInstructions />}
+    ratingScale={{ title: "SMI Frequency Scale", items: SMI_RATING_SCALE }}
+    submitFn={submitSMIForm}
+  />
+);
 
 export default SMI;

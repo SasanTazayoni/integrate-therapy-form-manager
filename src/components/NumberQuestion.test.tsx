@@ -1,8 +1,8 @@
 import { render, fireEvent } from "@testing-library/react";
 import { describe, test, expect, vi } from "vitest";
-import YSQQuestion from "./YSQQuestion";
+import NumberQuestion from "./NumberQuestion";
 
-describe("YSQQuestion", () => {
+describe("NumberQuestion", () => {
   const item = {
     id: 1,
     prompt: "How often do you feel stressed?",
@@ -11,7 +11,7 @@ describe("YSQQuestion", () => {
 
   test("renders question number, prompt, and category", () => {
     const { getByText } = render(
-      <YSQQuestion item={item} value={undefined} onChange={() => {}} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} />
     );
 
     expect(getByText("1")).toBeInTheDocument();
@@ -21,7 +21,7 @@ describe("YSQQuestion", () => {
 
   test("renders the input with correct value", () => {
     const { getByRole } = render(
-      <YSQQuestion item={item} value={3} onChange={() => {}} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={() => {}} />
     );
     const input = getByRole("spinbutton") as HTMLInputElement;
     expect(input.value).toBe("3");
@@ -30,7 +30,7 @@ describe("YSQQuestion", () => {
   test("calls onChange with number when valid input is entered", () => {
     const onChange = vi.fn();
     const { getByRole } = render(
-      <YSQQuestion item={item} value={undefined} onChange={onChange} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={onChange} />
     );
 
     const input = getByRole("spinbutton");
@@ -42,7 +42,7 @@ describe("YSQQuestion", () => {
   test("calls onChange with undefined when input is cleared", () => {
     const onChange = vi.fn();
     const { getByRole } = render(
-      <YSQQuestion item={item} value={3} onChange={onChange} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={onChange} />
     );
 
     const input = getByRole("spinbutton");
@@ -54,7 +54,7 @@ describe("YSQQuestion", () => {
   test("does not call onChange for invalid numbers outside 1-6", () => {
     const onChange = vi.fn();
     const { getByRole } = render(
-      <YSQQuestion item={item} value={3} onChange={onChange} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={onChange} />
     );
 
     const input = getByRole("spinbutton");
@@ -67,7 +67,7 @@ describe("YSQQuestion", () => {
 
   test("applies error class when showError is true", () => {
     const { getByRole } = render(
-      <YSQQuestion item={item} value={3} onChange={() => {}} showError />
+      <NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={() => {}} showError />
     );
 
     const input = getByRole("spinbutton");
@@ -76,7 +76,7 @@ describe("YSQQuestion", () => {
 
   test("calls select on input focus", () => {
     const { getByRole } = render(
-      <YSQQuestion item={item} value={3} onChange={() => {}} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={() => {}} />
     );
 
     const input = getByRole("spinbutton") as HTMLInputElement;
@@ -89,7 +89,8 @@ describe("YSQQuestion", () => {
     const onArrowDown = vi.fn();
     const onArrowUp = vi.fn();
     const { getByRole } = render(
-      <YSQQuestion
+      <NumberQuestion
+        questionnaire="YSQ"
         item={item}
         value={3}
         onChange={() => {}}
@@ -108,7 +109,8 @@ describe("YSQQuestion", () => {
   test("calls onArrowDown when ArrowDown key is pressed", () => {
     const onArrowDown = vi.fn();
     const { getByRole } = render(
-      <YSQQuestion
+      <NumberQuestion
+        questionnaire="YSQ"
         item={item}
         value={3}
         onChange={() => {}}
@@ -124,7 +126,8 @@ describe("YSQQuestion", () => {
   test("calls onArrowUp when ArrowUp key is pressed", () => {
     const onArrowUp = vi.fn();
     const { getByRole } = render(
-      <YSQQuestion
+      <NumberQuestion
+        questionnaire="YSQ"
         item={item}
         value={3}
         onChange={() => {}}
@@ -138,7 +141,7 @@ describe("YSQQuestion", () => {
   });
   test("names the input after its question number and text, for screen readers", () => {
     const { getByRole } = render(
-      <YSQQuestion item={item} value={undefined} onChange={() => {}} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} />
     );
 
     expect(getByRole("spinbutton", { name: "Question 1 How often do you feel stressed?" })).toBeInTheDocument();
@@ -147,8 +150,8 @@ describe("YSQQuestion", () => {
   test("gives each question its own label, even with the same number on the page", () => {
     const { getAllByRole } = render(
       <>
-        <YSQQuestion item={item} value={undefined} onChange={() => {}} />
-        <YSQQuestion item={{ ...item, id: 2, prompt: "Another question" }} value={undefined} onChange={() => {}} />
+        <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} />
+        <NumberQuestion questionnaire="YSQ" item={{ ...item, id: 2, prompt: "Another question" }} value={undefined} onChange={() => {}} />
       </>
     );
 
@@ -159,11 +162,52 @@ describe("YSQQuestion", () => {
 
   test("marks an unanswered question as invalid only when the error is shown", () => {
     const { getByRole, rerender } = render(
-      <YSQQuestion item={item} value={undefined} onChange={() => {}} />
+      <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} />
     );
     expect(getByRole("spinbutton")).not.toHaveAttribute("aria-invalid");
 
-    rerender(<YSQQuestion item={item} value={undefined} onChange={() => {}} showError />);
+    rerender(<NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} showError />);
     expect(getByRole("spinbutton")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("ignores text that is not a whole number from 1 to 6", () => {
+    const onChange = vi.fn();
+    const { getByRole } = render(<NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={onChange} />);
+
+    fireEvent.change(getByRole("spinbutton"), { target: { value: "7" } });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("the YSQ layout shows the schema code and keeps the YSQ classes the stylesheet relies on", () => {
+    const { container, getByText } = render(
+      <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} />
+    );
+
+    expect(getByText(item.category)).toHaveClass("ysq-schema-code");
+    expect(container.querySelector(".ysq-question-number")).not.toBeNull();
+    expect(getByText(item.prompt)).toHaveClass("ysq-question");
+  });
+
+  test("the SMI layout leaves out the category and uses the SMI classes", () => {
+    const { container, queryByText, getByText } = render(
+      <NumberQuestion questionnaire="SMI" item={item} value={undefined} onChange={() => {}} />
+    );
+
+    expect(queryByText(item.category)).toBeNull();
+    expect(container.firstChild).toHaveClass("smi-question");
+    expect(container.querySelector(".smi-question-number")).not.toBeNull();
+    expect(container.querySelector(".ysq-question, .ysq-schema-code")).toBeNull();
+    expect(getByText(item.prompt)).toHaveClass("flex-1");
+  });
+
+  test("works the same way for SMI: named for screen readers, and answers are parsed", () => {
+    const onChange = vi.fn();
+    const { getByRole } = render(<NumberQuestion questionnaire="SMI" item={item} value={undefined} onChange={onChange} />);
+
+    const input = getByRole("spinbutton", { name: "Question 1 How often do you feel stressed?" });
+    fireEvent.change(input, { target: { value: "4" } });
+
+    expect(onChange).toHaveBeenCalledWith(4);
   });
 });
