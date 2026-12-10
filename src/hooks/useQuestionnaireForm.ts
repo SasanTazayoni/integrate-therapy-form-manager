@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
 
 export default function useQuestionnaireForm<
@@ -16,7 +16,7 @@ export default function useQuestionnaireForm<
     [answers, items]
   );
 
-  const handleChange = (id: ItemId, value: number | undefined) => {
+  const handleChange = useCallback((id: ItemId, value: number | undefined) => {
     if (value === undefined) {
       setAnswers((previous) => {
         const { [id]: _, ...rest } = previous;
@@ -30,7 +30,7 @@ export default function useQuestionnaireForm<
       setAnswers((previous) => ({ ...previous, [id]: value as AnswerValue }));
       setMissingIds((previous) => previous.filter((missingId) => missingId !== id));
     }
-  };
+  }, [validValues]);
 
   const handleSubmit = (onValidSubmit: () => void) => (event: React.FormEvent) => {
     event.preventDefault();

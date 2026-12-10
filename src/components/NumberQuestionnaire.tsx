@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import QuestionnaireForm from "./QuestionnaireForm";
 import QuestionnaireActions from "./QuestionnaireActions";
@@ -48,7 +48,18 @@ export default function NumberQuestionnaire({
     setFormError,
   } = useQuestionnaireForm(items, ANSWER_VALUES);
 
-  const focusQuestion = (index: number) => inputRefs.current[index]?.focus();
+  const rowHandlers = useMemo(
+    () =>
+      items.map((item, index) => ({
+        onChange: (value: number | undefined) => handleChange(item.id, value),
+        onArrowDown: () => inputRefs.current[index + 1]?.focus(),
+        onArrowUp: () => inputRefs.current[index - 1]?.focus(),
+        ref: (input: HTMLInputElement | null) => {
+          inputRefs.current[index] = input;
+        },
+      })),
+    [items, handleChange]
+  );
 
   const onValidSubmit = () =>
     submit({ token, answers, submitFn, setFormError, setShowInvalidTokenModal, navigate });
@@ -71,13 +82,8 @@ export default function NumberQuestionnaire({
               questionnaire={questionnaire}
               item={item}
               value={answers[item.id]}
-              onChange={(value) => handleChange(item.id, value)}
               showError={missingIds.includes(item.id)}
-              ref={(input) => {
-                inputRefs.current[index] = input;
-              }}
-              onArrowDown={() => focusQuestion(index + 1)}
-              onArrowUp={() => focusQuestion(index - 1)}
+              {...rowHandlers[index]!}
             />
           ))}
         </div>

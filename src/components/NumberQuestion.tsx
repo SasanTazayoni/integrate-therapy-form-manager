@@ -1,4 +1,4 @@
-import { forwardRef, useId } from "react";
+import { forwardRef, memo, useId } from "react";
 
 export type NumberQuestionnaire = "YSQ" | "SMI";
 
@@ -42,7 +42,7 @@ type NumberQuestionProps = {
   onArrowDown?: () => void;
 };
 
-const NumberQuestion = forwardRef<HTMLInputElement, NumberQuestionProps>(
+const NumberQuestion = memo(forwardRef<HTMLInputElement, NumberQuestionProps>(
   ({ questionnaire, item, value, onChange, showError = false, onArrowUp, onArrowDown }, ref) => {
     const id = useId();
     const numberId = `${id}-number`;
@@ -99,6 +99,6 @@ const NumberQuestion = forwardRef<HTMLInputElement, NumberQuestionProps>(
       </div>
     );
   }
-);
+));
 
 export default NumberQuestion;
