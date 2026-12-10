@@ -50,7 +50,7 @@ export default function EmailInput({
       <div
         id={statusId}
         aria-live="polite"
-        className="min-h-[2.5rem] text-center text-sm font-bold"
+        className="min-h-10 text-center text-sm font-bold"
       >
         {loading && !error && !successMessage && (
           <div className="text-blue-600 flex justify-center items-center gap-2">

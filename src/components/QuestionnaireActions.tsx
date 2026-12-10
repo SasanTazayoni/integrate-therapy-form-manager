@@ -10,7 +10,7 @@ type QuestionnaireActionsProps = {
 export default function QuestionnaireActions({ formError, submitting, onReset }: QuestionnaireActionsProps) {
   return (
     <>
-      <div className="min-h-[1.5rem] text-center mt-4">
+      <div className="min-h-6 text-center mt-4">
         {formError && (
           <p role="alert" className="text-red-600 font-bold">
             {formError}

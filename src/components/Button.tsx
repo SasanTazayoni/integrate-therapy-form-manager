@@ -21,7 +21,7 @@ export default function Button({
     button
     ${variant === "danger" ? "button--red" : "button"}
     ${disabled || loading ? "bg-gray-300 text-gray-600 cursor-not-allowed" : ""}
-    flex justify-center items-center gap-2 px-4 py-2 rounded w-[100px]
+    flex justify-center items-center gap-2 px-4 py-2 rounded w-25
   `;
 
   return (

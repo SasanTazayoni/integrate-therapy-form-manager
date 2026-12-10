@@ -82,7 +82,7 @@ export default function FormButtons({
           return (
             <div
               key={formType}
-              className="form-card flex flex-col items-center justify-center border-[4px] border-[var(--color-border)] py-4 px-2 rounded-xl min-h-[150px]"
+              className="form-card flex flex-col items-center justify-center border-4 border-(--color-border) py-4 px-2 rounded-xl min-h-37.5"
             >
               <h2 className="card-title text-lg font-semibold mb-3 text-center">
                 {FORM_TITLES[formType]}
@@ -102,7 +102,7 @@ export default function FormButtons({
                 />
               </div>
 
-              <div className="text-sm font-semibold text-gray-700 mt-3 text-center min-h-[1.5rem]">
+              <div className="text-sm font-semibold text-gray-700 mt-3 text-center min-h-6">
                 <FormStatusMessage
                   status={status}
                   formType={formType}
