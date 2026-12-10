@@ -1,6 +1,6 @@
 ﻿# Integrate Therapy Form Manager
 
-![HTML](./tech/html.png) ![CSS](./tech/css.png) ![Typescript](./tech/typescript.png) ![Vite](./tech/vite.png) ![React](./tech/react.png) ![Tailwind](./tech/tailwind.png) ![REST-API](./tech/restapi.png) ![Prisma](./tech/prisma.png) ![PostgreSQL](./tech/postgresql.png) ![Neon](./tech/neon.png) ![Node](./tech/node.png) ![Express](./tech/express.png) ![Resend](./tech/resend.png) ![ChatGPT](./tech/chatgpt.png) ![Claude](./tech/claude.png) ![VSCode](./tech/vscode.png) ![render](./tech/render.png) ![ESLint](./tech/eslint.png)
+![HTML](./tech/html.png) ![CSS](./tech/css.png) ![Typescript](./tech/typescript.png) ![Vite](./tech/vite.png) ![React](./tech/react.png) ![Tailwind](./tech/tailwind.png) ![REST-API](./tech/restapi.png) ![Prisma](./tech/prisma.png) ![PostgreSQL](./tech/postgresql.png) ![Neon](./tech/neon.png) ![Node](./tech/node.png) ![Express](./tech/express.png) ![Resend](./tech/resend.png) ![ChatGPT](./tech/chatgpt.png) ![Claude](./tech/claude.png) ![VSCode](./tech/vscode.png) ![render](./tech/render.png) ![ESLint](./tech/eslint.png) ![Vitest](./tech/vitest.png)
 
 > **⚠️ Note:** This is a production application handling sensitive therapy client data. A live demo is not publicly available for privacy and GDPR compliance reasons. Please see the [video demonstrations](#introduction) and [screenshots](#features) below.
 
@@ -149,7 +149,7 @@ EPIC 6: Results Summary Table
 - SMI Score Scale Modal - As an admin I can open a modal to see the SMI score scale so that I can understand the meaning of the SMI scores. `(COULD HAVE)`
 - Retrieve Older SMIs - As an admin I can retrieve previously submitted SMI forms so that I can view older results and update the UI for printing or comparison. `(COULD HAVE)`
 - YSQ Table with Toggleable Scores - As an admin I can view the YSQ table with score ratings and totals so that I can analyze client data with the option to toggle raw scores or 4-5-6 scores. `(MUST HAVE)`
-- BAI and BDI Small Cards with Scores - As an admin I can view the Burn’s Anxiety Inventory (BAI) and Beck’s Depression Inventory (BDI) in small cards so that I can quickly see anxiety and depression scores for the client. `(MUST HAVE)`
+- BAI and BDI Small Cards with Scores - As an admin I can view the Burns Anxiety Inventory (BAI) and Beck Depression Inventory (BDI) in small cards so that I can quickly see anxiety and depression scores for the client. `(MUST HAVE)`
 
 EPIC 7: UI / UX Enhancements
 
@@ -360,7 +360,7 @@ Across the app:
 - [Github](https://github.com/) used to manage version control on project development.
 - [Render](https://render.com/) used to deploy the frontend as a live static site directly from the repository and to host the backend as a web service.
 - [VSCode](https://code.visualstudio.com/) used as the code editor/IDE to develop the project.
-- [Amiresposive](https://amiresponsive.co.uk/) used to display website on the most common devices.
+- [Amiresponsive](https://amiresponsive.co.uk/) used to display website on the most common devices.
 - [ChatGPT](https://chat.openai.com/) used to assist with creating APIs, to assist with test suites and to verify code.
 - [Claude](https://claude.ai/) used to assist with code reviews, refactoring, and test suite improvements.
 - [Favicon.io](https://favicon.io/) used to generate favicon.
