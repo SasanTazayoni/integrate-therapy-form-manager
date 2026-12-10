@@ -2,19 +2,14 @@ import { Request, Response } from "express";
 import { getClientFormsStatus, createClient } from "./clientsService";
 import { deleteClientByEmail } from "./clientDeletion";
 import { deactivateClient, activateClient } from "./clientStatus";
-import { BadRequestError, respondWithError } from "../utils/httpErrors";
-import { queryString } from "../utils/queryString";
+import { respondWithError } from "../utils/httpErrors";
+import { requireEmail } from "../utils/clientInput";
+import { bodyFields } from "../utils/requestBody";
 import type { ApiError, ClientFormsStatus, MessageResponse } from "../data/apiTypes";
-
-const requireEmail = (req: Request): string => {
-  const email = queryString(req.query.email);
-  if (!email) throw new BadRequestError("Email is required");
-  return email;
-};
 
 export const getClientFormsStatusHandler = async (req: Request, res: Response<ClientFormsStatus | ApiError>) => {
   try {
-    return res.json(await getClientFormsStatus(queryString(req.query.email)));
+    return res.json(await getClientFormsStatus(req.query.email));
   } catch (error) {
     return respondWithError(res, error, "Internal server error");
   }
@@ -22,7 +17,7 @@ export const getClientFormsStatusHandler = async (req: Request, res: Response<Cl
 
 export const createClientHandler = async (req: Request, res: Response<MessageResponse | ApiError>) => {
   try {
-    const { email, name, dob } = req.body ?? {};
+    const { email, name, dob } = bodyFields(req.body);
     await createClient({ email, name, dob });
     return res.status(201).json({ message: "Client added" });
   } catch (error) {
@@ -34,7 +29,7 @@ const messageHandler =
   (action: (email: string) => Promise<unknown>, message: string, fallbackMessage: string) =>
   async (req: Request, res: Response<MessageResponse | ApiError>) => {
     try {
-      await action(requireEmail(req));
+      await action(requireEmail(req.query.email));
       return res.json({ message });
     } catch (error) {
       return respondWithError(res, error, fallbackMessage);

@@ -2,7 +2,7 @@ import { Client, ClientStatus } from "../generated/prisma/client";
 import { findClientByEmail, getClientDashboardData, createNewClient, type LatestForm } from "./clientsRepository";
 import { FORM_TYPES, FormType } from "../data/formTypes";
 import type { ClientFormsStatus, FormProgress } from "../data/apiTypes";
-import { normalizeEmail } from "../utils/normalizeEmail";
+import { optionalName, requireEmail } from "../utils/clientInput";
 import { isFormTokenUsable } from "../utils/formUtils";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
@@ -27,11 +27,8 @@ const NOT_SENT: FormProgress = {
   revokedAt: null,
 };
 
-export const getClientFormsStatus = async (
-  emailRaw: string | undefined
-): Promise<ClientFormsStatus> => {
-  if (!emailRaw) throw new BadRequestError("Email is required");
-  const client = await findClientByEmail(emailRaw);
+export const getClientFormsStatus = async (emailInput: unknown): Promise<ClientFormsStatus> => {
+  const client = await findClientByEmail(requireEmail(emailInput));
   if (!client) throw new NotFoundError(CLIENT_NOT_FOUND);
 
   const { latestForms, latestResults } = await getClientDashboardData(client.id);
@@ -95,19 +92,20 @@ export const getClientFormsStatus = async (
 export const DUPLICATE_CLIENT = "A client with this email already exists";
 
 export const createClient = async (data: {
-  email?: string;
-  name?: string | null;
+  email?: unknown;
+  name?: unknown;
   dob?: unknown;
 }): Promise<Client> => {
-  if (!data.email) throw new BadRequestError("Email is required");
+  const email = requireEmail(data.email);
+  const name = optionalName(data.name);
 
   const dob = data.dob ? parseDateOfBirth(data.dob) : null;
   if (data.dob && !dob) throw new BadRequestError(INVALID_DOB);
 
   try {
     return await createNewClient({
-      email: normalizeEmail(data.email),
-      name: data.name ?? null,
+      email,
+      name,
       dob,
     });
   } catch (error) {

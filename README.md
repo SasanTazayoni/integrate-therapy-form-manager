@@ -434,6 +434,7 @@ Rules the database enforces on top of the diagram:
 
 - Helmet sets secure HTTP headers, and browsers can only call the backend from the frontend's own address.
 - The frontend sends security headers too. A Content Security Policy only lets the page load scripts from the site itself, styles and fonts from Google Fonts, and data from the backend, and no other site may show the app inside a frame. This stops clickjacking, and stops an injected script from loading code or sending data anywhere else. The headers are defined in [src/securityHeaders.ts](src/securityHeaders.ts), and `npm run build && npm run preview` serves the built app with them.
+- The backend checks every input itself instead of trusting the frontend: emails must be text in a valid format, names must be text of at most 100 characters, and form types must be one of the four questionnaires. Anything else gets a `400` with a clear message before the database is touched.
 - Unexpected errors return a generic message to the browser. The details are only written to the server log.
 - The app asks search engines not to index it.
 

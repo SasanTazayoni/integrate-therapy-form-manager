@@ -1,4 +1,5 @@
 import { CLIENT_NOT_FOUND, EmailDeliveryError, InvalidTokenError } from "../utils/httpErrors";
+import { EMAIL_REQUIRED, INVALID_EMAIL } from "../utils/clientInput";
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { Prisma, type Client, type Form } from "../generated/prisma/client";
 import prisma from "../prisma/client";
@@ -12,6 +13,7 @@ import {
   revokeFormToken,
   updateClientInfo,
   getAllSubmittedSMIForms,
+  INVALID_FORM_TYPE,
 } from "../controllers/formController";
 import { FORM_TYPES, type FormType } from "../data/formTypes";
 import { createAndSendForms } from "../controllers/formControllerHelpers/sendForms";
@@ -131,12 +133,33 @@ describe("formController", () => {
     const res = sendFormRes();
     await sendForm(sendFormReq("", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ error: "Invalid input" });
+    expect(res.json).toHaveBeenCalledWith({ error: EMAIL_REQUIRED });
 
     const secondRes = sendFormRes();
     await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), secondRes);
     expect(secondRes.status).toHaveBeenCalledWith(400);
     expect(createAndSendForms).not.toHaveBeenCalled();
+  });
+
+  test("sendForm refuses an unknown form type with a clear 400", async () => {
+    const res = sendFormRes();
+    await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: INVALID_FORM_TYPE });
+  });
+
+  test("sendForm refuses an email that is not text or not an email, without looking up a client", async () => {
+    const notText = sendFormRes();
+    await sendForm({ body: { email: 123 }, params: { formType: "YSQ" } } as unknown as SendFormReq, notText);
+    expect(notText.status).toHaveBeenCalledWith(400);
+    expect(notText.json).toHaveBeenCalledWith({ error: EMAIL_REQUIRED });
+
+    const malformed = sendFormRes();
+    await sendForm(sendFormReq("not-an-email", "YSQ"), malformed);
+    expect(malformed.status).toHaveBeenCalledWith(400);
+    expect(malformed.json).toHaveBeenCalledWith({ error: INVALID_EMAIL });
+
+    expect(findClientByEmail).not.toHaveBeenCalled();
   });
 
   test("sendForm returns 404 if client not found", async () => {
@@ -331,7 +354,7 @@ describe("formController", () => {
     const res = revokeRes();
     await revokeFormToken(revokeReq("", FORM_TYPES[0]), res);
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ error: "Invalid input" });
+    expect(res.json).toHaveBeenCalledWith({ error: EMAIL_REQUIRED });
   });
 
   test("revokeFormToken returns 404 if client not found", async () => {
@@ -457,7 +480,7 @@ describe("formController", () => {
     const res = multiRes();
     await sendMultipleForms(multiReq(), res);
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ error: "Email required" });
+    expect(res.json).toHaveBeenCalledWith({ error: EMAIL_REQUIRED });
   });
 
   test("sendMultipleForms returns 404 if client not found", async () => {

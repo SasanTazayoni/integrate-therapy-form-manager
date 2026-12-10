@@ -1,10 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import * as clientsRepo from "./clientsRepository";
-import * as normalizeUtils from "../utils/normalizeEmail";
 import { getClientFormsStatus, createClient, DUPLICATE_CLIENT } from "./clientsService";
 import { Prisma } from "../generated/prisma/client";
 import { BadRequestError, CLIENT_NOT_FOUND, ConflictError, NotFoundError } from "../utils/httpErrors";
 import { INVALID_DOB } from "../utils/dates";
+import { EMAIL_REQUIRED, INVALID_EMAIL, INVALID_NAME, NAME_TOO_LONG } from "../utils/clientInput";
 import { FORM_TYPES } from "../data/formTypes";
 import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
 import getBecksScoreCategory, { BECKS_NORMAL_MAX, BECKS_MILD_MAX } from "../utils/becksScoreUtils";
@@ -14,7 +14,6 @@ import { classifySmiScore } from "../utils/classifySmiScore";
 import { SMI_BOUNDARIES, SMI_SCORE_KEYS } from "../data/smiModes";
 
 vi.mock("./clientsRepository");
-vi.mock("../utils/normalizeEmail");
 
 type Fixture = Record<string, unknown> & {
   form_type: string;
@@ -73,7 +72,6 @@ const makeForm = (overrides: Record<string, unknown>) => ({
 });
 
 const setup = (forms: Record<string, unknown>[], client: Record<string, unknown> = {}) => {
-  vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
   vi.mocked(clientsRepo.findClientByEmail).mockResolvedValue({
     id: "1",
     email: "test@example.com",
@@ -286,9 +284,31 @@ describe("createClient", () => {
     expect(clientsRepo.createNewClient).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ["an email that is not text", { email: 123 }, EMAIL_REQUIRED],
+    ["a badly formed email", { email: "not-an-email" }, INVALID_EMAIL],
+    ["a name that is not text", { email: "test@example.com", name: { first: "Alice" } }, INVALID_NAME],
+    ["a name over 100 characters", { email: "test@example.com", name: "a".repeat(101) }, NAME_TOO_LONG],
+  ])("throws a 400 for %s, without touching the database", async (_, data, message) => {
+    const error = await createClient(data).catch((error) => error);
+    expect(error).toBeInstanceOf(BadRequestError);
+    expect(error.message).toBe(message);
+    expect(clientsRepo.createNewClient).not.toHaveBeenCalled();
+  });
+
+  test("stores a trimmed name, and a blank name as no name", async () => {
+    vi.mocked(clientsRepo.createNewClient).mockResolvedValue(
+      {} as unknown as Awaited<ReturnType<typeof clientsRepo.createNewClient>>
+    );
+
+    await createClient({ email: "test@example.com", name: "  Alice  " });
+    await createClient({ email: "other@example.com", name: "   " });
+
+    expect(vi.mocked(clientsRepo.createNewClient).mock.calls.map(([data]) => data.name)).toEqual(["Alice", null]);
+  });
+
   test("creates client successfully", async () => {
     const mockClient = { id: "1", email: "test@example.com", name: "Alice" };
-    vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
     vi.mocked(clientsRepo.createNewClient).mockResolvedValue(
       mockClient as unknown as Awaited<ReturnType<typeof clientsRepo.createNewClient>>
     );
@@ -304,7 +324,6 @@ describe("createClient", () => {
   });
 
   test("converts a DOB string to a Date", async () => {
-    vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
     vi.mocked(clientsRepo.createNewClient).mockResolvedValue(
       {} as unknown as Awaited<ReturnType<typeof clientsRepo.createNewClient>>
     );
@@ -332,7 +351,6 @@ describe("createClient", () => {
   });
 
   test("throws a 409 when a client with the email already exists", async () => {
-    vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
     vi.mocked(clientsRepo.createNewClient).mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "7" })
     );
@@ -346,7 +364,6 @@ describe("createClient", () => {
 
   test("passes any other database error on unchanged", async () => {
     const dbError = new Error("DB Error");
-    vi.mocked(normalizeUtils.normalizeEmail).mockReturnValue("test@example.com");
     vi.mocked(clientsRepo.createNewClient).mockRejectedValue(dbError);
 
     await expect(createClient({ email: "test@example.com" })).rejects.toBe(dbError);

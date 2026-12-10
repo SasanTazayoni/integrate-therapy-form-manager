@@ -1,6 +1,6 @@
 import { describe, test, expect, expectTypeOf } from "vitest";
 import { FormType as PrismaFormType } from "../generated/prisma/enums";
-import { FORM_TITLES, FORM_TYPES, type FormType } from "./formTypes";
+import { FORM_TITLES, FORM_TYPES, isFormType, type FormType } from "./formTypes";
 
 describe("FORM_TYPES", () => {
   test("lists exactly the form types in the database enum", () => {
@@ -13,5 +13,15 @@ describe("FORM_TYPES", () => {
 
   test("has a title for every form type", () => {
     expect(Object.keys(FORM_TITLES).sort()).toEqual([...FORM_TYPES].sort());
+  });
+});
+
+describe("isFormType", () => {
+  test.each(FORM_TYPES)("accepts %s", (type) => {
+    expect(isFormType(type)).toBe(true);
+  });
+
+  test.each(["ysq", "PHQ9", "", undefined, 1, ["YSQ"]])("refuses %j", (value) => {
+    expect(isFormType(value)).toBe(false);
   });
 });

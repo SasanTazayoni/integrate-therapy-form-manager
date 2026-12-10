@@ -3,7 +3,7 @@ import prisma from "../prisma/client";
 import { AuditEventType, ClientStatus, FormStatus } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 import { sendFormLink, sendMultipleFormLinks } from "../utils/formEmails";
-import { FORM_TYPES, FormType } from "../data/formTypes";
+import { FORM_TYPES, isFormType } from "../data/formTypes";
 import type {
   ApiError,
   MessageResponse,
@@ -16,7 +16,8 @@ import { INVALID_DOB, parseDateOfBirth } from "../utils/dates";
 import { requireValidForm } from "./formControllerHelpers/formTokenHelpers";
 import { createAndSendForms, sendFormsErrorResponse } from "./formControllerHelpers/sendForms";
 import { labelSmiScores } from "../utils/labelScores";
-import { normalizeEmail } from "../utils/normalizeEmail";
+import { requireEmail, requireName } from "../utils/clientInput";
+import { bodyFields } from "../utils/requestBody";
 import { queryString } from "../utils/queryString";
 import {
   BadRequestError,
@@ -29,13 +30,14 @@ import {
 const INACTIVE_CLIENT_ERROR =
   "This client is inactive. Activate them before sending forms.";
 
-type FormTypeRequest = Request<{ formType: FormType }, unknown, { email?: string } | undefined>;
+type FormTypeRequest = Request<{ formType: string }, unknown, unknown>;
+
+export const INVALID_FORM_TYPE = "Invalid form type";
 
 const requireEmailAndFormType = (req: FormTypeRequest) => {
-  const email = req.body?.email;
   const { formType } = req.params;
-  if (!email || !FORM_TYPES.includes(formType)) throw new BadRequestError("Invalid input");
-  return { email, formType };
+  if (!isFormType(formType)) throw new BadRequestError(INVALID_FORM_TYPE);
+  return { email: requireEmail(bodyFields(req.body).email), formType };
 };
 
 const requireClient = async (email: string) => {
@@ -71,13 +73,11 @@ export const sendForm = async (req: FormTypeRequest, res: Response<MessageRespon
 };
 
 export const sendMultipleForms = async (
-  req: Request<Record<string, string>, unknown, { email?: string } | undefined>,
+  req: Request<Record<string, string>, unknown, unknown>,
   res: Response<MessageResponse | ApiError>
 ) => {
   try {
-    const email = req.body?.email;
-    if (!email) throw new BadRequestError("Email required");
-    const client = await requireActiveClient(email);
+    const client = await requireActiveClient(requireEmail(bodyFields(req.body).email));
 
     const blocking = await prisma.form.findMany({
       where: {
@@ -169,13 +169,11 @@ export const revokeFormToken = async (req: FormTypeRequest, res: Response<Revoke
 
 export const updateClientInfo = async (req: Request, res: Response<MessageResponse | ApiError>) => {
   try {
-    const { token, name, dob } = req.body ?? {};
+    const { token, name, dob } = bodyFields(req.body);
 
     if (typeof token !== "string" || !token) throw new BadRequestError("Missing required fields");
 
-    const trimmedName = typeof name === "string" ? name.trim() : "";
-    if (!trimmedName) throw new BadRequestError("Please enter your full name");
-    if (trimmedName.length > 100) throw new BadRequestError("Name must be 100 characters or fewer");
+    const trimmedName = requireName(name);
 
     const parsedDob = parseDateOfBirth(dob);
     if (!parsedDob) throw new BadRequestError(INVALID_DOB);
@@ -204,11 +202,10 @@ export const updateClientInfo = async (req: Request, res: Response<MessageRespon
 
 export const getAllSubmittedSMIForms = async (req: Request, res: Response<SmiHistoryResponse | ApiError>) => {
   try {
-    const email = queryString(req.query.email);
-    if (!email) throw new BadRequestError("Email is required");
+    const email = requireEmail(req.query.email);
 
     const client = await prisma.client.findUnique({
-      where: { email: normalizeEmail(email) },
+      where: { email },
       select: {
         name: true,
         forms: {
