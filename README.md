@@ -486,9 +486,9 @@ I've tested my deployed project using the Lighthouse Audit tool to check for any
 
 ## Automated Testing
 
-The frontend and the backend each have their own test suite, written with [Vitest](https://vitest.dev/). The frontend tests render components with Testing Library in a simulated browser (jsdom). The backend tests call the route handlers and helpers directly, with the database and email service replaced by test doubles, so they never touch real data.
+The frontend and the backend each have their own test suite, written with [Vitest](https://vitest.dev/). The frontend tests render components with Testing Library in a simulated browser (jsdom). The backend tests call the route handlers and helpers directly, with the database and email service replaced by test doubles, so they never touch real data. Some backend tests also send requests through the whole app. One of them checks every therapist-only route: requests with no login, a forged or expired token, or a locked session must get `401`, and a valid login must get through. It reads the route list from the app itself, so a new route added without a login check fails the test unless it is added to the short list of public routes that clients use to fill in their forms.
 
-Both suites cover 100% of statements, branches, functions and lines.
+Both suites cover 100% of statements, branches, functions and lines. Coverage leaves out startup and configuration files, such as the backend's `server.ts`, the database schema and generated code, and also the frontend's page routing in `src/App.tsx`.
 
 ### Running the tests
 
