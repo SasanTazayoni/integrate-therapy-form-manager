@@ -1,8 +1,10 @@
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { timingSafeEqual } from "crypto";
+import { randomUUID, timingSafeEqual } from "crypto";
 import { getEnvVar } from "../utils/requiredEnv";
 import { createLoginRateLimiter } from "../utils/loginRateLimiter";
+import { revokeSession } from "../utils/revokedSessions";
+import type { AuthSession } from "../middleware/requireAuth";
 
 const rateLimiter = createLoginRateLimiter();
 
@@ -39,13 +41,19 @@ export const loginHandler = (req: Request, res: Response) => {
     const token = jwt.sign(
       { authenticated: true },
       getEnvVar("JWT_SECRET"),
-      { expiresIn: "8h" }
+      { expiresIn: "8h", jwtid: randomUUID() }
     );
     return res.json({ token });
   }
 
   rateLimiter.recordFailure(ip);
   return res.status(401).json({ error: "Invalid credentials" });
+};
+
+export const logoutHandler = async (_req: Request, res: Response) => {
+  const { jti, expiresAt } = res.locals.session as AuthSession;
+  await revokeSession(jti, expiresAt);
+  res.status(204).end();
 };
 
 export const clientIpHandler = (req: Request, res: Response) => {

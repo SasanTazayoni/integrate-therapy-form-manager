@@ -189,6 +189,18 @@ model SmiResult {
   @@map("smi_result")
 }
 
+// ---------- Auth ----------
+
+/// Login tokens ended early by the lock button. Holds no personal data.
+/// Deleted by the cleanup job once the token would have expired anyway.
+model RevokedSession {
+  jti        String   @id @db.Uuid
+  expires_at DateTime @db.Timestamptz(3)
+
+  @@index([expires_at])
+  @@map("revoked_session")
+}
+
 // ---------- Audit ----------
 
 /// Append-only event log. Holds no personal data (no names, emails or scores).

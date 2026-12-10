@@ -2,6 +2,10 @@ import { describe, test, expect, vi, afterEach } from "vitest";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 
+vi.mock("./utils/revokedSessions", () => ({
+  isSessionRevoked: vi.fn(async () => false),
+}));
+
 const SECRET = "client-ip-test-secret";
 
 const loadApp = async (hops?: string) => {
@@ -11,7 +15,8 @@ const loadApp = async (hops?: string) => {
   return (await import("./index")).default;
 };
 
-const token = () => jwt.sign({ authenticated: true }, SECRET, { expiresIn: "1h" });
+const token = () =>
+  jwt.sign({ authenticated: true }, SECRET, { expiresIn: "1h", jwtid: crypto.randomUUID() });
 
 describe("trust proxy and GET /auth/client-ip", () => {
   afterEach(() => {

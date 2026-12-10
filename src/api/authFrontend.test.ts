@@ -1,11 +1,12 @@
-import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { AxiosError, type AxiosResponse } from "axios";
 import api from "./api";
-import { login } from "./authFrontend";
-import { TOKEN_KEY } from "./authSession";
+import { lockAndLogout, login } from "./authFrontend";
+import { SESSION_LOCKED_EVENT, TOKEN_KEY } from "./authSession";
 
 vi.mock("./api", () => ({
   LOGIN_PATH: "/auth/login",
+  LOGOUT_PATH: "/auth/logout",
   default: {
     post: vi.fn(),
     interceptors: {
@@ -80,5 +81,53 @@ describe("login", () => {
     const result = await login("admin", "secret");
 
     expect(result).toEqual({ ok: false, error: "Network error. Please try again." });
+  });
+});
+
+describe("lockAndLogout", () => {
+  const listener = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    window.addEventListener(SESSION_LOCKED_EVENT, listener);
+  });
+
+  afterEach(() => {
+    window.removeEventListener(SESSION_LOCKED_EVENT, listener);
+  });
+
+  test("locks straight away, then asks the server to revoke the token that was in use", async () => {
+    sessionStorage.setItem(TOKEN_KEY, "current.jwt.token");
+    let resolvePost!: () => void;
+    mockedApi.post.mockReturnValueOnce(new Promise((resolve) => (resolvePost = () => resolve({ data: null }))));
+
+    const pending = lockAndLogout();
+
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(mockedApi.post).toHaveBeenCalledWith("/auth/logout", null, {
+      headers: { Authorization: "Bearer current.jwt.token" },
+    });
+
+    resolvePost();
+    await pending;
+  });
+
+  test("still locks when the server cannot be reached", async () => {
+    sessionStorage.setItem(TOKEN_KEY, "current.jwt.token");
+    mockedApi.post.mockRejectedValueOnce(makeAxiosError(503));
+
+    await expect(lockAndLogout()).resolves.toBeUndefined();
+
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test("locks without contacting the server when there is no token", async () => {
+    await lockAndLogout();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(mockedApi.post).not.toHaveBeenCalled();
   });
 });

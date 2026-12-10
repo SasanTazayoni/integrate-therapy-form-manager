@@ -1,6 +1,6 @@
-import api, { LOGIN_PATH } from "./api";
+import api, { LOGIN_PATH, LOGOUT_PATH } from "./api";
 import { request } from "./request";
-import { saveToken } from "./authSession";
+import { getToken, lockSession, saveToken } from "./authSession";
 import type { LoginResponse } from "../../backend/data/apiTypes";
 
 type LoginResult = { ok: true } | { ok: false; error: string; retryAfter?: number };
@@ -18,4 +18,15 @@ export async function login(username: string, password: string): Promise<LoginRe
   if (result.status === 429) return { ok: false, error: result.error, retryAfter: result.retryAfter };
   if (result.status === 401) return { ok: false, error: "Invalid credentials" };
   return { ok: false, error: "Network error. Please try again." };
+}
+
+export async function lockAndLogout(): Promise<void> {
+  const token = getToken();
+  lockSession();
+  if (!token) return;
+
+  await request(
+    () => api.post(LOGOUT_PATH, null, { headers: { Authorization: `Bearer ${token}` } }),
+    "Could not end the session on the server."
+  );
 }

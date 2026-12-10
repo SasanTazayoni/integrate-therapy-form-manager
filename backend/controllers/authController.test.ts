@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import type { Request, Response } from "express";
-import { clientIpHandler, loginHandler, _resetRateLimitForTesting } from "./authController";
+import jwt from "jsonwebtoken";
+import { clientIpHandler, loginHandler, logoutHandler, _resetRateLimitForTesting } from "./authController";
+import { revokeSession } from "../utils/revokedSessions";
 
 vi.mock("../utils/requiredEnv", () => ({
   getEnvVar: vi.fn((key: string) => {
@@ -9,6 +11,10 @@ vi.mock("../utils/requiredEnv", () => ({
     if (key === "JWT_SECRET") return "test-secret";
     throw new Error(`Unknown getEnvVar key: ${key}`);
   }),
+}));
+
+vi.mock("../utils/revokedSessions", () => ({
+  revokeSession: vi.fn(),
 }));
 
 vi.mock("jsonwebtoken", () => ({
@@ -43,6 +49,20 @@ describe("loginHandler", () => {
 
     expect(result.status).not.toHaveBeenCalled();
     expect(result.json).toHaveBeenCalledWith({ token: "mocked.jwt.token" });
+  });
+
+  test("gives every login token its own random ID so it can be revoked on its own", () => {
+    const req = { body: { username: "admin", password: "secret" } } as unknown as Request;
+
+    loginHandler(req, mockRes() as unknown as Response);
+    loginHandler(req, mockRes() as unknown as Response);
+
+    const [first, second] = vi.mocked(jwt.sign).mock.calls.map(
+      (call) => call[2] as { expiresIn: string; jwtid: string }
+    );
+    expect(first?.expiresIn).toBe("8h");
+    expect(first?.jwtid).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second?.jwtid).not.toBe(first?.jwtid);
   });
 
   test("returns 401 for wrong username", () => {
@@ -210,5 +230,33 @@ describe("clientIpHandler", () => {
     clientIpHandler({ headers: {} } as unknown as Request, result as unknown as Response);
 
     expect(result.json).toHaveBeenCalledWith({ ip: null, forwardedFor: null });
+  });
+});
+
+describe("logoutHandler", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  test("revokes the session that made the request until its token would have expired", async () => {
+    const expiresAt = new Date("2026-12-10T20:00:00Z");
+    const end = vi.fn();
+    const status = vi.fn().mockReturnValue({ end });
+    const res = { locals: { session: { jti: "session-id", expiresAt } }, status } as unknown as Response;
+
+    await logoutHandler({} as Request, res);
+
+    expect(revokeSession).toHaveBeenCalledWith("session-id", expiresAt);
+    expect(status).toHaveBeenCalledWith(204);
+    expect(end).toHaveBeenCalled();
+  });
+
+  test("passes a database failure on instead of reporting success", async () => {
+    vi.mocked(revokeSession).mockRejectedValueOnce(new Error("db down"));
+    const status = vi.fn();
+    const res = { locals: { session: { jti: "session-id", expiresAt: new Date() } }, status } as unknown as Response;
+
+    await expect(logoutHandler({} as Request, res)).rejects.toThrow("db down");
+    expect(status).not.toHaveBeenCalled();
   });
 });

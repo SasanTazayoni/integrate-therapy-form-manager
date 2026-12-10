@@ -1,12 +1,14 @@
 import { KeyRound } from "lucide-react";
-import { lockSession } from "../api/authSession";
+import { lockAndLogout } from "../api/authFrontend";
 
 export default function LockButton() {
   return (
     <div className="fixed top-4 right-4 z-40">
       <button
         type="button"
-        onClick={lockSession}
+        onClick={() => {
+          void lockAndLogout();
+        }}
         className="border-button border-button--blue w-10 h-10 inline-flex items-center justify-center rounded shadow-sm"
         title="Lock dashboard"
         aria-label="Lock dashboard"

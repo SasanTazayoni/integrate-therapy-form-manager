@@ -122,6 +122,16 @@ describe("api.ts response error handler", () => {
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe("old.jwt.token");
   });
 
+  test("does not expire the session when revoking an old token on lock is refused", async () => {
+    const { default: api, LOGOUT_PATH } = await import("./api");
+    sessionStorage.setItem(TOKEN_KEY, "new.jwt.token");
+
+    await expect(getErrorHandler(api)(axiosError(401, LOGOUT_PATH, true))).rejects.toBeDefined();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBe("new.jwt.token");
+  });
+
   test("does not expire the session for a 401 on a request sent without a token", async () => {
     const { default: api } = await import("./api");
 
