@@ -1,4 +1,7 @@
-import { describe, test, vi, beforeEach, afterEach, expect, type Mock } from "vitest";
+import { describe, test, vi, beforeEach, afterEach, expect } from "vitest";
+import cron from "node-cron";
+import { deleteInactiveClientsOlderThanOneYear } from "./deleteInactiveClients";
+import { deleteExpiredRevokedSessions } from "../../utils/revokedSessions";
 
 vi.mock("./deleteInactiveClients", () => ({
   deleteInactiveClientsOlderThanOneYear: vi.fn(),
@@ -9,137 +12,99 @@ vi.mock("../../utils/revokedSessions", () => ({
 }));
 
 vi.mock("node-cron", () => ({
-  default: {
-    schedule: vi.fn(),
-  },
+  default: { schedule: vi.fn() },
 }));
 
-describe("cron callback execution", () => {
-  let cleanupModule: { deleteInactiveClientsOlderThanOneYear: Mock };
-  let cron: { schedule: Mock };
-  let revokedSessionsModule: { deleteExpiredRevokedSessions: Mock };
+const schedule = vi.mocked(cron.schedule);
+const deleteClients = vi.mocked(deleteInactiveClientsOlderThanOneYear);
+const deleteSessions = vi.mocked(deleteExpiredRevokedSessions);
 
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    process.env.CRON_ENABLED = "true";
-    vi.resetModules();
+const loadCronSetup = async (env: Record<string, string> = {}) => {
+  vi.resetModules();
+  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+  return import("./cronSetup");
+};
 
-    cleanupModule = await import("./deleteInactiveClients") as unknown as {
-      deleteInactiveClientsOlderThanOneYear: Mock;
-    };
-    cron = ((await import("node-cron")).default) as unknown as { schedule: Mock };
-    revokedSessionsModule = await import("../../utils/revokedSessions") as unknown as {
-      deleteExpiredRevokedSessions: Mock;
-    };
-    revokedSessionsModule.deleteExpiredRevokedSessions.mockResolvedValue(0);
+const scheduledJob = () => {
+  const job = schedule.mock.calls[0]?.[1];
+  if (typeof job !== "function") throw new Error("No job was scheduled");
+  return job as unknown as () => Promise<void>;
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  deleteClients.mockResolvedValue(0);
+  deleteSessions.mockResolvedValue(0);
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("cron setup", () => {
+  test("runs the cleanup every Sunday at midnight by default", async () => {
+    vi.stubEnv("CRON_SCHEDULE", "");
+    const { DEFAULT_CRON_SCHEDULE } = await loadCronSetup({ CRON_ENABLED: "true" });
+
+    expect(DEFAULT_CRON_SCHEDULE).toBe("0 0 * * 0");
+    expect(schedule).toHaveBeenCalledWith("0 0 * * 0", expect.any(Function));
   });
 
-  const captureScheduledFn = () => {
-    let scheduledFn: (() => Promise<void>) | null = null;
-    cron.schedule.mockImplementation((_schedule: string, callback: () => Promise<void>) => {
-      scheduledFn = callback;
-      return { start: vi.fn() };
-    });
-    return () => scheduledFn!;
-  };
+  test("uses CRON_SCHEDULE when it is set", async () => {
+    await loadCronSetup({ CRON_ENABLED: "true", CRON_SCHEDULE: "*/5 * * * *" });
 
-  test("also deletes expired revoked sessions, even when the client cleanup fails", async () => {
-    cleanupModule.deleteInactiveClientsOlderThanOneYear.mockRejectedValue(new Error("fail"));
-    revokedSessionsModule.deleteExpiredRevokedSessions.mockResolvedValue(2);
-    const getScheduledFn = captureScheduledFn();
-    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    try {
-      await import("./cronSetup");
-      await getScheduledFn()();
-
-      expect(revokedSessionsModule.deleteExpiredRevokedSessions).toHaveBeenCalled();
-      expect(logs).toHaveBeenCalledWith("[cleanup] Deleted 2 expired revoked session(s)");
-    } finally {
-      logs.mockRestore();
-      errors.mockRestore();
-    }
+    expect(schedule).toHaveBeenCalledWith("*/5 * * * *", expect.any(Function));
   });
 
-  test("logs an error if the revoked-session cleanup fails", async () => {
-    const error = new Error("db down");
-    revokedSessionsModule.deleteExpiredRevokedSessions.mockRejectedValue(error);
-    const getScheduledFn = captureScheduledFn();
-    const logs = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  test("also runs the cleanup once at startup, so a restart catches up on missed runs", async () => {
+    await loadCronSetup({ CRON_ENABLED: "true" });
 
-    try {
-      await import("./cronSetup");
-      await getScheduledFn()();
-
-      expect(errors).toHaveBeenCalledWith("[cron] Revoked-session cleanup failed:", error);
-    } finally {
-      logs.mockRestore();
-      errors.mockRestore();
-    }
+    await vi.waitFor(() => expect(deleteSessions).toHaveBeenCalledTimes(1));
+    expect(deleteClients).toHaveBeenCalledTimes(1);
   });
 
-  test("should run the cleanup inside cron.schedule", async () => {
-    let scheduledFn: (() => Promise<void>) | null = null;
+  test("the scheduled job deletes inactive clients and expired revoked sessions", async () => {
+    await loadCronSetup({ CRON_ENABLED: "true" });
+    await vi.waitFor(() => expect(deleteSessions).toHaveBeenCalledTimes(1));
+    deleteSessions.mockResolvedValue(2);
 
-    cron.schedule.mockImplementation((_schedule: string, callback: () => Promise<void>) => {
-      scheduledFn = callback;
-      return { start: vi.fn() };
-    });
+    await scheduledJob()();
 
-    await import("./cronSetup");
-
-    expect(cron.schedule).toHaveBeenCalled();
-
-    await scheduledFn!();
-
-    expect(cleanupModule.deleteInactiveClientsOlderThanOneYear).toHaveBeenCalled();
+    expect(deleteClients).toHaveBeenCalledTimes(2);
+    expect(console.log).toHaveBeenCalledWith("[cleanup] Deleted 2 expired revoked session(s)");
   });
 
-  test("should log error if cleanup fails", async () => {
-    const error = new Error("fail");
-    cleanupModule.deleteInactiveClientsOlderThanOneYear.mockRejectedValue(error);
+  test("does not schedule or run anything when CRON_ENABLED is false", async () => {
+    await loadCronSetup({ CRON_ENABLED: "false" });
 
-    let scheduledFn: (() => Promise<void>) | null = null;
-    cron.schedule.mockImplementation((_schedule: string, callback: () => Promise<void>) => {
-      scheduledFn = callback;
-      return { start: vi.fn() };
-    });
-
-    const consoleErrorMock = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
-    try {
-      await import("./cronSetup");
-
-      await scheduledFn!();
-
-      expect(cleanupModule.deleteInactiveClientsOlderThanOneYear).toHaveBeenCalled();
-      expect(consoleErrorMock).toHaveBeenCalledWith(
-        "[cron] Cleanup failed:",
-        error
-      );
-    } finally {
-      consoleErrorMock.mockRestore();
-    }
+    expect(schedule).not.toHaveBeenCalled();
+    expect(deleteClients).not.toHaveBeenCalled();
+    expect(deleteSessions).not.toHaveBeenCalled();
   });
 });
 
-describe("when CRON_ENABLED is false", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
+describe("runCleanup", () => {
+  test("logs a client-cleanup failure and still deletes expired revoked sessions", async () => {
+    const { runCleanup } = await loadCronSetup({ CRON_ENABLED: "false" });
+    const error = new Error("db down");
+    deleteClients.mockRejectedValue(error);
+
+    await runCleanup();
+
+    expect(console.error).toHaveBeenCalledWith("[cron] Inactive-client cleanup failed:", error);
+    expect(deleteSessions).toHaveBeenCalledTimes(1);
   });
 
-  test("does not schedule the cleanup", async () => {
-    vi.clearAllMocks();
-    vi.resetModules();
-    vi.stubEnv("CRON_ENABLED", "false");
-    const cron = (await import("node-cron")).default as unknown as { schedule: Mock };
+  test("logs a revoked-session cleanup failure", async () => {
+    const { runCleanup } = await loadCronSetup({ CRON_ENABLED: "false" });
+    const error = new Error("db down");
+    deleteSessions.mockRejectedValue(error);
 
-    await import("./cronSetup");
+    await expect(runCleanup()).resolves.toBeUndefined();
 
-    expect(cron.schedule).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith("[cron] Revoked-session cleanup failed:", error);
   });
 });

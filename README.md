@@ -384,7 +384,7 @@ Across the app:
 - [Prisma](https://www.prisma.io/) used to define the database schema, run migrations, and query the database.
 - [JSON Web Tokens](https://github.com/auth0/node-jsonwebtoken) used for the therapist's login session.
 - [Helmet](https://helmetjs.github.io/) used to set secure HTTP headers on the backend.
-- [node-cron](https://github.com/node-cron/node-cron) used to run the monthly clean-up of inactive clients.
+- [node-cron](https://github.com/node-cron/node-cron) used to run the weekly clean-up of inactive clients.
 
 # Database design
 
@@ -410,7 +410,7 @@ Rules the database enforces on top of the diagram:
 - A successful login returns a session token (a JSON Web Token) that lasts 8 hours. It's kept in the browser's session storage, so closing the tab ends the session. When it expires the login screen appears again, and the lock button ends the session straight away.
 - When the session is locked or expires, the page is removed and the client's details are cleared from the browser. The login screen sits over a blurred placeholder picture rather than the real page, so nothing can be read, even with the browser's developer tools.
 - Every dashboard route on the backend rejects requests without a valid session token.
-- Locking also ends the session on the server. Each token carries its own random ID, and the lock button sends it to `POST /auth/logout`, which records it in the `revoked_session` table. From then on the backend refuses that token, so a copy taken before locking stops working too. Other logins, for example on another device, keep working. The table holds only these IDs and their expiry times, and the monthly cleanup job deletes rows once the token would have expired anyway.
+- Locking also ends the session on the server. Each token carries its own random ID, and the lock button sends it to `POST /auth/logout`, which records it in the `revoked_session` table. From then on the backend refuses that token, so a copy taken before locking stops working too. Other logins, for example on another device, keep working. The table holds only these IDs and their expiry times, and the weekly clean-up job deletes rows once the token would have expired anyway.
 - If the lock button is pressed while the server can't be reached, the screen still locks, but that one token stays valid until it expires.
 
 **Form links**
@@ -575,8 +575,8 @@ The backend uses two variables for Resend:
 | `FRONTEND_BASE_URL`  | Yes (in production)  | The frontend's full URL, e.g. `https://your-frontend.onrender.com`. Used for the links in emails and to allow requests from the frontend. In development, a frontend on any `localhost` port is allowed too. Requests from any other site get `403 Origin not allowed` |
 | `NODE_ENV`           | No                   | Set by the npm scripts: `npm run dev` uses `development` and `npm run start` uses `production`. Don't set it on Render, because `npm install` then skips the dev dependencies the build needs |
 | `PORT`               | No                   | Defaults to `3001`. Render sets it automatically                                                                            |
-| `CRON_ENABLED`       | No                   | The monthly clean-up of inactive clients runs unless this is `false`                                                        |
-| `CRON_SCHEDULE`      | No                   | Defaults to `0 0 1 * *` (midnight on the 1st of each month)                                                                 |
+| `CRON_ENABLED`       | No                   | The clean-up of inactive clients runs at startup and then on the schedule below, unless this is `false`                     |
+| `CRON_SCHEDULE`      | No                   | Defaults to `0 0 * * 0` (midnight every Sunday)                                                                             |
 | `TRUST_PROXY_HOPS`   | No                   | Defaults to `1`, which is correct for Render. The login lockout uses it to find the client's real IP address. `GET /auth/client-ip`, called with your login token, shows which address the backend sees |
 
 ## Render Deployment

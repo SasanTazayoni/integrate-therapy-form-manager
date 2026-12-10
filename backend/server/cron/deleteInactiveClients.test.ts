@@ -19,7 +19,6 @@ describe("deleteInactiveClientsOlderThanOneYear", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   it("deletes clients inactive for over a year in one statement and returns the count", async () => {
@@ -44,12 +43,10 @@ describe("deleteInactiveClientsOlderThanOneYear", () => {
     expect(logged).not.toMatch(/@/);
   });
 
-  it("returns 0 and logs the error if the database fails", async () => {
-    mockPrisma.client.deleteMany.mockRejectedValue(new Error("DB error"));
+  it("passes a database failure on to the caller instead of reporting 0 deletions", async () => {
+    const error = new Error("DB error");
+    mockPrisma.client.deleteMany.mockRejectedValue(error);
 
-    const deleted = await deleteInactiveClientsOlderThanOneYear(now);
-
-    expect(deleted).toBe(0);
-    expect(console.error).toHaveBeenCalledWith("[cleanup] Failed to delete inactive clients:", expect.any(Error));
+    await expect(deleteInactiveClientsOlderThanOneYear(now)).rejects.toBe(error);
   });
 });
