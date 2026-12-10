@@ -57,14 +57,15 @@ export const sendForm = async (req: FormTypeRequest, res: Response<MessageRespon
     const { email, formType } = requireEmailAndFormType(req);
     const client = await requireActiveClient(email);
 
-    await createAndSendForms(client.id, [formType], ([link]) =>
-      sendFormLink({
+    await createAndSendForms(client.id, [formType], ([link]) => {
+      if (!link) throw new Error("No link was created for the form");
+      return sendFormLink({
         to: client.email,
-        token: link!.token,
+        token: link.token,
         formType,
         clientName: client.name ?? undefined,
-      })
-    );
+      });
+    });
 
     return res.status(201).json({ message: "Form sent via email" });
   } catch (error) {

@@ -104,41 +104,6 @@ export default function QuestionnaireForm({
     };
   }, [token, questionnaire]);
 
-  const handleClientInfoSubmit = async () => {
-    clearTimers();
-
-    const trimmedName = modalState.name.trim();
-    const hasName = trimmedName.length > 0;
-    const hasDob = !!modalState.dob;
-    let errorMessage = "";
-
-    if (!hasName && !hasDob) errorMessage = EMPTY_CLIENT_DETAILS_MESSAGE;
-    else if (!hasName) errorMessage = MISSING_NAME_MESSAGE;
-    else if (!hasDob) errorMessage = MISSING_DOB_MESSAGE;
-
-    if (errorMessage) {
-      showModalError(errorMessage);
-      return;
-    }
-
-    const result = await updateClientInfo({
-      token: token!,
-      name: trimmedName,
-      dob: modalState.dob,
-    });
-
-    if (!result.ok) {
-      showModalError(result.error);
-      return;
-    }
-
-    setClosing(true);
-    setTimeout(() => {
-      setShowModal(false);
-      setClosing(false);
-    }, MODAL_CLOSE_DURATION_MS);
-  };
-
   useEffect(() => {
     return () => {
       clearTimers();
@@ -161,7 +126,7 @@ export default function QuestionnaireForm({
     );
   }
 
-  if (state.status === "error") {
+  if (state.status === "error" || !token) {
     return (
       <>
         {pageTitle}
@@ -169,6 +134,41 @@ export default function QuestionnaireForm({
       </>
     );
   }
+
+  const handleClientInfoSubmit = async () => {
+    clearTimers();
+
+    const trimmedName = modalState.name.trim();
+    const hasName = trimmedName.length > 0;
+    const hasDob = !!modalState.dob;
+    let errorMessage = "";
+
+    if (!hasName && !hasDob) errorMessage = EMPTY_CLIENT_DETAILS_MESSAGE;
+    else if (!hasName) errorMessage = MISSING_NAME_MESSAGE;
+    else if (!hasDob) errorMessage = MISSING_DOB_MESSAGE;
+
+    if (errorMessage) {
+      showModalError(errorMessage);
+      return;
+    }
+
+    const result = await updateClientInfo({
+      token,
+      name: trimmedName,
+      dob: modalState.dob,
+    });
+
+    if (!result.ok) {
+      showModalError(result.error);
+      return;
+    }
+
+    setClosing(true);
+    setTimeout(() => {
+      setShowModal(false);
+      setClosing(false);
+    }, MODAL_CLOSE_DURATION_MS);
+  };
 
   return (
     <div className="relative min-h-screen">

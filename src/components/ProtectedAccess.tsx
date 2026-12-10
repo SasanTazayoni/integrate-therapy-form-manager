@@ -99,10 +99,10 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
       setCountdown(result.retryAfter);
       dispatch({ type: "SET_ERROR", payload: result.error });
-      countdownIntervalRef.current = window.setInterval(() => {
+      const countdownInterval = window.setInterval(() => {
         setCountdown((previous) => {
           if (previous <= 1) {
-            clearInterval(countdownIntervalRef.current!);
+            clearInterval(countdownInterval);
             countdownIntervalRef.current = null;
             dispatch({ type: "CLEAR_ERROR" });
             return 0;
@@ -110,6 +110,7 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
           return previous - 1;
         });
       }, 1000);
+      countdownIntervalRef.current = countdownInterval;
     } else {
       dispatch({ type: "SET_ERROR", payload: result.error });
 

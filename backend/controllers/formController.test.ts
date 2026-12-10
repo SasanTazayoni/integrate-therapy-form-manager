@@ -203,6 +203,21 @@ describe("formController", () => {
     expect(res.json).toHaveBeenCalledWith({ message: "Form sent via email" });
   });
 
+  test("sendForm fails loudly instead of emailing an undefined token if no link was created", async () => {
+    vi.mocked(createAndSendForms).mockImplementationOnce(async (_clientId, _formTypes, sendEmail) => {
+      await sendEmail([]);
+      return [];
+    });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = sendFormRes();
+
+    await sendForm(sendFormReq("test@test.com", "YSQ"), res);
+
+    expect(sendFormLink).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(500);
+    logged.mockRestore();
+  });
+
   test("sendForm sets clientName to undefined if client.name is null", async () => {
     vi.mocked(findClientByEmail).mockResolvedValue({
       id: "1",
