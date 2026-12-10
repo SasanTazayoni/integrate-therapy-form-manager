@@ -433,6 +433,7 @@ Rules the database enforces on top of the diagram:
 **Server**
 
 - Helmet sets secure HTTP headers, and browsers can only call the backend from the frontend's own address.
+- The frontend sends security headers too. A Content Security Policy only lets the page load scripts from the site itself, styles and fonts from Google Fonts, and data from the backend, and no other site may show the app inside a frame. This stops clickjacking, and stops an injected script from loading code or sending data anywhere else. The headers are defined in [src/securityHeaders.ts](src/securityHeaders.ts), and `npm run build && npm run preview` serves the built app with them.
 - Unexpected errors return a generic message to the browser. The details are only written to the server log.
 - The app asks search engines not to index it.
 
@@ -614,6 +615,18 @@ Deployment steps are as follows, after account setup (including workspace setup)
 - Click "Deploy Static Site".
 - On the left sidebar menu, click the "Redirects/Rewrites" tab.
 - Under "Source" add "/\*", under "Destination" add "/index.html", under "Action" add "Rewrite".
+- On the left sidebar menu, click the "Headers" tab and add these, each with "Path" set to `/*`. Replace `https://your-backend.onrender.com` with the backend's address, the same as `VITE_API_URL`:
+
+| Name | Value |
+| --- | --- |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://your-backend.onrender.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` |
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
+
+  These are the same headers `npm run preview` sends, from [src/securityHeaders.ts](src/securityHeaders.ts). If that file changes, update them here too.
 
 > [!NOTE]
 > `VITE_` variables are built into the frontend, so redeploy the static site after changing them.
