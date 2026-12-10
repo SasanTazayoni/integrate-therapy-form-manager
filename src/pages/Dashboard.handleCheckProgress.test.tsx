@@ -17,7 +17,7 @@ import { useClientContext } from "../context/ClientContext";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
-import { CLIENT_NOT_IN_DATABASE_MESSAGE } from "../constants/messages";
+import { CLIENT_NOT_IN_DATABASE_MESSAGE, EMPTY_EMAIL_MESSAGE, INVALID_EMAIL_MESSAGE } from "../constants/messages";
 import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext", () => ({
@@ -111,7 +111,7 @@ describe("Dashboard - handleCheckProgress", () => {
     fireEvent.click(checkButton);
 
     await waitFor(() => {
-      expect(getByText("Input cannot be empty")).toBeInTheDocument();
+      expect(getByText(EMPTY_EMAIL_MESSAGE)).toBeInTheDocument();
     });
   });
 
@@ -129,7 +129,7 @@ describe("Dashboard - handleCheckProgress", () => {
     fireEvent.click(checkButton);
 
     await waitFor(() => {
-      expect(getByText("This email is not valid")).toBeInTheDocument();
+      expect(getByText(INVALID_EMAIL_MESSAGE)).toBeInTheDocument();
     });
   });
 

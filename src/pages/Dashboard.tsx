@@ -23,7 +23,7 @@ import truncateEmail from "../utils/truncateEmail";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { FORM_TYPES } from "../constants/formTypes";
 import type { FormType } from "../constants/formTypes";
-import { CLIENT_NOT_IN_DATABASE_MESSAGE } from "../constants/messages";
+import { CLIENT_NOT_IN_DATABASE_MESSAGE, EMPTY_EMAIL_MESSAGE, INVALID_EMAIL_MESSAGE, NO_CONFIRMED_EMAIL_MESSAGE } from "../constants/messages";
 import { useClientContext } from "../context/ClientContext";
 import ClientActions from "../components/ClientActions";
 import LockButton from "../components/LockButton";
@@ -87,10 +87,10 @@ function DashboardContent() {
 
   const handleCheckProgress = async () => {
     const normalizedEmail = normalizeEmail(email);
-    if (!normalizedEmail) return setError("Input cannot be empty");
+    if (!normalizedEmail) return setError(EMPTY_EMAIL_MESSAGE);
 
     if (!validateEmail(normalizedEmail))
-      return setError("This email is not valid");
+      return setError(INVALID_EMAIL_MESSAGE);
 
     if (confirmedEmail !== normalizedEmail) setConfirmedEmail(null);
 
@@ -229,7 +229,7 @@ function DashboardContent() {
 
   const handleDeleteClient = async () => {
     if (loading) return;
-    if (!confirmedEmail) return setError("No confirmed email found!");
+    if (!confirmedEmail) return setError(NO_CONFIRMED_EMAIL_MESSAGE);
 
     setLoading(true);
     const result = await deleteClient(confirmedEmail);
@@ -246,7 +246,7 @@ function DashboardContent() {
 
   const handleChangeClientStatus = async (activate: boolean) => {
     if (loading) return;
-    if (!confirmedEmail) return setError("No confirmed email found!");
+    if (!confirmedEmail) return setError(NO_CONFIRMED_EMAIL_MESSAGE);
 
     setLoading(true);
     const result = await (activate ? activateClient : deactivateClient)(confirmedEmail);

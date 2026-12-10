@@ -2,3 +2,9 @@ export const FORM_UNAVAILABLE_MESSAGE =
   "This form is not available. Please contact your therapist to receive a new form.";
 export const CLIENT_NOT_IN_DATABASE_MESSAGE = "No data for this email - add to database?";
 export const ANSWER_ALL_QUESTIONS_MESSAGE = "Please answer all questions";
+export const EMPTY_EMAIL_MESSAGE = "Input cannot be empty";
+export const INVALID_EMAIL_MESSAGE = "This email is not valid";
+export const NO_CONFIRMED_EMAIL_MESSAGE = "No confirmed email found!";
+export const EMPTY_CLIENT_DETAILS_MESSAGE = "Inputs cannot be empty";
+export const MISSING_NAME_MESSAGE = "Please enter your full name";
+export const MISSING_DOB_MESSAGE = "Please enter your date of birth";

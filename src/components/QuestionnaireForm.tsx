@@ -16,6 +16,7 @@ import {
   ERROR_FADE_START_MS,
   MODAL_CLOSE_DURATION_MS,
 } from "../constants/timings";
+import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
 
 type QuestionnaireFormProps = {
   questionnaire: FormType;
@@ -111,9 +112,9 @@ export default function QuestionnaireForm({
     const hasDob = !!modalState.dob;
     let errorMessage = "";
 
-    if (!hasName && !hasDob) errorMessage = "Inputs cannot be empty";
-    else if (!hasName) errorMessage = "Please enter your full name";
-    else if (!hasDob) errorMessage = "Please enter your date of birth";
+    if (!hasName && !hasDob) errorMessage = EMPTY_CLIENT_DETAILS_MESSAGE;
+    else if (!hasName) errorMessage = MISSING_NAME_MESSAGE;
+    else if (!hasDob) errorMessage = MISSING_DOB_MESSAGE;
 
     if (errorMessage) {
       showModalError(errorMessage);

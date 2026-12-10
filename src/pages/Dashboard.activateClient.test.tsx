@@ -7,6 +7,7 @@ import Dashboard from "./Dashboard";
 import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import { clientFormsStatus } from "../testUtils/clientFormsStatus";
+import { NO_CONFIRMED_EMAIL_MESSAGE } from "../constants/messages";
 
 beforeAll(() => {
   storeTestToken();
@@ -132,7 +133,7 @@ describe("Dashboard - activate client flow", () => {
 
     fireEvent.click(getByTestId("modal-button-activate"));
     expect(activateClientMock).not.toHaveBeenCalled();
-    expect(await findByText("No confirmed email found!")).toBeInTheDocument();
+    expect(await findByText(NO_CONFIRMED_EMAIL_MESSAGE)).toBeInTheDocument();
   });
 
   test("prevents a second activation while loading is true", async () => {

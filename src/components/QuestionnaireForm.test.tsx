@@ -5,6 +5,7 @@ import { questionnaireFormReducer as reducer } from "../utils/questionnaireFormR
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
 import type { FormType } from "../constants/formTypes";
+import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
 
 const TEST_FORM = "TEST_FORM" as FormType;
 
@@ -320,7 +321,7 @@ describe("QuestionnaireForm component", () => {
     const modal = await waitFor(() => getByTestId("client-info-modal"));
     fireEvent.click(modal.querySelector("button")!);
     const errorEl = await waitFor(() => getByTestId("client-info-error"));
-    expect(errorEl.textContent).toBe("Inputs cannot be empty");
+    expect(errorEl.textContent).toBe(EMPTY_CLIENT_DETAILS_MESSAGE);
     await new Promise((resolve) => setTimeout(resolve, 2600));
     expect(getByTestId("client-info-error")).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -366,19 +367,19 @@ describe("QuestionnaireForm component", () => {
     fireEvent.change(dobInput, { target: { value: "" } });
     fireEvent.click(submitBtn);
     let errorEl = await waitFor(() => getByTestId("client-info-error"));
-    expect(errorEl.textContent).toBe("Inputs cannot be empty");
+    expect(errorEl.textContent).toBe(EMPTY_CLIENT_DETAILS_MESSAGE);
 
     fireEvent.change(nameInput, { target: { value: "" } });
     fireEvent.change(dobInput, { target: { value: "2000-01-01" } });
     fireEvent.click(submitBtn);
     errorEl = await waitFor(() => getByTestId("client-info-error"));
-    expect(errorEl.textContent).toBe("Please enter your full name");
+    expect(errorEl.textContent).toBe(MISSING_NAME_MESSAGE);
 
     fireEvent.change(nameInput, { target: { value: "Jane Doe" } });
     fireEvent.change(dobInput, { target: { value: "" } });
     fireEvent.click(submitBtn);
     errorEl = await waitFor(() => getByTestId("client-info-error"));
-    expect(errorEl.textContent).toBe("Please enter your date of birth");
+    expect(errorEl.textContent).toBe(MISSING_DOB_MESSAGE);
   });
 
   test("shows API error if updateClientInfo fails", async () => {
