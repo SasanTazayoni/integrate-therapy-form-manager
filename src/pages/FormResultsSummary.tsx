@@ -12,16 +12,26 @@ import { BURNS_MODERATE_MAX } from "../../backend/utils/burnsScoreUtils";
 import { useNavigate } from "react-router-dom";
 import { useClientContext } from "../context/ClientContext";
 import Button from "../components/Button";
+import type { ClientFormsStatus, SmiSubmission } from "../../backend/data/apiTypes";
+import { NO_CLIENT_SELECTED_MESSAGE } from "../constants/messages";
 
 const FormResultsSummaryContent = () => {
   const [selectedColumn, setSelectedColumn] = useState<"raw" | "456" | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const { clientFormsStatus } = useClientContext();
-  const scores = clientFormsStatus?.scores;
-  const [displayedSmi, setDisplayedSmi] = useState(scores?.smi ?? null);
+  const [chosenSmi, setChosenSmi] = useState<{ status: ClientFormsStatus; smi: SmiSubmission } | null>(null);
 
   const navigate = useNavigate();
+  const dashboardButton = (
+    <Button
+      className="button button--small"
+      onClick={() => navigate("/")}
+      aria-label="Go to Dashboard"
+    >
+      Dashboard
+    </Button>
+  );
 
   const onHeaderClick = (column: "raw" | "456") => setSelectedColumn(column);
 
@@ -36,21 +46,31 @@ const FormResultsSummaryContent = () => {
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
 
-  const bdi = scores?.bdi;
-  const bai = scores?.bai;
+  if (!clientFormsStatus) {
+    return (
+      <>
+        <PageTitle title="Summary sheet" />
+        <div className="outer-container bg-(--color-block--white) text-(--color-link) font-sans">
+          <div className="p-2 no-print">{dashboardButton}</div>
+          <p role="status" className="text-center p-8 text-base md:text-lg font-medium">
+            {NO_CLIENT_SELECTED_MESSAGE}
+          </p>
+        </div>
+      </>
+    );
+  }
+
+  const { scores } = clientFormsStatus;
+  const { bdi, bai } = scores;
+  const displayedSmi = chosenSmi?.status === clientFormsStatus ? chosenSmi.smi : scores.smi;
+  const chooseSmi = (smi: SmiSubmission) => setChosenSmi({ status: clientFormsStatus, smi });
 
   return (
     <>
       <PageTitle title="Summary sheet" />
       <div className="outer-container bg-(--color-block--white) text-(--color-link) font-sans">
         <div className="flex items-center justify-between p-2 no-print">
-          <Button
-            className="button button--small"
-            onClick={() => navigate("/")}
-            aria-label="Go to Dashboard"
-          >
-            Dashboard
-          </Button>
+          {dashboardButton}
           <div className="relative group">
             <Button
               onClick={() => window.print()}
@@ -76,27 +96,25 @@ const FormResultsSummaryContent = () => {
 
         <div className="client-info mb-6 font-medium text-(--color-link) text-base md:text-lg">
           <div>
-            <strong>Client:</strong> {clientFormsStatus?.clientName ?? ""}
+            <strong>Client:</strong> {clientFormsStatus.clientName ?? ""}
           </div>
           <div>
             <strong>Date of Birth:</strong>{" "}
-            {clientFormsStatus?.clientDob
-              ? formatDateOnly(clientFormsStatus.clientDob)
-              : ""}
+            {clientFormsStatus.clientDob ? formatDateOnly(clientFormsStatus.clientDob) : ""}
           </div>
         </div>
 
         <SMIModesTable
           openModal={openModal}
           smi={displayedSmi}
-          onSelectSubmission={setDisplayedSmi}
+          onSelectSubmission={chooseSmi}
         />
 
         <YSQSchemasTable
           selectedColumn={selectedColumn}
           onHeaderClick={onHeaderClick}
           onHeaderRightClick={onHeaderRightClick}
-          ysq={scores?.ysq}
+          ysq={scores.ysq}
         />
 
         <section className="score-cards-container flex flex-row justify-center items-center gap-4 max-w-xl lg:max-w-2xl mx-auto">
@@ -128,8 +146,8 @@ const FormResultsSummaryContent = () => {
           isOpen={isModalOpen}
           onClose={closeModal}
           smi={displayedSmi}
-          clientName={clientFormsStatus?.clientName}
-          clientDob={clientFormsStatus?.clientDob}
+          clientName={clientFormsStatus.clientName}
+          clientDob={clientFormsStatus.clientDob}
         />
       </div>
     </>

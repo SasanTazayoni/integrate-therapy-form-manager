@@ -9,3 +9,5 @@ export const EMPTY_CLIENT_DETAILS_MESSAGE = "Inputs cannot be empty";
 export const MISSING_NAME_MESSAGE = "Please enter your full name";
 export const MISSING_DOB_MESSAGE = "Please enter your date of birth";
 export const SUBMITTING_MESSAGE = "Submitting your answers… this can take up to a minute.";
+export const NO_CLIENT_SELECTED_MESSAGE =
+  "No client is selected. Search for a client on the dashboard to see their summary sheet.";

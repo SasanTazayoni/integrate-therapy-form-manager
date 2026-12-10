@@ -5,6 +5,7 @@ import { useClientContext } from "../context/ClientContext";
 import { useNavigate } from "react-router-dom";
 import type { ClientFormsStatus, SmiSubmission } from "../../backend/data/apiTypes";
 import { clientFormsStatus } from "../testUtils/clientFormsStatus";
+import { NO_CLIENT_SELECTED_MESSAGE } from "../constants/messages";
 
 vi.mock("../context/ClientContext");
 
@@ -73,7 +74,11 @@ vi.mock("../tables/YSQSchemasTable", () => ({
 }));
 
 vi.mock("../components/BecksBurnsScoreCard", () => ({
-  default: ({ title }: { title: string }) => <div>{title} ScoreCard</div>,
+  default: ({ title, value, submittedAt }: { title: string; value: string; submittedAt?: string | null }) => (
+    <div data-testid={`${title}-card`} data-submitted-at={submittedAt ?? ""}>
+      {value}
+    </div>
+  ),
 }));
 
 vi.mock("../components/ProtectedAccess", () => ({
@@ -201,13 +206,56 @@ describe("FormResultsSummary", () => {
     expect(smiTableProps.smi).toBe(past);
   });
 
-  test("passes no SMI submission when there is no client status", () => {
+  test("explains that no client is selected, instead of an empty sheet, after a reload", () => {
     vi.mocked(useClientContext).mockReturnValue({
       ...baseContext,
       clientFormsStatus: null,
     });
-    render(<FormResultsSummary />);
-    expect(smiTableProps.smi).toBeNull();
+    const { getByRole, queryByTestId } = render(<FormResultsSummary />);
+
+    expect(getByRole("status")).toHaveTextContent(NO_CLIENT_SELECTED_MESSAGE);
+    expect(queryByTestId("smi-table")).toBeNull();
+    expect(queryByTestId("ysq-table")).toBeNull();
+    expect(queryByTestId("BAI-card")).toBeNull();
+
+    fireEvent.click(getByRole("button", { name: "Go to Dashboard" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/");
+  });
+
+  test("shows BDI and BAI scores, or blanks for a client who hasn't done them", () => {
+    const { getByTestId, rerender } = render(<FormResultsSummary />);
+    expect(getByTestId("BDI-card")).toHaveTextContent("10 (Normal)");
+    expect(getByTestId("BAI-card")).toHaveTextContent("15 (Mild)");
+
+    vi.mocked(useClientContext).mockReturnValue({
+      ...baseContext,
+      clientFormsStatus: { ...baseClientFormsStatus, scores: { ...baseClientFormsStatus.scores, bdi: null, bai: null } },
+    });
+    rerender(<FormResultsSummary />);
+
+    expect(getByTestId("BDI-card")).toHaveTextContent("___");
+    expect(getByTestId("BAI-card")).toHaveTextContent("___");
+    expect(getByTestId("BAI-card")).toHaveAttribute("data-submitted-at", "");
+  });
+
+  test("forgets a chosen past SMI when a different client is loaded", () => {
+    const { rerender } = render(<FormResultsSummary />);
+    const past = smiSubmission("2024-01-01T00:00:00Z");
+    act(() => smiTableProps.onSelectSubmission!(past));
+    expect(smiTableProps.smi).toBe(past);
+
+    const otherLatest = smiSubmission("2025-09-01T00:00:00Z");
+    vi.mocked(useClientContext).mockReturnValue({
+      ...baseContext,
+      clientFormsStatus: {
+        ...baseClientFormsStatus,
+        clientName: "Jane Roe",
+        scores: { ...baseClientFormsStatus.scores, smi: otherLatest },
+      },
+    });
+    rerender(<FormResultsSummary />);
+
+    expect(smiTableProps.smi).toBe(otherLatest);
   });
 
   test("right-click on header undoes grayout if already grayed out", () => {
