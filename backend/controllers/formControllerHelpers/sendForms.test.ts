@@ -88,8 +88,8 @@ describe("createAndSendForms", () => {
 
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
       data: [
-        { event: "form_sent", client_id: "client-1", form_id: "form-YSQ", form_type: "YSQ" },
-        { event: "form_sent", client_id: "client-1", form_id: "form-SMI", form_type: "SMI" },
+        { event: "form_sent", client_id: "client-1", form_id: "form-YSQ"},
+        { event: "form_sent", client_id: "client-1", form_id: "form-SMI"},
       ],
     });
   });

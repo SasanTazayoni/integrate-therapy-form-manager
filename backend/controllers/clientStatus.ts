@@ -30,7 +30,7 @@ export async function deactivateClient(email: string): Promise<Client> {
       const revokedForms = await tx.form.updateManyAndReturn({
         where: { client_id: updatedClient.id, status: FormStatus.pending },
         data: { status: FormStatus.revoked, revoked_at: now },
-        select: { id: true, form_type: true },
+        select: { id: true },
       });
 
       await recordAudit(tx, [
@@ -39,7 +39,6 @@ export async function deactivateClient(email: string): Promise<Client> {
           event: AuditEventType.form_revoked_on_deactivation,
           client_id: updatedClient.id,
           form_id: form.id,
-          form_type: form.form_type,
         })),
       ]);
 

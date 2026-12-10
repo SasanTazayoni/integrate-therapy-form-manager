@@ -44,7 +44,7 @@ function submitHandler<Scores>(
         if (count !== 1) throw new InvalidTokenError();
         await saveResult(tx, form.id, scores);
         await recordAudit(tx, [
-          { event: AuditEventType.form_submitted, client_id: form.client_id, form_id: form.id, form_type: formType },
+          { event: AuditEventType.form_submitted, client_id: form.client_id, form_id: form.id },
         ]);
       });
 

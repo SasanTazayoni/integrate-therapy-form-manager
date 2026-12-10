@@ -143,7 +143,7 @@ describe("clientsRepository", () => {
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(mockPrisma.client.create).toHaveBeenCalledWith({ data: clientData });
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "client_created", client_id: "1", form_id: null, form_type: null }],
+      data: [{ event: "client_created", client_id: "1", form_id: null}],
     });
     expect(result).toEqual(mockClient);
   });

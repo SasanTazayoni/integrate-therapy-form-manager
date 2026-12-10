@@ -58,7 +58,6 @@ export async function createAndSendForms(
         event: AuditEventType.form_sent,
         client_id,
         form_id: form.id,
-        form_type: form.form_type,
       }))
     );
   } catch (error) {

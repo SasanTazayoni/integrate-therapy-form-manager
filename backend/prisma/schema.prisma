@@ -215,7 +215,6 @@ model AuditEvent {
   client_id         String?        @db.Uuid
   form              Form?          @relation(fields: [form_id], references: [id], onDelete: Cascade)
   form_id           String?        @db.Uuid
-  form_type         FormType?
   /// Set only on deletion events. Not a foreign key: the client no longer exists.
   deleted_client_id String?        @db.Uuid
   occurred_at       DateTime       @default(now()) @db.Timestamptz(3)

@@ -57,8 +57,8 @@ describe("deleteInactiveClientsOlderThanOneYear", () => {
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
       data: [
-        { event: "client_deleted_after_retention", client_id: null, form_id: null, form_type: null, deleted_client_id: "c1" },
-        { event: "client_deleted_after_retention", client_id: null, form_id: null, form_type: null, deleted_client_id: "c2" },
+        { event: "client_deleted_after_retention", client_id: null, form_id: null, deleted_client_id: "c1" },
+        { event: "client_deleted_after_retention", client_id: null, form_id: null, deleted_client_id: "c2" },
       ],
     });
   });

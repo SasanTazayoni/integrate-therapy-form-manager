@@ -151,7 +151,6 @@ export const revokeFormToken = async (req: FormTypeRequest, res: Response<Revoke
           event: AuditEventType.form_revoked,
           client_id: client.id,
           form_id: form.id,
-          form_type: formType,
         }))
       );
       return forms;
@@ -193,7 +192,6 @@ export const updateClientInfo = async (req: Request, res: Response<MessageRespon
           event: AuditEventType.client_info_updated,
           client_id: form.client.id,
           form_id: form.id,
-          form_type: form.form_type,
         },
       ]);
     });

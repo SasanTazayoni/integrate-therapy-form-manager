@@ -7,14 +7,14 @@ describe("recordAudit", () => {
 
     await recordAudit(writer as never, [
       { event: "client_created", client_id: "c1" },
-      { event: "form_sent", client_id: "c1", form_id: "f1", form_type: "YSQ" },
+      { event: "form_sent", client_id: "c1", form_id: "f1"},
     ]);
 
     expect(writer.auditEvent.createMany).toHaveBeenCalledTimes(1);
     expect(writer.auditEvent.createMany).toHaveBeenCalledWith({
       data: [
-        { event: "client_created", client_id: "c1", form_id: null, form_type: null },
-        { event: "form_sent", client_id: "c1", form_id: "f1", form_type: "YSQ" },
+        { event: "client_created", client_id: "c1", form_id: null},
+        { event: "form_sent", client_id: "c1", form_id: "f1"},
       ],
     });
   });
@@ -25,7 +25,7 @@ describe("recordAudit", () => {
     await recordAudit(writer as never, [{ event: "client_activated" }]);
 
     expect(writer.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "client_activated", client_id: null, form_id: null, form_type: null }],
+      data: [{ event: "client_activated", client_id: null, form_id: null}],
     });
   });
 
@@ -41,7 +41,7 @@ describe("recordAudit", () => {
     await recordAudit(writer as never, [{ event: "client_deleted", deleted_client_id: "c1" }]);
 
     expect(writer.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "client_deleted", client_id: null, form_id: null, form_type: null, deleted_client_id: "c1" }],
+      data: [{ event: "client_deleted", client_id: null, form_id: null, deleted_client_id: "c1" }],
     });
   });
 });

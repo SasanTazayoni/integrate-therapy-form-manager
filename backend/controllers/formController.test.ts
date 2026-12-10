@@ -362,7 +362,7 @@ describe("formController", () => {
       select: { id: true },
     });
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "form_revoked", client_id: "1", form_id: "form-7", form_type: "YSQ" }],
+      data: [{ event: "form_revoked", client_id: "1", form_id: "form-7"}],
     });
     const revokedAt = mockPrisma.form.updateManyAndReturn.mock.calls[0]![0].data.revoked_at.toISOString();
     expect(res.json).toHaveBeenCalledWith({
@@ -430,7 +430,7 @@ describe("formController", () => {
       data: { name: "John Smith", dob: new Date("2000-01-31T00:00:00.000Z") },
     });
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "client_info_updated", client_id: "1", form_id: "form-9", form_type: "SMI" }],
+      data: [{ event: "client_info_updated", client_id: "1", form_id: "form-9"}],
     });
     expect(res.json).toHaveBeenCalledWith({ message: "Details saved" });
   });

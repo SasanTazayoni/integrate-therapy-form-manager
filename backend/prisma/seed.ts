@@ -121,7 +121,7 @@ export async function seed(now = new Date()) {
         created_at: sentAt,
       },
     });
-    await recordAudit(prisma, [{ event: AuditEventType.form_sent, client_id, form_id: form.id, form_type: formType }]);
+    await recordAudit(prisma, [{ event: AuditEventType.form_sent, client_id, form_id: form.id }]);
     return { form, token };
   };
 
@@ -140,7 +140,7 @@ export async function seed(now = new Date()) {
       data: { status: FormStatus.submitted, submitted_at: submittedAt, ...result },
     });
     await recordAudit(prisma, [
-      { event: AuditEventType.form_submitted, client_id: form.client_id, form_id: form.id, form_type: form.form_type },
+      { event: AuditEventType.form_submitted, client_id: form.client_id, form_id: form.id },
     ]);
   };
 
@@ -150,7 +150,7 @@ export async function seed(now = new Date()) {
       data: { status: FormStatus.revoked, revoked_at: new Date(form.token_sent_at.getTime() + daysAfterSent * DAY_MS) },
     });
     await recordAudit(prisma, [
-      { event: AuditEventType.form_revoked, client_id: form.client_id, form_id: form.id, form_type: form.form_type },
+      { event: AuditEventType.form_revoked, client_id: form.client_id, form_id: form.id },
     ]);
   };
 
@@ -160,7 +160,7 @@ export async function seed(now = new Date()) {
     const revoked = await prisma.form.updateManyAndReturn({
       where: { client_id, status: FormStatus.pending },
       data: { status: FormStatus.revoked, revoked_at: inactivatedAt },
-      select: { id: true, form_type: true },
+      select: { id: true },
     });
     await recordAudit(prisma, [
       { event: AuditEventType.client_deactivated, client_id },
@@ -168,7 +168,6 @@ export async function seed(now = new Date()) {
         event: AuditEventType.form_revoked_on_deactivation,
         client_id,
         form_id: form.id,
-        form_type: form.form_type,
       })),
     ]);
   };

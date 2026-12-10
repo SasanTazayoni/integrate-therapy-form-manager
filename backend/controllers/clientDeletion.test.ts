@@ -58,7 +58,7 @@ describe("deleteClientByEmail", () => {
 
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "client_deleted", client_id: null, form_id: null, form_type: null, deleted_client_id: "client-1" }],
+      data: [{ event: "client_deleted", client_id: null, form_id: null, deleted_client_id: "client-1" }],
     });
   });
 

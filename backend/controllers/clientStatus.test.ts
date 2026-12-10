@@ -51,7 +51,7 @@ describe("deactivateClient", () => {
     expect(tx.form.updateManyAndReturn).toHaveBeenCalledWith({
       where: { client_id: "client-1", status: "pending" },
       data: { status: "revoked", revoked_at: expect.any(Date) },
-      select: { id: true, form_type: true },
+      select: { id: true },
     });
     const inactivatedAt = tx.client.update.mock.calls[0]![0].data.inactivated_at;
     const revokedAt = tx.form.updateManyAndReturn.mock.calls[0]![0].data.revoked_at;
@@ -61,17 +61,17 @@ describe("deactivateClient", () => {
   test("records client_deactivated plus one form_revoked_on_deactivation per revoked link", async () => {
     tx.client.update.mockResolvedValue({ id: "client-1", email, status: "inactive" });
     tx.form.updateManyAndReturn.mockResolvedValue([
-      { id: "form-1", form_type: "YSQ" },
-      { id: "form-2", form_type: "SMI" },
+      { id: "form-1" },
+      { id: "form-2" },
     ]);
 
     await deactivateClient(email);
 
     expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
       data: [
-        { event: "client_deactivated", client_id: "client-1", form_id: null, form_type: null },
-        { event: "form_revoked_on_deactivation", client_id: "client-1", form_id: "form-1", form_type: "YSQ" },
-        { event: "form_revoked_on_deactivation", client_id: "client-1", form_id: "form-2", form_type: "SMI" },
+        { event: "client_deactivated", client_id: "client-1", form_id: null},
+        { event: "form_revoked_on_deactivation", client_id: "client-1", form_id: "form-1"},
+        { event: "form_revoked_on_deactivation", client_id: "client-1", form_id: "form-2"},
       ],
     });
   });
@@ -122,7 +122,7 @@ describe("activateClient", () => {
       data: { status: "active", inactivated_at: null },
     });
     expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "client_activated", client_id: "client-1", form_id: null, form_type: null }],
+      data: [{ event: "client_activated", client_id: "client-1", form_id: null}],
     });
     expect(result).toEqual(mockClient);
   });

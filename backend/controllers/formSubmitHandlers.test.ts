@@ -87,7 +87,7 @@ describe.each(handlers)("$name submission", ({ name, handler, model, answers, ex
       data: expect.objectContaining({ form_id: "form-1", ...expected }),
     });
     expect(tx.auditEvent.createMany).toHaveBeenCalledWith({
-      data: [{ event: "form_submitted", client_id: "client-1", form_id: "form-1", form_type: name }],
+      data: [{ event: "form_submitted", client_id: "client-1", form_id: "form-1"}],
     });
     expect(response.json).toHaveBeenCalledWith({ message: "Form submitted" });
   });
