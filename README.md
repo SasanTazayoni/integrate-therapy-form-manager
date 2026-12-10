@@ -426,7 +426,7 @@ Rules the database enforces on top of the diagram:
 **Data**
 
 - Only scores are stored, never the individual answers.
-- Deactivated clients are deleted automatically 1 year after deactivation, and deleting a client removes everything about them.
+- Deactivated clients are deleted automatically 1 year after deactivation, and deleting a client removes everything about them. The clean-up runs every time the backend starts and every Sunday at midnight, so a client is deleted at most a week after their one-year date.
 - An audit log records client and form actions (such as sending, submitting and revoking forms) without any answers or scores. Deleting a client, by hand or under the one-year rule, leaves an entry holding only the client's ID, which shows the deletion happened.
 - Each form email tells the client how their information is used and links to the practice's privacy policy.
 
