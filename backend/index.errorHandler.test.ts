@@ -125,6 +125,25 @@ describe("unknown API routes", () => {
     expect(res.body).toEqual({ error: "Route not found" });
   });
 
+  test.each([
+    ["an unknown /auth route", "/auth/does-not-exist"],
+    ["an unknown top-level path", "/does-not-exist"],
+    ["the root path", "/"],
+  ])("%s is a JSON 404, not an HTML page", async (_, path) => {
+    const res = await request(app).get(path);
+
+    expect(res.status).toBe(404);
+    expect(res.headers["content-type"]).toMatch(/application\/json/);
+    expect(res.body).toEqual({ error: "Route not found" });
+  });
+
+  test("a wrong method on a real route is a JSON 404 too", async () => {
+    const res = await request(app).get("/auth/login");
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: "Route not found" });
+  });
+
   test("an unknown /clients route is a JSON 404 once logged in", async () => {
     const res = await request(app).get("/clients/does-not-exist").set("Authorization", `Bearer ${token}`);
 

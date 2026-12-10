@@ -43,10 +43,7 @@ app.use("/clients", clientRoutes);
 app.use("/forms", formRoutes);
 
 // --- API 404s ---
-app.use("/clients", (_req, res) => {
-  res.status(404).json({ error: "Route not found" });
-});
-app.use("/forms", (_req, res) => {
+app.use((_req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
 
