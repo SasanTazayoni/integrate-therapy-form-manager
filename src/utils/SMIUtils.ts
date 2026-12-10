@@ -10,6 +10,16 @@ export const SMI_COLUMNS = SMI_LABELS.slice(0, -1).map(
 
 const NO_RESULT: BoundaryResult = { column: null, alignment: null };
 
+const alignmentWithin = (score: number, start: number, end: number): "left" | "center" | "right" => {
+  const distanceToStart = Math.abs(score - start);
+  const distanceToEnd = Math.abs(score - end);
+  const distanceToMidpoint = Math.abs(score - (start + end) / 2);
+
+  if (distanceToMidpoint <= Math.min(distanceToStart, distanceToEnd)) return "center";
+  if (distanceToStart < distanceToEnd) return "left";
+  return "right";
+};
+
 export function classifyBoundaryAndAlignment(
   score: number | undefined,
   categoryKey: SmiScoreKey
@@ -24,17 +34,7 @@ export function classifyBoundaryAndAlignment(
     if (end === undefined || column === undefined) break;
     if (score < Math.min(start, end) || score > Math.max(start, end)) continue;
 
-    const distanceToStart = Math.abs(score - start);
-    const distanceToEnd = Math.abs(score - end);
-    const distanceToMidpoint = Math.abs(score - (start + end) / 2);
-
-    const alignment =
-      distanceToMidpoint <= Math.min(distanceToStart, distanceToEnd)
-        ? "center"
-        : distanceToStart < distanceToEnd
-          ? "left"
-          : "right";
-    return { column, alignment };
+    return { column, alignment: alignmentWithin(score, start, end) };
   }
 
   return NO_RESULT;
