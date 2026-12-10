@@ -575,7 +575,7 @@ The backend uses two variables for Resend:
 
 ## Backend environment variables
 
-[`backend/.env.example`](backend/.env.example) lists every variable. The backend checks them when it starts, and refuses to start if a required one is missing or, in production, if the secret or password is too short or `FRONTEND_BASE_URL` isn't a valid URL.
+[`backend/.env.example`](backend/.env.example) lists every variable. The backend checks them when it starts, and refuses to start if a required one is missing, if `CRON_ENABLED` isn't `true` or `false`, if `CRON_SCHEDULE` isn't a valid cron expression, or, in production, if the secret or password is too short or `FRONTEND_BASE_URL` isn't a valid URL.
 
 | Variable             | Required             | Notes                                                                                                                       |
 | -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |

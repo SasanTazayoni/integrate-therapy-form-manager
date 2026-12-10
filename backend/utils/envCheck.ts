@@ -1,3 +1,4 @@
+import cron from "node-cron";
 import { parseTrustProxyHops } from "./trustProxy";
 
 export const MIN_JWT_SECRET_LENGTH = 32;
@@ -51,6 +52,16 @@ export function findEnvProblems(env: NodeJS.ProcessEnv = process.env): string[] 
     parseTrustProxyHops(env.TRUST_PROXY_HOPS);
   } catch (error) {
     problems.push((error as Error).message);
+  }
+
+  const cronEnabled = env.CRON_ENABLED;
+  if (cronEnabled !== undefined && cronEnabled !== "" && cronEnabled !== "true" && cronEnabled !== "false") {
+    problems.push("CRON_ENABLED must be true or false");
+  }
+
+  const cronSchedule = env.CRON_SCHEDULE;
+  if (cronSchedule && !cron.validate(cronSchedule)) {
+    problems.push("CRON_SCHEDULE is not a valid cron expression");
   }
 
   return problems;

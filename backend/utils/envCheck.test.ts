@@ -83,6 +83,33 @@ describe("findEnvProblems", () => {
     ]);
   });
 
+  test.each([undefined, "", "true", "false"])("accepts CRON_ENABLED=%j", (value) => {
+    expect(findEnvProblems(valid({ CRON_ENABLED: value }))).toEqual([]);
+  });
+
+  test.each(["False", "0", "no", "yes", "TRUE"])(
+    "reports CRON_ENABLED=%j, which would quietly leave the clean-up on",
+    (value) => {
+      expect(findEnvProblems(valid({ CRON_ENABLED: value }))).toEqual(["CRON_ENABLED must be true or false"]);
+    }
+  );
+
+  test.each([undefined, "", "0 0 * * 0", "0 0 * * *", "*/5 * * * *", "0 0 1 * *"])(
+    "accepts CRON_SCHEDULE=%j",
+    (value) => {
+      expect(findEnvProblems(valid({ CRON_SCHEDULE: value }))).toEqual([]);
+    }
+  );
+
+  test.each(["weekly", "0 0 * *", "61 0 * * *", "0 25 * * *", " "])(
+    "reports the invalid CRON_SCHEDULE %j before the scheduler would crash on it",
+    (value) => {
+      expect(findEnvProblems(valid({ CRON_SCHEDULE: value }))).toEqual([
+        "CRON_SCHEDULE is not a valid cron expression",
+      ]);
+    }
+  );
+
   test("never includes secret values in the problems it reports", () => {
     const secret = "do-not-print-this";
     const problems = findEnvProblems(valid({ JWT_SECRET: secret, THERAPIST_PASSWORD: secret })).join(" ");
