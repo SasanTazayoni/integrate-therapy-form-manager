@@ -8,9 +8,9 @@ import { Item } from "../data/SMICommon";
 import useSMIForm from "../hooks/useSMIForm";
 import Question from "../components/SMIQuestion";
 import { submitSMIForm } from "../api/formsFrontend";
-import { submitFormWithToken } from "../utils/submitFormWithToken";
+import useSubmitWithToken from "../hooks/useSubmitWithToken";
+import QuestionnaireActions from "../components/QuestionnaireActions";
 import SMIInstructions from "../components/SMIInstructions";
-import Button from "../components/Button";
 import RatingScaleTooltip from "../components/RatingScaleTooltip";
 
 const SMI_RATING_SCALE = [
@@ -27,6 +27,7 @@ const SMI = () => {
   const navigate = useNavigate();
 
   const [showInvalidTokenModal, setShowInvalidTokenModal] = useState(false);
+  const { submitting, submit } = useSubmitWithToken();
 
   const {
     answers,
@@ -70,7 +71,7 @@ const SMI = () => {
   );
 
   const onValidSubmit = () =>
-    submitFormWithToken({
+    submit({
       token,
       answers,
       submitFn: submitSMIForm,
@@ -101,21 +102,7 @@ const SMI = () => {
           {SMIItems.map((item, index) => renderQuestion(item, index))}
         </div>
 
-        <div className="min-h-[1.5rem] text-center mt-4">
-          {formError && (
-          <p role="alert" className="text-red-600 font-bold">
-            {formError}
-          </p>
-        )}
-        </div>
-
-        <div className="flex justify-center mt-2 space-x-4">
-          <Button type="submit">Submit</Button>
-
-          <Button type="button" variant="danger" onClick={handleResetClick}>
-            Reset
-          </Button>
-        </div>
+        <QuestionnaireActions formError={formError} submitting={submitting} onReset={handleResetClick} />
       </QuestionnaireForm>
 
       {resetModalOpen && (

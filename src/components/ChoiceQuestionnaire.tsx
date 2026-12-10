@@ -4,10 +4,10 @@ import QuestionnaireForm from "./QuestionnaireForm";
 import FormResetModal from "./modals/FormResetModal";
 import InvalidTokenModal from "./modals/InvalidTokenModal";
 import ChoiceQuestion from "./ChoiceQuestion";
-import Button from "./Button";
 import useQuestionnaireForm from "../hooks/useQuestionnaireForm";
 import type { SubmitAnswers } from "../api/formsFrontend";
-import { submitFormWithToken } from "../utils/submitFormWithToken";
+import useSubmitWithToken from "../hooks/useSubmitWithToken";
+import QuestionnaireActions from "./QuestionnaireActions";
 
 const ANSWER_VALUES = [0, 1, 2, 3] as const;
 
@@ -33,6 +33,7 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const [showInvalidTokenModal, setShowInvalidTokenModal] = useState(false);
+  const { submitting, submit } = useSubmitWithToken();
 
   const {
     answers,
@@ -50,7 +51,7 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
   } = useQuestionnaireForm(items, ANSWER_VALUES);
 
   const onValidSubmit = () =>
-    submitFormWithToken({
+    submit({
       token,
       answers,
       submitFn,
@@ -94,23 +95,7 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
         })}
       </div>
 
-      <div className="min-h-[1.5rem] text-center mt-4">
-        {formError && (
-          <p role="alert" className="text-red-600 font-bold">
-            {formError}
-          </p>
-        )}
-      </div>
-
-      <div className="flex justify-center mt-2 space-x-4">
-        <Button type="submit" variant="primary">
-          Submit
-        </Button>
-
-        <Button type="button" variant="danger" onClick={handleResetClick}>
-          Reset
-        </Button>
-      </div>
+      <QuestionnaireActions formError={formError} submitting={submitting} onReset={handleResetClick} />
 
       {resetModalOpen && (
         <FormResetModal

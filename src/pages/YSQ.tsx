@@ -8,9 +8,9 @@ import useYSQForm from "../hooks/useYSQForm";
 import { YSQ_SECTIONS } from "../data/YSQSections";
 import Question from "../components/YSQQuestion";
 import YSQInstructions from "../components/YSQInstructions";
-import Button from "../components/Button";
 import { submitYSQForm } from "../api/formsFrontend";
-import { submitFormWithToken } from "../utils/submitFormWithToken";
+import useSubmitWithToken from "../hooks/useSubmitWithToken";
+import QuestionnaireActions from "../components/QuestionnaireActions";
 import RatingScaleTooltip from "../components/RatingScaleTooltip";
 
 const YSQ_RATING_SCALE = [
@@ -27,6 +27,7 @@ const YSQ = () => {
   const navigate = useNavigate();
 
   const [showInvalidTokenModal, setShowInvalidTokenModal] = useState(false);
+  const { submitting, submit } = useSubmitWithToken();
 
   const {
     answers,
@@ -56,7 +57,7 @@ const YSQ = () => {
   };
 
   const onValidSubmit = () =>
-    submitFormWithToken({
+    submit({
       token,
       answers,
       submitFn: submitYSQForm,
@@ -105,22 +106,7 @@ const YSQ = () => {
           )}
         </div>
 
-        <div className="min-h-[1.5rem] text-center mt-4">
-          {formError && (
-          <p role="alert" className="text-red-600 font-bold">
-            {formError}
-          </p>
-        )}
-        </div>
-
-        <div className="flex justify-center mt-2 space-x-4">
-          <Button type="submit" variant="primary">
-            Submit
-          </Button>
-          <Button type="button" variant="danger" onClick={handleResetClick}>
-            Reset
-          </Button>
-        </div>
+        <QuestionnaireActions formError={formError} submitting={submitting} onReset={handleResetClick} />
       </QuestionnaireForm>
 
       {resetModalOpen && (

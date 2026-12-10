@@ -1,11 +1,11 @@
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, waitFor } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ChoiceQuestionnaire from "./ChoiceQuestionnaire";
 import * as questionnaireFormHook from "../hooks/useQuestionnaireForm";
 import * as submitHelpers from "../utils/submitFormWithToken";
-import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
+import { ANSWER_ALL_QUESTIONS_MESSAGE, SUBMITTING_MESSAGE } from "../constants/messages";
 
 vi.mock("./QuestionnaireForm", () => ({
   default: (props: { questionnaire: string; onSubmit: () => void; children: React.ReactNode }) => (
@@ -100,6 +100,7 @@ const renderGrouped = () =>
 describe("ChoiceQuestionnaire", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.restoreAllMocks();
     vi.spyOn(questionnaireFormHook, "default").mockReturnValue(baseForm);
   });
 
@@ -164,6 +165,23 @@ describe("ChoiceQuestionnaire", () => {
     fireEvent.click(getByTestId("submit-btn"));
 
     expect(await findByTestId("invalid-token-modal")).toBeInTheDocument();
+  });
+
+  test("sends the answers once, however often Submit is clicked while waiting", async () => {
+    let finish!: (result: { ok: true }) => void;
+    submitFn.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const { getByTestId, getByRole, findByText } = renderPlain();
+
+    fireEvent.click(getByTestId("submit-btn"));
+    fireEvent.click(getByTestId("submit-btn"));
+    fireEvent.click(getByTestId("submit-btn"));
+
+    expect(submitFn).toHaveBeenCalledTimes(1);
+    expect(await findByText("Loading...")).toBeDisabled();
+    expect(getByRole("status")).toHaveTextContent(SUBMITTING_MESSAGE);
+
+    finish({ ok: true });
+    await waitFor(() => expect(getByRole("button", { name: "Submit" })).toBeEnabled());
   });
 
   test("renders the form error as an alert", () => {
