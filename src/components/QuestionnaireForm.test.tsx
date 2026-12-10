@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
 import type { FormType } from "../constants/formTypes";
 import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
+import { ERROR_FADE_END_MS, ERROR_FADE_START_MS, MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 
 const TEST_FORM = "TEST_FORM" as FormType;
 
@@ -28,6 +29,8 @@ vi.mock("./modals/ClientInfoModal", () => ({
     name,
     dob,
     error,
+    errorFading,
+    closing,
     onSubmit,
     onNameChange,
     onDobChange,
@@ -41,7 +44,12 @@ vi.mock("./modals/ClientInfoModal", () => ({
     onNameChange: (value: string) => void;
     onDobChange: (value: string) => void;
   }) => (
-    <div data-testid="client-info-modal">
+    <div
+      role="dialog"
+      aria-label="Your information"
+      data-closing={String(closing)}
+      data-error-fading={String(errorFading)}
+    >
       <input
         data-testid="modal-name"
         value={name}
@@ -243,7 +251,7 @@ describe("QuestionnaireForm component", () => {
     const { getByTestId } = render(<RouterProvider router={router} />);
 
     await waitFor(() => {
-      const modal = getByTestId("client-info-modal");
+      const modal = screen.getByRole("dialog", { name: "Your information" });
       expect(modal).toBeTruthy();
       expect(getByTestId("modal-name").textContent).toBe("");
       expect(getByTestId("modal-dob").textContent).toBe("");
@@ -277,7 +285,7 @@ describe("QuestionnaireForm component", () => {
     );
 
     const { getByTestId } = render(<RouterProvider router={router} />);
-    const modal = await waitFor(() => getByTestId("client-info-modal"));
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
     expect(modal).toBeTruthy();
     const nameInput = getByTestId("modal-name") as HTMLInputElement;
     const dobInput = getByTestId("modal-dob") as HTMLInputElement;
@@ -318,13 +326,16 @@ describe("QuestionnaireForm component", () => {
       <RouterProvider router={router} />
     );
 
-    const modal = await waitFor(() => getByTestId("client-info-modal"));
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
     fireEvent.click(modal.querySelector("button")!);
     const errorEl = await waitFor(() => getByTestId("client-info-error"));
     expect(errorEl.textContent).toBe(EMPTY_CLIENT_DETAILS_MESSAGE);
-    await new Promise((resolve) => setTimeout(resolve, 2600));
+    expect(modal).toHaveAttribute("data-error-fading", "false");
+
+    await new Promise((resolve) => setTimeout(resolve, ERROR_FADE_START_MS + 100));
     expect(getByTestId("client-info-error")).toBeTruthy();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(modal).toHaveAttribute("data-error-fading", "true");
+    await new Promise((resolve) => setTimeout(resolve, ERROR_FADE_END_MS - ERROR_FADE_START_MS));
 
     await waitFor(() => {
       expect(queryByTestId("client-info-error")).toBeNull();
@@ -358,7 +369,7 @@ describe("QuestionnaireForm component", () => {
     );
 
     const { getByTestId } = render(<RouterProvider router={router} />);
-    const modal = await waitFor(() => getByTestId("client-info-modal"));
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
     const nameInput = getByTestId("modal-name") as HTMLInputElement;
     const dobInput = getByTestId("modal-dob") as HTMLInputElement;
     const submitBtn = modal.querySelector("button")!;
@@ -414,7 +425,7 @@ describe("QuestionnaireForm component", () => {
     );
 
     const { getByTestId } = render(<RouterProvider router={router} />);
-    const modal = await waitFor(() => getByTestId("client-info-modal"));
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
 
     fireEvent.change(getByTestId("modal-name"), {
       target: { value: "John Doe" },
@@ -456,10 +467,11 @@ describe("QuestionnaireForm component", () => {
       { initialEntries: ["/"] }
     );
 
-    const { getByTestId, queryByTestId } = render(
+    const { getByTestId } = render(
       <RouterProvider router={router} />
     );
-    const modal = await waitFor(() => getByTestId("client-info-modal"));
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
+    expect(modal).toHaveAttribute("data-closing", "false");
     fireEvent.change(getByTestId("modal-name"), {
       target: { value: "John Doe" },
     });
@@ -467,8 +479,12 @@ describe("QuestionnaireForm component", () => {
       target: { value: "1990-01-01" },
     });
     fireEvent.click(modal.querySelector("button")!);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    expect(queryByTestId("client-info-modal")).toBeNull();
+
+    await waitFor(() => expect(modal).toHaveAttribute("data-closing", "true"));
+    expect(screen.getByRole("dialog", { name: "Your information" })).toBe(modal);
+
+    await new Promise((resolve) => setTimeout(resolve, MODAL_CLOSE_DURATION_MS + 100));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   test("dispatches INVALID immediately if no token is provided", async () => {
