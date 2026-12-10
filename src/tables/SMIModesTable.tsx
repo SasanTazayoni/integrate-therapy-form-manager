@@ -3,6 +3,7 @@ import { formatDate } from "../utils/formatDate";
 import { useState } from "react";
 import { getCellData, smiModeLabel, type HighlightLevel } from "../utils/SMIHelpers";
 import type { SmiScoreKey } from "../../backend/data/smiModes";
+import { SMI_TABLE_ORDER } from "../data/SMIDisplay";
 import type { SmiSubmission } from "../../backend/data/apiTypes";
 import SMISubmissionsModal from "../components/modals/SMISubmissionsModal";
 
@@ -12,29 +13,12 @@ type SMIModesTableProps = {
   onSelectSubmission: (submission: SmiSubmission) => void;
 };
 
-const TABLE_ORDER: SmiScoreKey[] = [
-  "smi_dp_score",
-  "smi_ba_score",
-  "smi_sa_score",
-  "smi_ic_score",
-  "smi_uc_score",
-  "smi_vc_score",
-  "smi_ac_score",
-  "smi_ec_score",
-  "smi_dss_score",
-  "smi_cs_score",
-  "smi_cc_score",
-  "smi_dc_score",
-  "smi_pp_score",
-  "smi_ha_score",
-];
-
 const CHUNK_SIZE = 5;
 
 const TABLE_ROWS: (SmiScoreKey | null)[][] = Array.from(
-  { length: Math.ceil(TABLE_ORDER.length / CHUNK_SIZE) },
+  { length: Math.ceil(SMI_TABLE_ORDER.length / CHUNK_SIZE) },
   (_, index) => {
-    const chunk = TABLE_ORDER.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
+    const chunk = SMI_TABLE_ORDER.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
     return [...chunk, ...Array<null>(CHUNK_SIZE - chunk.length).fill(null)];
   }
 );
@@ -149,7 +133,7 @@ export default function SMIModesTable({
 
       {/* Mobile Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:hidden text-center gap-2 mt-4">
-        {TABLE_ORDER.map(renderMobileCell)}
+        {SMI_TABLE_ORDER.map(renderMobileCell)}
 
         <div className="p-4 rounded bg-gray-100 border border-gray-300 flex flex-col items-center justify-center col-span-2 sm:col-span-1 gap-4">
           <button

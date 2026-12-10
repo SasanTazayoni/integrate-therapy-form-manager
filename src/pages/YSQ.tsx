@@ -3,58 +3,15 @@ import { useParams, useNavigate } from "react-router-dom";
 import QuestionnaireForm from "../components/QuestionnaireForm";
 import FormResetModal from "../components/modals/FormResetModal";
 import InvalidTokenModal from "../components/modals/InvalidTokenModal";
-import YSQEmotionalDeprivation from "../data/YSQEmotionalDeprivation";
-import YSQAbandonment from "../data/YSQAbandonment";
-import YSQMistrustAbuse from "../data/YSQMistrustAbuse";
-import YSQSocialIsolation from "../data/YSQSocialIsolation";
-import YSQDefectiveness from "../data/YSQDefectiveness";
-import YSQFailure from "../data/YSQFailure";
-import YSQDependence from "../data/YSQDependence";
-import YSQVulnerability from "../data/YSQVulnerability";
-import YSQEnmeshment from "../data/YSQEnmeshment";
-import YSQSubjugation from "../data/YSQSubjugation";
-import YSQSelfSacrifice from "../data/YSQSelfSacrifice";
-import YSQEmotionalInhibition from "../data/YSQEmotionalInhibition";
-import YSQUnrelentingStandards from "../data/YSQUnrelentingStandards";
-import YSQEntitlement from "../data/YSQEntitlement";
-import YSQInsufficientSelfControl from "../data/YSQInsufficientSelfControl";
-import YSQApprovalSeeking from "../data/YSQApprovalSeeking";
-import YSQNegativityPessimism from "../data/YSQNegativityPessimism";
-import YSQPunitiveness from "../data/YSQPunitiveness";
 import { Item } from "../data/YSQCommon";
 import useYSQForm from "../hooks/useYSQForm";
+import { YSQ_SECTIONS } from "../data/YSQSections";
 import Question from "../components/YSQQuestions";
 import YSQInstructions from "../components/YSQInstructions";
 import Button from "../components/Button";
-import type { YSQSchema } from "../utils/YSQHelpers";
 import { submitYSQForm } from "../api/formsFrontend";
 import { submitFormWithToken } from "../utils/submitFormWithToken";
 import RatingScaleTooltip from "../components/RatingScaleTooltip";
-
-const YSQ_SCHEMAS: YSQSchema[] = [
-  { key: "ed", label: "Emotional Deprivation", data: YSQEmotionalDeprivation },
-  { key: "ab", label: "Abandonment", data: YSQAbandonment },
-  { key: "ma", label: "Mistrust/Abuse", data: YSQMistrustAbuse },
-  { key: "si", label: "Social Isolation", data: YSQSocialIsolation },
-  { key: "ds", label: "Defectiveness", data: YSQDefectiveness },
-  { key: "fa", label: "Failure", data: YSQFailure },
-  { key: "di", label: "Dependence", data: YSQDependence },
-  { key: "vu", label: "Vulnerability", data: YSQVulnerability },
-  { key: "eu", label: "Enmeshment", data: YSQEnmeshment },
-  { key: "sb", label: "Subjugation", data: YSQSubjugation },
-  { key: "ss", label: "Self Sacrifice", data: YSQSelfSacrifice },
-  { key: "ei", label: "Emotional Inhibition", data: YSQEmotionalInhibition },
-  { key: "us", label: "Unrelenting Standards", data: YSQUnrelentingStandards },
-  { key: "et", label: "Entitlement", data: YSQEntitlement },
-  {
-    key: "is",
-    label: "Insufficient Self Control",
-    data: YSQInsufficientSelfControl,
-  },
-  { key: "as", label: "Approval Seeking", data: YSQApprovalSeeking },
-  { key: "np", label: "Negativity/Pessimism", data: YSQNegativityPessimism },
-  { key: "pu", label: "Punitiveness", data: YSQPunitiveness },
-];
 
 const YSQ_RATING_SCALE = [
   "1 - Completely untrue of me",
@@ -112,7 +69,7 @@ const YSQ = () => {
     return <InvalidTokenModal />;
   }
 
-  const allQuestions: Item[] = YSQ_SCHEMAS.flatMap((schema) => schema.data);
+  const allQuestions: Item[] = YSQ_SECTIONS.flatMap((schema) => schema.data);
 
   const renderQuestion = (question: Item, index: number) => (
     <Question

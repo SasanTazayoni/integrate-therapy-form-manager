@@ -2,22 +2,12 @@ import { useRef, useState } from "react";
 import { formatDate, formatDateOnly } from "../../utils/formatDate";
 import Modal from "../Modal";
 import Button from "../Button";
-import { SMI_SCORE_KEYS, type SmiScoreKey } from "../../../backend/data/smiModes";
+import { SMI_SCORE_KEYS } from "../../../backend/data/smiModes";
 import type { SmiSubmission } from "../../../backend/data/apiTypes";
+import { SMI_MODE_GROUPS } from "../../data/SMIDisplay";
 import { classifyBoundaryAndAlignment, type BoundaryResult } from "../../utils/SMIUtils";
 import SMIModesScoreSummaryTable from "../../tables/SMIModesTableScores";
 import SMIModesScoreSummaryCards from "../../tables/SMIModesScoreSummaryCards";
-
-const MODE_GROUPS: { label: string; items: SmiScoreKey[] }[] = [
-  {
-    label: "Child Modes",
-    items: ["smi_vc_score", "smi_ac_score", "smi_ec_score", "smi_ic_score", "smi_uc_score", "smi_cc_score"],
-  },
-  { label: "Coping Modes", items: ["smi_cs_score", "smi_dp_score", "smi_dss_score"] },
-  { label: "Overcompensating Modes", items: ["smi_sa_score", "smi_ba_score"] },
-  { label: "Parent Modes", items: ["smi_pp_score", "smi_dc_score"] },
-  { label: "Healthy Adult Mode", items: ["smi_ha_score"] },
-];
 
 type SMISummaryModalProps = {
   isOpen: boolean;
@@ -91,7 +81,7 @@ export default function SMISummaryModal({
         </div>
 
         <section className="mt-4 text-sm text-left space-y-8">
-          {MODE_GROUPS.map(({ label, items }) => (
+          {SMI_MODE_GROUPS.map(({ label, items }) => (
             <SMIModesScoreSummaryTable
               key={label}
               label={label}
@@ -101,7 +91,7 @@ export default function SMISummaryModal({
           ))}
 
           <SMIModesScoreSummaryCards
-            modeGroups={MODE_GROUPS}
+            modeGroups={SMI_MODE_GROUPS}
             smiTableData={smiTableData}
           />
 
