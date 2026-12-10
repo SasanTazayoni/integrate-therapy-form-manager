@@ -8,7 +8,7 @@ import RatingScaleTooltip from "./RatingScaleTooltip";
 import NumberQuestion, { type NumberItem, type NumberQuestionnaire as Questionnaire } from "./NumberQuestion";
 import useQuestionnaireForm from "../hooks/useQuestionnaireForm";
 import useSubmitWithToken from "../hooks/useSubmitWithToken";
-import type { SubmitAnswers } from "../api/formsFrontend";
+import type { Answers, SubmitAnswers } from "../api/formsFrontend";
 
 const ANSWER_VALUES = [1, 2, 3, 4, 5, 6] as const;
 
@@ -61,8 +61,8 @@ export default function NumberQuestionnaire({
     [items, handleChange]
   );
 
-  const onValidSubmit = () =>
-    submit({ token, answers, submitFn, setFormError, setShowInvalidTokenModal, navigate });
+  const onValidSubmit = (completeAnswers: Answers) =>
+    submit({ token, answers: completeAnswers, submitFn, setFormError, setShowInvalidTokenModal, navigate });
 
   if (showInvalidTokenModal) {
     return <InvalidTokenModal />;

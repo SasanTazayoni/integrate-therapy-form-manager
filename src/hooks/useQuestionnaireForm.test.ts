@@ -119,8 +119,30 @@ describe("useQuestionnaireForm", () => {
         } as React.FormEvent)
       );
       expect(onValid).toHaveBeenCalledOnce();
+      expect(onValid).toHaveBeenCalledWith({ 1: 1, 2: 2, 3: 3 });
       expect(result.current.formError).toBeNull();
       expect(result.current.missingIds).toEqual([]);
+    });
+
+    test("treats a cleared answer as unanswered, and submits only the current answers once it is filled again", () => {
+      const { result } = renderHook(() => useQuestionnaireForm(items, validValues));
+      act(() => {
+        result.current.handleChange(1, 1);
+        result.current.handleChange(2, 2);
+        result.current.handleChange(3, 3);
+        result.current.handleChange(2, undefined);
+      });
+      const onValid = vi.fn();
+      const submitNow = () =>
+        act(() => result.current.handleSubmit(onValid)({ preventDefault: () => {} } as React.FormEvent));
+
+      submitNow();
+      expect(result.current.missingIds).toEqual([2]);
+      expect(onValid).not.toHaveBeenCalled();
+
+      act(() => result.current.handleChange(2, 0));
+      submitNow();
+      expect(onValid).toHaveBeenCalledWith({ 1: 1, 2: 0, 3: 3 });
     });
 
     test("only lists unanswered items in missingIds", () => {

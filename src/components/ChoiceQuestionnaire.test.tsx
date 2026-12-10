@@ -55,7 +55,7 @@ const baseForm: FormReturn = {
   resetModalOpen: false,
   resetModalClosing: false,
   handleChange: vi.fn(),
-  handleSubmit: (callback) => callback as unknown as (event: React.FormEvent) => void,
+  handleSubmit: (callback) => () => callback({ 1: 1, 2: 0 }),
   handleResetClick: vi.fn(),
   confirmReset: vi.fn(),
   cancelReset: vi.fn(),
@@ -165,7 +165,7 @@ describe("ChoiceQuestionnaire", () => {
     fireEvent.click(getByTestId("submit-btn"));
 
     expect(submitSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ token: "abc123", answers: baseForm.answers, submitFn })
+      expect.objectContaining({ token: "abc123", answers: { 1: 1, 2: 0 }, submitFn })
     );
   });
 

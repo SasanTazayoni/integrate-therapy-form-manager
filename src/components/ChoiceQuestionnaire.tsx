@@ -5,7 +5,7 @@ import FormResetModal from "./modals/FormResetModal";
 import InvalidTokenModal from "./modals/InvalidTokenModal";
 import ChoiceQuestion from "./ChoiceQuestion";
 import useQuestionnaireForm from "../hooks/useQuestionnaireForm";
-import type { SubmitAnswers } from "../api/formsFrontend";
+import type { Answers, SubmitAnswers } from "../api/formsFrontend";
 import useSubmitWithToken from "../hooks/useSubmitWithToken";
 import QuestionnaireActions from "./QuestionnaireActions";
 
@@ -50,10 +50,10 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
     missingIds,
   } = useQuestionnaireForm(items, ANSWER_VALUES);
 
-  const onValidSubmit = () =>
+  const onValidSubmit = (completeAnswers: Answers) =>
     submit({
       token,
-      answers,
+      answers: completeAnswers,
       submitFn,
       setFormError,
       setShowInvalidTokenModal,

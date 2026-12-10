@@ -1,11 +1,12 @@
 import { useState, useMemo, useCallback } from "react";
 import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
+import type { Answers } from "../api/formsFrontend";
 
 export default function useQuestionnaireForm<
   ItemId extends string | number,
   AnswerValue extends number
 >(items: { id: ItemId }[], validValues: readonly AnswerValue[]) {
-  const [answers, setAnswers] = useState({} as Record<ItemId, AnswerValue>);
+  const [answers, setAnswers] = useState<Partial<Record<ItemId, AnswerValue>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetModalClosing, setResetModalClosing] = useState(false);
@@ -18,10 +19,7 @@ export default function useQuestionnaireForm<
 
   const handleChange = useCallback((id: ItemId, value: number | undefined) => {
     if (value === undefined) {
-      setAnswers((previous) => {
-        const { [id]: _, ...rest } = previous;
-        return rest as Record<ItemId, AnswerValue>;
-      });
+      setAnswers((previous) => ({ ...previous, [id]: undefined }));
     } else {
       if (!(validValues as readonly number[]).includes(value)) {
         console.warn(`Invalid answer value: ${value}`);
@@ -32,11 +30,15 @@ export default function useQuestionnaireForm<
     }
   }, [validValues]);
 
-  const handleSubmit = (onValidSubmit: () => void) => (event: React.FormEvent) => {
+  const handleSubmit = (onValidSubmit: (completeAnswers: Answers) => void) => (event: React.FormEvent) => {
     event.preventDefault();
-    const unansweredIds = items
-      .filter((item) => answers[item.id] === undefined)
-      .map((item) => item.id);
+    const completeAnswers: Answers = {};
+    const unansweredIds: ItemId[] = [];
+    for (const item of items) {
+      const answer = answers[item.id];
+      if (answer === undefined) unansweredIds.push(item.id);
+      else completeAnswers[item.id] = answer;
+    }
 
     if (unansweredIds.length > 0) {
       setMissingIds(unansweredIds);
@@ -46,13 +48,13 @@ export default function useQuestionnaireForm<
 
     setFormError(null);
     setMissingIds([]);
-    onValidSubmit();
+    onValidSubmit(completeAnswers);
   };
 
   const handleResetClick = () => setResetModalOpen(true);
 
   const confirmReset = () => {
-    setAnswers({} as Record<ItemId, AnswerValue>);
+    setAnswers({});
     setFormError(null);
     setMissingIds([]);
     setResetModalClosing(true);
