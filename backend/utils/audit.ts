@@ -5,6 +5,7 @@ export type AuditEntry = {
   client_id?: string | null;
   form_id?: string | null;
   form_type?: FormType | null;
+  deleted_client_id?: string | null;
 };
 
 type AuditWriter = Pick<Prisma.TransactionClient, "auditEvent">;
@@ -17,6 +18,7 @@ export async function recordAudit(writer: AuditWriter, entries: AuditEntry[]): P
       client_id: entry.client_id ?? null,
       form_id: entry.form_id ?? null,
       form_type: entry.form_type ?? null,
+      ...(entry.deleted_client_id ? { deleted_client_id: entry.deleted_client_id } : {}),
     })),
   });
 }

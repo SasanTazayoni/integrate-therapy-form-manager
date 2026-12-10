@@ -43,6 +43,8 @@ enum AuditEventType {
   form_revoked
   form_revoked_on_deactivation
   form_submitted
+  client_deleted
+  client_deleted_after_retention
 }
 
 // ---------- Core ----------
@@ -204,16 +206,19 @@ model RevokedSession {
 // ---------- Audit ----------
 
 /// Append-only event log. Holds no personal data (no names, emails or scores).
-/// Deleted together with the client or form it refers to.
+/// Deleted together with the client or form it refers to. Deletion events refer to neither:
+/// they keep only the deleted client's id in deleted_client_id, so they stay as a record that the deletion happened.
 model AuditEvent {
-  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  event       AuditEventType
-  client      Client?        @relation(fields: [client_id], references: [id], onDelete: Cascade)
-  client_id   String?        @db.Uuid
-  form        Form?          @relation(fields: [form_id], references: [id], onDelete: Cascade)
-  form_id     String?        @db.Uuid
-  form_type   FormType?
-  occurred_at DateTime       @default(now()) @db.Timestamptz(3)
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event             AuditEventType
+  client            Client?        @relation(fields: [client_id], references: [id], onDelete: Cascade)
+  client_id         String?        @db.Uuid
+  form              Form?          @relation(fields: [form_id], references: [id], onDelete: Cascade)
+  form_id           String?        @db.Uuid
+  form_type         FormType?
+  /// Set only on deletion events. Not a foreign key: the client no longer exists.
+  deleted_client_id String?        @db.Uuid
+  occurred_at       DateTime       @default(now()) @db.Timestamptz(3)
 
   @@index([client_id])
   @@index([form_id])

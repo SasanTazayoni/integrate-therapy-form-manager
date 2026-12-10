@@ -78,7 +78,7 @@ This application is hosted on the cloud platform Render. Due to the sensitive na
 ### 4. Client Data Privacy (GDPR Compliance)
 
 **Challenge:** Handling sensitive therapy data with proper retention and deletion policies.  
-**Solution:** Only scores are stored, never individual answers. When the therapist deactivates a client, their record and all their forms, results and audit events are deleted automatically one year later by a scheduled job, and they can also be deleted straight away. Each form email tells the client how their information is used and links to the practice's privacy policy.
+**Solution:** Only scores are stored, never individual answers. When the therapist deactivates a client, their record and all their forms, results and audit events are deleted automatically one year later by a scheduled job, and they can also be deleted straight away. Each deletion leaves an entry in the audit log holding only the deleted client's ID, so it can be shown that an erasure request or the retention rule was carried out. Each form email tells the client how their information is used and links to the practice's privacy policy.
 
 ### 5. Email Automation & Reliability
 
@@ -399,7 +399,7 @@ Rules the database enforces on top of the diagram:
 - **Status and dates agree:** a form is submitted only if `submitted_at` is set, revoked only if `revoked_at` is set, and a client is inactive only if `inactivated_at` is set. A submission must fall between sending and expiry.
 - **Scores stay in range:** BDI 0-63, BAI 0-99, SMI averages 1-6, and each YSQ schema's totals must be achievable for its number of questions.
 - **Links can't be recovered from the database:** only the SHA-256 hash of each link token is stored.
-- **Deletion:** deleting a client deletes everything about them: their forms, results and audit events. Nothing about a deleted client remains in the database.
+- **Deletion:** deleting a client deletes everything about them: their forms, results and audit events. What remains is an audit entry saying that a client was deleted, when, and whether by the therapist or by the one-year rule. It keeps only the client's ID, a random code that nothing else in the app links to a person. The database refuses a deletion entry without that ID, or with any other detail.
 
 # Security
 
@@ -427,7 +427,7 @@ Rules the database enforces on top of the diagram:
 
 - Only scores are stored, never the individual answers.
 - Deactivated clients are deleted automatically 1 year after deactivation, and deleting a client removes everything about them.
-- An audit log records client and form actions (such as sending, submitting and revoking forms) without any answers or scores.
+- An audit log records client and form actions (such as sending, submitting and revoking forms) without any answers or scores. Deleting a client, by hand or under the one-year rule, leaves an entry holding only the client's ID, which shows the deletion happened.
 - Each form email tells the client how their information is used and links to the practice's privacy policy.
 
 **Server**

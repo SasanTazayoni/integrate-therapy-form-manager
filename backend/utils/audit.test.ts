@@ -34,4 +34,14 @@ describe("recordAudit", () => {
     await recordAudit(writer as never, []);
     expect(writer.auditEvent.createMany).not.toHaveBeenCalled();
   });
+
+  test("adds the deleted client's id only to the entries that have one", async () => {
+    const writer = { auditEvent: { createMany: vi.fn() } };
+
+    await recordAudit(writer as never, [{ event: "client_deleted", deleted_client_id: "c1" }]);
+
+    expect(writer.auditEvent.createMany).toHaveBeenCalledWith({
+      data: [{ event: "client_deleted", client_id: null, form_id: null, form_type: null, deleted_client_id: "c1" }],
+    });
+  });
 });
