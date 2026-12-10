@@ -6,7 +6,7 @@ import InvalidTokenModal from "../components/modals/InvalidTokenModal";
 import SMIItems from "../data/SMIItems";
 import { Item } from "../data/SMICommon";
 import useSMIForm from "../hooks/useSMIForm";
-import Question from "../components/SMIQuestions";
+import Question from "../components/SMIQuestion";
 import { submitSMIForm } from "../api/formsFrontend";
 import { submitFormWithToken } from "../utils/submitFormWithToken";
 import SMIInstructions from "../components/SMIInstructions";

@@ -8,8 +8,8 @@ import type { YSQSchemaCode } from "../data/ysqSchemaCodes";
 import { SMI_BOUNDARIES, SMI_LABELS, SMI_SCORE_KEYS, type SmiScoreKey } from "../data/smiModes";
 import getBecksScoreCategory from "../utils/becksScoreUtils";
 import getBurnsScoreCategory from "../utils/burnsScoreUtils";
-import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { classifyScore } from "../utils/classifyScore";
+import { getYsqScoreCategory } from "../utils/YSQScoreUtils";
+import { classifySmiScore } from "../utils/classifySmiScore";
 
 type Answers = Record<string, number>;
 type YsqRating = "Low" | "Medium" | "High" | "Very High";
@@ -62,7 +62,7 @@ export async function seed(now = new Date()) {
   const ysqSchemaAnswers = (code: YSQSchemaCode, ids: string[], rating: YsqRating): Answers => {
     const options = range(0, ids.length).flatMap((endorsed) =>
       range(endorsed * 4, endorsed * 6)
-        .filter((score456) => getScoreCategory(code, score456) === rating)
+        .filter((score456) => getYsqScoreCategory(code, score456) === rating)
         .map((score456) => ({ endorsed, score456 }))
     );
     const { endorsed, score456 } = pickOne(options, `YSQ ${code} ${rating}`);
@@ -84,7 +84,7 @@ export async function seed(now = new Date()) {
     const boundaries = SMI_BOUNDARIES[key];
     const total = pickOne(
       range(ids.length, ids.length * 6).filter(
-        (total) => classifyScore(Number((total / ids.length).toFixed(2)), boundaries) === rating
+        (total) => classifySmiScore(Number((total / ids.length).toFixed(2)), boundaries) === rating
       ),
       `SMI ${key} ${rating}`
     );

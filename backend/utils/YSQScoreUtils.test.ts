@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getScoreCategory } from "./YSQScoreUtils";
+import { getYsqScoreCategory } from "./YSQScoreUtils";
 import { YSQ_SCHEMAS, type YSQSchemaCode } from "../data/ysqSchemaCodes";
 
 const boundaries: Record<YSQSchemaCode, [number, number, number]> = {
@@ -23,21 +23,21 @@ const boundaries: Record<YSQSchemaCode, [number, number, number]> = {
   pu: [12, 25, 39],
 };
 
-describe("getScoreCategory", () => {
+describe("getYsqScoreCategory", () => {
   YSQ_SCHEMAS.forEach((schema) => {
     const [lowMax, medMax, highMax] = boundaries[schema];
     it(`${schema} returns correct categories`, () => {
-      expect(getScoreCategory(schema, lowMax - 1)).toBe("Low");
-      expect(getScoreCategory(schema, lowMax)).toBe("Low");
+      expect(getYsqScoreCategory(schema, lowMax - 1)).toBe("Low");
+      expect(getYsqScoreCategory(schema, lowMax)).toBe("Low");
 
-      expect(getScoreCategory(schema, lowMax + 1)).toBe("Medium");
-      expect(getScoreCategory(schema, medMax)).toBe("Medium");
+      expect(getYsqScoreCategory(schema, lowMax + 1)).toBe("Medium");
+      expect(getYsqScoreCategory(schema, medMax)).toBe("Medium");
 
-      expect(getScoreCategory(schema, medMax + 1)).toBe("High");
-      expect(getScoreCategory(schema, highMax)).toBe("High");
+      expect(getYsqScoreCategory(schema, medMax + 1)).toBe("High");
+      expect(getYsqScoreCategory(schema, highMax)).toBe("High");
 
-      expect(getScoreCategory(schema, highMax + 1)).toBe("Very High");
-      expect(getScoreCategory(schema, highMax + 100)).toBe("Very High");
+      expect(getYsqScoreCategory(schema, highMax + 1)).toBe("Very High");
+      expect(getYsqScoreCategory(schema, highMax + 100)).toBe("Very High");
     });
   });
 });

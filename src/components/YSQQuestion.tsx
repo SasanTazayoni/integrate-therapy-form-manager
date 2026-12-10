@@ -1,6 +1,6 @@
 import { forwardRef, useId } from "react";
 
-type YSQQuestionsProps = {
+type YSQQuestionProps = {
   item: {
     id: number;
     prompt: string;
@@ -13,7 +13,7 @@ type YSQQuestionsProps = {
   onArrowDown?: () => void;
 };
 
-const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
+const YSQQuestion = forwardRef<HTMLInputElement, YSQQuestionProps>(
   (
     { item, value, onChange, showError = false, onArrowUp, onArrowDown },
     ref
@@ -77,4 +77,4 @@ const YSQQuestions = forwardRef<HTMLInputElement, YSQQuestionsProps>(
   }
 );
 
-export default YSQQuestions;
+export default YSQQuestion;

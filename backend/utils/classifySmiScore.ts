@@ -1,6 +1,6 @@
 import { SMI_LABELS } from "../data/smiModes";
 
-export function classifyScore(score: number, boundaries: readonly number[]): string {
+export function classifySmiScore(score: number, boundaries: readonly number[]): string {
   let closestIndex = 0;
   let smallestDiff = Infinity;
   boundaries.forEach((boundary, index) => {

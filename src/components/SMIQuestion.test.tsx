@@ -1,8 +1,8 @@
 import { describe, test, expect, vi } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
-import SMIQuestion from "./SMIQuestions";
+import SMIQuestion from "./SMIQuestion";
 
-describe("SMIQuestions", () => {
+describe("SMIQuestion", () => {
   const item = {
     id: 1,
     prompt: "Sample question?",

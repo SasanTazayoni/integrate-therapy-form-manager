@@ -21,7 +21,7 @@ export const YSQ_BOUNDARIES: Record<YSQSchemaCode, [number, number, number]> = {
   pu: [12, 25, 39],
 };
 
-export function getScoreCategory(schema: YSQSchemaCode, score: number): string {
+export function getYsqScoreCategory(schema: YSQSchemaCode, score: number): string {
   const [lowMax, medMax, highMax] = YSQ_BOUNDARIES[schema];
 
   if (score <= lowMax) return "Low";

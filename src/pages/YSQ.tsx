@@ -6,7 +6,7 @@ import InvalidTokenModal from "../components/modals/InvalidTokenModal";
 import { Item } from "../data/YSQCommon";
 import useYSQForm from "../hooks/useYSQForm";
 import { YSQ_SECTIONS } from "../data/YSQSections";
-import Question from "../components/YSQQuestions";
+import Question from "../components/YSQQuestion";
 import YSQInstructions from "../components/YSQInstructions";
 import Button from "../components/Button";
 import { submitYSQForm } from "../api/formsFrontend";

@@ -5,10 +5,10 @@ import YSQ from "../pages/YSQ";
 import * as useYSQFormHook from "../hooks/useYSQForm";
 import * as submitHelpers from "../utils/submitFormWithToken";
 import { submitYSQForm } from "../api/formsFrontend";
-import * as YSQQuestions from "../components/YSQQuestions";
+import * as YSQQuestion from "../components/YSQQuestion";
 import YSQEmotionalDeprivation from "../data/YSQEmotionalDeprivation";
 
-vi.mock("../components/YSQQuestions", () => ({
+vi.mock("../components/YSQQuestion", () => ({
   default: () => <div>Question Component</div>,
 }));
 
@@ -229,7 +229,7 @@ describe("YSQ Component", () => {
       YSQEmotionalDeprivation[1]!.id,
     ];
 
-    const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
+    const renderSpy = vi.spyOn(YSQQuestion, "default").mockImplementation((({
       item,
       showError,
     }: {
@@ -304,7 +304,7 @@ describe("YSQ Component", () => {
       handleChange,
     });
 
-    const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
+    const renderSpy = vi.spyOn(YSQQuestion, "default").mockImplementation((({
       item,
       onChange,
     }: {
@@ -334,7 +334,7 @@ describe("YSQ Component", () => {
   test("ArrowDown focuses the next input", () => {
     const questionRefs: { focus: Mock }[] = [];
 
-    const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
+    const renderSpy = vi.spyOn(YSQQuestion, "default").mockImplementation((({
       item,
       onArrowDown,
       ref,
@@ -382,7 +382,7 @@ describe("YSQ Component", () => {
   test("ignores null and repeated refs, so ArrowDown still reaches the next question", () => {
     const questionRefs: { focus: Mock }[] = [];
 
-    const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
+    const renderSpy = vi.spyOn(YSQQuestion, "default").mockImplementation((({
       item,
       onArrowDown,
       ref,
@@ -430,7 +430,7 @@ describe("YSQ Component", () => {
   test("ArrowUp focuses the previous input", () => {
     const questionRefs: { focus: Mock }[] = [];
 
-    const renderSpy = vi.spyOn(YSQQuestions, "default").mockImplementation((({
+    const renderSpy = vi.spyOn(YSQQuestion, "default").mockImplementation((({
       item,
       onArrowUp,
       ref,

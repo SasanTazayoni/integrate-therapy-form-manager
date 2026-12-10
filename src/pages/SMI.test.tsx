@@ -3,12 +3,12 @@ import { render, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import SMI from "../pages/SMI";
 import * as useSMIFormHook from "../hooks/useSMIForm";
-import * as SMIQuestions from "../components/SMIQuestions";
+import * as SMIQuestion from "../components/SMIQuestion";
 import SMIItems from "../data/SMIItems";
 import * as API from "../api/formsFrontend";
 import { Item } from "../data/SMICommon";
 
-vi.mock("../components/SMIQuestions", () => ({
+vi.mock("../components/SMIQuestion", () => ({
   default: ({
     item,
     value,
@@ -337,7 +337,7 @@ describe("SMI Component", () => {
     const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi
-      .spyOn(SMIQuestions, "default")
+      .spyOn(SMIQuestion, "default")
       .mockImplementation(
         (({ item, onArrowDown, ref }: {
           item: Item;
@@ -384,7 +384,7 @@ describe("SMI Component", () => {
     const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi
-      .spyOn(SMIQuestions, "default")
+      .spyOn(SMIQuestion, "default")
       .mockImplementation(
         (({ item, onArrowDown, ref }: {
           item: Item;
@@ -430,7 +430,7 @@ describe("SMI Component", () => {
     const questionRefs: { focus: Mock }[] = [];
 
     const renderSpy = vi
-      .spyOn(SMIQuestions, "default")
+      .spyOn(SMIQuestion, "default")
       .mockImplementation(
         (({ item, onArrowUp, ref }: {
           item: Item;

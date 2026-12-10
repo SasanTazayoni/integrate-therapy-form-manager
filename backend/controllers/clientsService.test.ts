@@ -9,8 +9,8 @@ import { FORM_TYPES } from "../data/formTypes";
 import { YSQ_SCHEMAS } from "../data/ysqSchemaCodes";
 import getBecksScoreCategory, { BECKS_NORMAL_MAX, BECKS_MILD_MAX } from "../utils/becksScoreUtils";
 import getBurnsScoreCategory, { BURNS_BORDERLINE_MAX } from "../utils/burnsScoreUtils";
-import { getScoreCategory } from "../utils/YSQScoreUtils";
-import { classifyScore } from "../utils/classifyScore";
+import { getYsqScoreCategory } from "../utils/YSQScoreUtils";
+import { classifySmiScore } from "../utils/classifySmiScore";
 import { SMI_BOUNDARIES, SMI_SCORE_KEYS } from "../data/smiModes";
 
 vi.mock("./clientsRepository");
@@ -164,7 +164,7 @@ describe("getClientFormsStatus", () => {
     for (const [index, code] of YSQ_SCHEMAS.entries()) {
       const score456 = index === 0 ? 0 : 10 + index;
       expect(result.scores.ysq!.raw[code]).toBe(20 + index);
-      expect(result.scores.ysq!.score456[code]).toEqual({ score: score456, label: getScoreCategory(code, score456) });
+      expect(result.scores.ysq!.score456[code]).toEqual({ score: score456, label: getYsqScoreCategory(code, score456) });
     }
     expect(result.scores.ysq!.submittedAt).toBe(now.toISOString());
   });
@@ -176,7 +176,7 @@ describe("getClientFormsStatus", () => {
     const result = await getClientFormsStatus("test@example.com");
 
     for (const key of SMI_SCORE_KEYS) {
-      expect(result.scores.smi!.scores[key]).toEqual({ score: 3.25, label: classifyScore(3.25, SMI_BOUNDARIES[key]) });
+      expect(result.scores.smi!.scores[key]).toEqual({ score: 3.25, label: classifySmiScore(3.25, SMI_BOUNDARIES[key]) });
     }
     expect(result.scores.smi!.submittedAt).toBe("2024-03-01T00:00:00.000Z");
   });
