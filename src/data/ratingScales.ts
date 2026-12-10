@@ -1,17 +1,9 @@
-export const YSQ_RATING_SCALE = [
-  "1 - Completely untrue of me",
-  "2 - Mostly untrue of me",
-  "3 - Slightly more true than untrue",
-  "4 - Moderately true of me",
-  "5 - Mostly true of me",
-  "6 - Describes me perfectly",
-];
+import type { SixPointOption } from "./sixPointItem";
+import { OPTIONS as YSQ_OPTIONS } from "./YSQCommon";
+import { OPTIONS as SMI_OPTIONS } from "./SMICommon";
 
-export const SMI_RATING_SCALE = [
-  "1 = Never or Almost Never",
-  "2 = Rarely",
-  "3 = Occasionally",
-  "4 = Frequently",
-  "5 = Most of the time",
-  "6 = All of the time",
-];
+const ratingScale = (options: SixPointOption[], separator: string) =>
+  options.map((option) => `${option.value}${separator}${option.text}`);
+
+export const YSQ_RATING_SCALE = ratingScale(YSQ_OPTIONS, " - ");
+export const SMI_RATING_SCALE = ratingScale(SMI_OPTIONS, " = ");

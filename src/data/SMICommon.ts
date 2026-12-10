@@ -1,11 +1,8 @@
-export type Item = {
-  id: number;
-  prompt: string;
-  options: { value: 1 | 2 | 3 | 4 | 5 | 6; text: string }[];
-  category: string;
-};
+import type { SixPointOption } from "./sixPointItem";
 
-export const OPTIONS: { value: 1 | 2 | 3 | 4 | 5 | 6; text: string }[] = [
+export type { SixPointItem as Item } from "./sixPointItem";
+
+export const OPTIONS: SixPointOption[] = [
   { value: 1, text: "Never or Almost Never" },
   { value: 2, text: "Rarely" },
   { value: 3, text: "Occasionally" },
