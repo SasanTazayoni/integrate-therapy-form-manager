@@ -116,7 +116,7 @@ EPIC 1: Authentication
 EPIC 2: User Management
 
 - User Search and Form Status Tracking - As an admin I can search for a user in the database so that I can see the user’s status and track their submitted, pending, and expired forms. `(MUST HAVE)`
-- Client Deactivation and Automatic Deletion (GDPR Compliant) - As an admin I can deactivate a client so that their data becomes inaccessible and is automatically deleted after 1 year of inactivity so that the system remains GDPR compliant and does not retain personal data unnecessarily. `(COULD HAVE)`
+- Client Deactivation and Automatic Deletion (GDPR Compliant) - As an admin I can deactivate a client so that their forms can no longer be sent or opened, and their data is automatically deleted 1 year after deactivation so that the system remains GDPR compliant and does not retain personal data unnecessarily. `(COULD HAVE)`
 - Client Activation - As an admin I can reactivate a previously deactivated client so that they can resume receiving forms and their data becomes accessible again. `(COULD HAVE)`
 - Client Deletion - As an admin I can permanently delete a client and all their associated data so that their personal information and forms are fully removed from the system in compliance with GDPR. `(MUST HAVE)`
 - Add New Client from Search - As an admin I can add a new client when a searched user does not exist so that I can quickly create client records without leaving the search workflow. `(MUST HAVE)`
@@ -195,6 +195,10 @@ The Dashboard page consists of:
 
 ![Admin login modal](documentation/adminlogin.png) <br>
 
+- After 5 failed login attempts, logging in is blocked for a short time and the login modal counts down until the next attempt is allowed.
+- When the 8-hour session expires, the login modal appears again.
+- A lock button that ends the session straight away and returns to the login modal, for example before leaving the computer.
+
 - A title with a logo either side: <br>
 
 ![Title for Dashboard page](documentation/titlewithlogo.png) <br>
@@ -206,7 +210,7 @@ The Dashboard page consists of:
 ![Search bar with successful search](documentation/searchbargreen.png) <br>
 ![Search bar loading](documentation/searchbarloadingspinner.png) <br>
 
-- A deactivate button which deactivates the client, disables form access and deletes the client after 1 year.
+- A deactivate button which deactivates the client: their open form links stop working, no new forms can be sent to them, and their data is deleted automatically 1 year after deactivation.
 - An activate button which appears when the client is deactivated in order to reactivate them.
 - A delete button to permanently delete the client. <br>
 
@@ -314,7 +318,7 @@ All questionnaires consist of:
 ![Form reset confirmation modal](documentation/resetmodal.png) <br>
 ![Form submission message](documentation/submissionmessage.png) <br>
 
-When a user is sent an email with forms, it should look like this: <br>
+When a user is sent an email with forms, it should look like this. Each email ends with a short section explaining how the client's information is used, with a link to the practice's privacy policy: <br>
 
 ![New email with forms](documentation/email.png) <br>
 
@@ -325,6 +329,16 @@ When a form is submitted, the token becomes inactive therefore the form becomes 
 All new users will be asked to provide a name and a date of birth:
 
 ![New user information gathering](documentation/newuserdetails.png) <br>
+
+### Accessibility
+
+Across the app:
+
+- Every page has its own browser tab title, for example "Summary sheet | Integrate Therapy".
+- Keyboard focus stays inside an open modal, the page behind it can't be reached or read by screen readers, and Escape closes any modal that can be dismissed.
+- The Dashboard's email field is labelled, and its success and error messages are announced to screen readers, as are loading indicators.
+- Each questionnaire question is a group with its options, so screen readers read them together, and unanswered questions are highlighted after a submit attempt.
+- In the YSQ and SMI, the up and down arrow keys move between questions.
 
 ## Future features
 
