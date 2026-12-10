@@ -54,6 +54,13 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
   }, []);
 
   useEffect(() => {
+    if (countdown > 0 || countdownIntervalRef.current === null) return;
+    clearInterval(countdownIntervalRef.current);
+    countdownIntervalRef.current = null;
+    dispatch({ type: "CLEAR_ERROR" });
+  }, [countdown]);
+
+  useEffect(() => {
     const onExpired = () =>
       dispatch({ type: "LOCK", payload: SESSION_EXPIRED_MESSAGE });
     const onLocked = () => dispatch({ type: "LOCK", payload: "" });
@@ -99,18 +106,9 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
       setCountdown(result.retryAfter);
       dispatch({ type: "SET_ERROR", payload: result.error });
-      const countdownInterval = window.setInterval(() => {
-        setCountdown((previous) => {
-          if (previous <= 1) {
-            clearInterval(countdownInterval);
-            countdownIntervalRef.current = null;
-            dispatch({ type: "CLEAR_ERROR" });
-            return 0;
-          }
-          return previous - 1;
-        });
+      countdownIntervalRef.current = window.setInterval(() => {
+        setCountdown((previous) => Math.max(previous - 1, 0));
       }, 1000);
-      countdownIntervalRef.current = countdownInterval;
     } else {
       dispatch({ type: "SET_ERROR", payload: result.error });
 

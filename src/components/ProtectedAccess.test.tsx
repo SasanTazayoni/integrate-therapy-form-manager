@@ -1,4 +1,5 @@
 import { render, fireEvent, act } from "@testing-library/react";
+import { StrictMode } from "react";
 import { describe, vi, beforeEach, test, afterEach, expect } from "vitest";
 import ProtectedAccess from "./ProtectedAccess";
 import { MODAL_CLOSE_DURATION_MS } from "../constants/timings";
@@ -490,6 +491,38 @@ describe("ProtectedAccess", () => {
 
     expect(queryByText(/please wait/i)).not.toBeInTheDocument();
     expect(queryByText(/too many/i)).not.toBeInTheDocument();
+  });
+
+  test("under StrictMode, the end of the countdown stops its timer once and keeps counting correctly", async () => {
+    const { login } = await import("../api/authFrontend");
+    vi.mocked(login).mockResolvedValueOnce({
+      ok: false,
+      error: "Too many incorrect attempts",
+      retryAfter: 2,
+    });
+    const clearIntervalSpy = vi.spyOn(window, "clearInterval");
+
+    const { getByRole, queryByText } = render(
+      <StrictMode>
+        <ProtectedAccess lockedPage="dashboard">
+          <div>Child</div>
+        </ProtectedAccess>
+      </StrictMode>
+    );
+
+    await act(async () => {
+      fireEvent.click(getByRole("button", { name: /login/i }));
+    });
+    clearIntervalSpy.mockClear();
+
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(queryByText(/too many/i)).toBeInTheDocument();
+    expect(clearIntervalSpy).not.toHaveBeenCalled();
+
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(queryByText(/too many/i)).not.toBeInTheDocument();
+    expect(clearIntervalSpy).toHaveBeenCalledTimes(1);
+    clearIntervalSpy.mockRestore();
   });
 
   test("second handleSubmit clears existing fadeOut and clearError timers", async () => {
