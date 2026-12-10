@@ -1,1 +1,1 @@
-export { FORM_TYPES, type FormType, FORM_TITLES } from "../../backend/data/formTypes";
+export { FORM_TYPES, type FormType, FORM_TITLES, isRepeatable } from "../../backend/data/formTypes";

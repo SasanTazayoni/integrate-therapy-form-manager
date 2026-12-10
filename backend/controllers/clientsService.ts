@@ -1,6 +1,6 @@
 import { Client, ClientStatus } from "../generated/prisma/client";
 import { findClientByEmail, getClientDashboardData, createNewClient, type LatestForm } from "./clientsRepository";
-import { FORM_TYPES, FormType } from "../data/formTypes";
+import { FORM_TYPES, FormType, isRepeatable } from "../data/formTypes";
 import type { ClientFormsStatus, FormProgress } from "../data/apiTypes";
 import { optionalName, requireEmail } from "../utils/clientInput";
 import { isFormTokenUsable } from "../utils/formUtils";
@@ -33,13 +33,14 @@ export const getClientFormsStatus = async (emailInput: unknown): Promise<ClientF
 
   const { latestForms, latestResults } = await getClientDashboardData(client.id);
   const { bdi, bai, ysq, smi } = latestResults;
+  const latestResultOf: Record<FormType, unknown> = { BECKS: bdi, BURNS: bai, YSQ: ysq, SMI: smi };
   const now = new Date();
 
   const progressOf = (type: FormType, mostRecent: LatestForm | null): FormProgress => {
     if (!mostRecent) return NOT_SENT;
     return {
       activeToken: isFormTokenUsable(mostRecent, now),
-      submitted: type === "SMI" ? smi !== null : !!mostRecent.submitted_at,
+      submitted: isRepeatable(type) ? latestResultOf[type] !== null : !!mostRecent.submitted_at,
       submittedAt: isoOrNull(mostRecent.submitted_at),
       tokenSentAt: isoOrNull(mostRecent.token_sent_at),
       tokenExpiresAt: isoOrNull(mostRecent.token_expires_at),

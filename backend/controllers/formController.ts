@@ -3,7 +3,7 @@ import prisma from "../prisma/client";
 import { AuditEventType, ClientStatus, FormStatus } from "../generated/prisma/client";
 import { recordAudit } from "../utils/audit";
 import { sendFormLink, sendMultipleFormLinks } from "../utils/formEmails";
-import { FORM_TYPES, isFormType } from "../data/formTypes";
+import { FORM_TYPES, isFormType, REPEATABLE_FORM_TYPES } from "../data/formTypes";
 import type {
   ApiError,
   MessageResponse,
@@ -87,7 +87,7 @@ export const sendMultipleForms = async (
         client_id: client.id,
         OR: [
           { status: FormStatus.pending, token_expires_at: { gte: new Date() } },
-          { status: FormStatus.submitted, form_type: { not: "SMI" } },
+          { status: FormStatus.submitted, form_type: { notIn: REPEATABLE_FORM_TYPES } },
         ],
       },
       select: { form_type: true },

@@ -1,6 +1,6 @@
 import { describe, test, expect, expectTypeOf } from "vitest";
 import { FormType as PrismaFormType } from "../generated/prisma/enums";
-import { FORM_TITLES, FORM_TYPES, isFormType, type FormType } from "./formTypes";
+import { FORM_TITLES, FORM_TYPES, isFormType, isRepeatable, REPEATABLE_FORM_TYPES, type FormType } from "./formTypes";
 
 describe("FORM_TYPES", () => {
   test("lists exactly the form types in the database enum", () => {
@@ -23,5 +23,12 @@ describe("isFormType", () => {
 
   test.each(["ysq", "PHQ9", "", undefined, 1, ["YSQ"]])("refuses %j", (value) => {
     expect(isFormType(value)).toBe(false);
+  });
+});
+
+describe("repeatable form types", () => {
+  test("only the SMI can be sent again after it has been submitted", () => {
+    expect(REPEATABLE_FORM_TYPES).toEqual(["SMI"]);
+    expect(FORM_TYPES.filter(isRepeatable)).toEqual(["SMI"]);
   });
 });

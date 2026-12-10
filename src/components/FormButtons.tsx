@@ -2,7 +2,7 @@ import FormStatusMessage from "./FormStatusMessage";
 import FormButtonGroup from "./FormButtonGroup";
 import FormActionButton from "./FormActionButton";
 import type { ClientFormsStatus, FormProgress } from "../../backend/data/apiTypes";
-import { FORM_TYPES, FORM_TITLES, FormType } from "../constants/formTypes";
+import { FORM_TYPES, FORM_TITLES, FormType, isRepeatable } from "../constants/formTypes";
 
 type FormButtonsProps = {
   clientFormsStatus: Pick<ClientFormsStatus, "forms"> | null;
@@ -27,7 +27,7 @@ export default function FormButtons({
   const formTypes = FORM_TYPES;
 
   const isFormLocked = (status: FormProgress | undefined, formType: FormType) =>
-    !!status?.activeToken || (!!status?.submitted && formType !== "SMI");
+    !!status?.activeToken || (!!status?.submitted && !isRepeatable(formType));
 
   const sendableFormTypes = formTypes.filter((formType) => {
     const status = clientFormsStatus?.forms[formType];
@@ -77,7 +77,7 @@ export default function FormButtons({
             searchLoading;
 
           const sendLabel =
-            formType === "SMI" && status?.submitted ? "Resend" : "Send";
+            isRepeatable(formType) && status?.submitted ? "Resend" : "Send";
 
           return (
             <div

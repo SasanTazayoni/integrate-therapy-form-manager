@@ -564,7 +564,7 @@ describe("formController", () => {
         client_id: "1",
         OR: [
           { status: "pending", token_expires_at: { gte: expect.any(Date) } },
-          { status: "submitted", form_type: { not: "SMI" } },
+          { status: "submitted", form_type: { notIn: ["SMI"] } },
         ],
       },
       select: { form_type: true },
