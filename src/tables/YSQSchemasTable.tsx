@@ -8,6 +8,7 @@ import {
 } from "../utils/YSQHelpers";
 import type { YsqScores } from "../../backend/data/apiTypes";
 import { YSQ_TABLE_SCHEMAS } from "../data/YSQTableSchemas";
+import { highlightBackground } from "../utils/highlight";
 
 type YSQSchemasTableProps = {
   selectedColumn: SelectedColumn;
@@ -76,12 +77,7 @@ export default function YSQSchemasTable({
             const { rawScore, score456, rating, highlightLevel } =
               getSchemaRowScores(schema.code, selectedColumn, ysq);
 
-            const bgClass =
-              highlightLevel === "severe"
-                ? "bg-red-300"
-                : highlightLevel === "highlight"
-                ? "bg-yellow-200"
-                : "";
+            const bgClass = highlightBackground(highlightLevel);
 
             return (
               <tr

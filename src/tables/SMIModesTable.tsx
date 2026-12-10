@@ -1,7 +1,8 @@
 import { FileText, Database } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
 import { useState } from "react";
-import { getCellData, smiModeLabel, type HighlightLevel } from "../utils/SMIHelpers";
+import { getCellData, smiModeLabel } from "../utils/SMIHelpers";
+import { highlightBackground } from "../utils/highlight";
 import type { SmiScoreKey } from "../../backend/data/smiModes";
 import { SMI_TABLE_ORDER } from "../data/SMIDisplay";
 import type { SmiSubmission } from "../../backend/data/apiTypes";
@@ -23,11 +24,7 @@ const TABLE_ROWS: (SmiScoreKey | null)[][] = Array.from(
   }
 );
 
-const CELL_BACKGROUND: Record<HighlightLevel, string> = {
-  severe: "bg-red-300",
-  highlight: "bg-yellow-200",
-  none: "bg-[var(--color-block--grey)]",
-};
+const UNHIGHLIGHTED_CELL = "bg-[var(--color-block--grey)]";
 
 export default function SMIModesTable({
   openModal,
@@ -43,7 +40,7 @@ export default function SMIModesTable({
 
   const renderTableCell = (cell: SmiScoreKey | null, isLastCell: boolean) => {
     const data = cell ? getCellData(cell, smi) : null;
-    const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
+    const bgClass = highlightBackground(data?.highlightLevel ?? "none", UNHIGHLIGHTED_CELL);
 
     return (
       <td
@@ -95,7 +92,7 @@ export default function SMIModesTable({
 
   const renderMobileCell = (cell: SmiScoreKey) => {
     const data = getCellData(cell, smi);
-    const bgClass = CELL_BACKGROUND[data?.highlightLevel ?? "none"];
+    const bgClass = highlightBackground(data?.highlightLevel ?? "none", UNHIGHLIGHTED_CELL);
 
     return (
       <div key={cell} className={`p-4 rounded ${bgClass}`}>

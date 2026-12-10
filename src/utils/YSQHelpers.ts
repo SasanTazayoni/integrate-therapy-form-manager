@@ -1,8 +1,7 @@
 import { Item } from "../data/YSQCommon";
 import type { YSQSchemaCode } from "../../backend/data/ysqSchemaCodes";
 import type { YsqScores } from "../../backend/data/apiTypes";
-
-export type HighlightLevel = "none" | "highlight" | "severe";
+import { getHighlightLevel, type HighlightLevel } from "./highlight";
 
 export type YSQSchema = { key: string; label: string; data: Item[] };
 
@@ -11,15 +10,6 @@ export type YSQCellData = {
   rating: string;
   display: string;
   highlightLevel: HighlightLevel;
-};
-
-export const shouldHighlight = (rating: string): boolean =>
-  ["high", "very high"].some((level) => rating.toLowerCase().includes(level));
-
-export const getHighlightLevel = (rating: string): HighlightLevel => {
-  if (rating.toLowerCase().includes("severe")) return "severe";
-  if (shouldHighlight(rating)) return "highlight";
-  return "none";
 };
 
 export type SelectedColumn = "raw" | "456" | null;
