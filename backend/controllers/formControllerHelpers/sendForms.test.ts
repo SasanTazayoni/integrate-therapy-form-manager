@@ -3,7 +3,12 @@ import { Prisma } from "../../generated/prisma/client";
 import type { Response } from "express";
 import prisma from "../../prisma/client";
 import { hashToken, TOKEN_TTL_DAYS } from "../../utils/tokens";
-import { createAndSendForms, sendFormsErrorResponse } from "./sendForms";
+import {
+  createAndSendForms,
+  EMAIL_NOT_DELIVERED,
+  EMAIL_NOT_DELIVERED_FORM_LEFT_OPEN,
+  sendFormsErrorResponse,
+} from "./sendForms";
 import type { FormLink } from "../../utils/formEmails";
 import { EmailDeliveryError } from "../../utils/httpErrors";
 
@@ -116,6 +121,35 @@ describe("createAndSendForms", () => {
     expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
   });
 
+  test("if removing the unsent forms also fails, still reports the email failure and says the forms were left open", async () => {
+    const emailError = new EmailDeliveryError();
+    mockPrisma.form.deleteMany.mockRejectedValueOnce(new Error("database unreachable"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      createAndSendForms("client-1", ["YSQ"], vi.fn().mockRejectedValue(emailError))
+    ).rejects.toBe(emailError);
+
+    expect(emailError.formsLeftPending).toBe(true);
+    expect(logged).toHaveBeenCalledWith(
+      "Failed to remove forms after a failed email; they are left pending:",
+      expect.any(Error)
+    );
+    expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  test("passes on a non-email error unchanged even if removing the forms fails", async () => {
+    const otherError = new Error("template broke");
+    mockPrisma.form.deleteMany.mockRejectedValueOnce(new Error("database unreachable"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      createAndSendForms("client-1", ["YSQ"], vi.fn().mockRejectedValue(otherError))
+    ).rejects.toBe(otherError);
+    logged.mockRestore();
+  });
+
   test("sends no email if creating the forms fails", async () => {
     tx.form.create.mockRejectedValue(new Error("DB error"));
     const sendEmail = vi.fn();
@@ -155,5 +189,18 @@ describe("sendFormsErrorResponse", () => {
     const response = res();
     sendFormsErrorResponse(error, response, "test");
     expect(response.status).toHaveBeenCalledWith(status);
+  });
+
+  test("tells the therapist to revoke the form when the unsent form could not be removed", () => {
+    const delivered = res();
+    sendFormsErrorResponse(new EmailDeliveryError(), delivered, "test");
+    expect(delivered.json).toHaveBeenCalledWith({ error: EMAIL_NOT_DELIVERED });
+
+    const leftOpen = new EmailDeliveryError();
+    leftOpen.formsLeftPending = true;
+    const stuck = res();
+    sendFormsErrorResponse(leftOpen, stuck, "test");
+    expect(stuck.status).toHaveBeenCalledWith(502);
+    expect(stuck.json).toHaveBeenCalledWith({ error: EMAIL_NOT_DELIVERED_FORM_LEFT_OPEN });
   });
 });

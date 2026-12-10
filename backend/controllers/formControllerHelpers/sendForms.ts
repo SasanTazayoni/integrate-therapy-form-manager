@@ -47,7 +47,12 @@ export async function createAndSendForms(
   try {
     await sendEmail(links);
   } catch (error) {
-    await prisma.form.deleteMany({ where: { id: { in: forms.map((form) => form.id) } } });
+    try {
+      await prisma.form.deleteMany({ where: { id: { in: forms.map((form) => form.id) } } });
+    } catch (cleanupError) {
+      console.error("Failed to remove forms after a failed email; they are left pending:", cleanupError);
+      if (error instanceof EmailDeliveryError) error.formsLeftPending = true;
+    }
     throw error;
   }
 
@@ -67,12 +72,16 @@ export async function createAndSendForms(
   return forms;
 }
 
+export const EMAIL_NOT_DELIVERED =
+  "The email could not be delivered, so no form was sent. Check the client's email address and try again.";
+export const EMAIL_NOT_DELIVERED_FORM_LEFT_OPEN =
+  "The email could not be delivered, and the unsent form could not be removed. Revoke it, check the client's email address and try again.";
+
 export function sendFormsErrorResponse(error: unknown, res: Response<ApiError>, handler: string) {
   if (error instanceof EmailDeliveryError) {
     console.error(`Email delivery failed in ${handler}:`, error.cause);
     return res.status(502).json({
-      error:
-        "The email could not be delivered, so no form was sent. Check the client's email address and try again.",
+      error: error.formsLeftPending ? EMAIL_NOT_DELIVERED_FORM_LEFT_OPEN : EMAIL_NOT_DELIVERED,
     });
   }
   if (isPrismaError(error, "P2002")) {

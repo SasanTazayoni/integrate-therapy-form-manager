@@ -38,6 +38,8 @@ export class InvalidTokenError extends HttpError {
 }
 
 export class EmailDeliveryError extends Error {
+  formsLeftPending = false;
+
   constructor(options?: ErrorOptions) {
     super("Email delivery failed", options);
     this.name = "EmailDeliveryError";
