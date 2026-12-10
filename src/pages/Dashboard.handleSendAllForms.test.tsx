@@ -23,6 +23,7 @@ import * as formsApi from "../api/formsFrontend";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
 import { clientFormsStatus, formsWith } from "../testUtils/clientFormsStatus";
+import { STATUS_REFRESH_FAILED_MESSAGE } from "../constants/messages";
 
 vi.mock("../context/ClientContext", () => ({
   useClientContext: vi.fn(),
@@ -237,7 +238,7 @@ describe("Dashboard - handleSendAllForms", () => {
     });
   });
 
-  test("keeps the current status when the refresh after sending all forms fails", async () => {
+  test("keeps the current status and says so when the refresh after sending all forms fails", async () => {
     const mockClientStatus = clientFormsStatus({
       inactive: false,
       formsCompleted: 0,
@@ -256,7 +257,7 @@ describe("Dashboard - handleSendAllForms", () => {
       setClientFormsStatus: setClientFormsStatusLocal,
     }));
 
-    const { getByTestId, queryByTestId, findByText } = render(
+    const { getByTestId, findByTestId } = render(
       <MemoryRouter>
         <Dashboard />
       </MemoryRouter>
@@ -269,8 +270,7 @@ describe("Dashboard - handleSendAllForms", () => {
     fireEvent.click(getByTestId("send-all-forms-button"));
 
     await waitFor(() => expect(clientsApi.fetchClientStatus).toHaveBeenCalledTimes(2));
-    await findByText("All eligible forms have been sent successfully");
-    expect(queryByTestId("error-message")).toBeNull();
+    expect(await findByTestId("error-message")).toHaveTextContent(STATUS_REFRESH_FAILED_MESSAGE);
     expect(setClientFormsStatusLocal).not.toHaveBeenCalledWith(
       expect.objectContaining({ error: "Refresh failed" })
     );

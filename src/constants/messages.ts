@@ -12,3 +12,5 @@ export const SUBMITTING_MESSAGE = "Submitting your answers… this can take up t
 export const NO_CLIENT_SELECTED_MESSAGE =
   "No client is selected. Search for a client on the dashboard to see their summary sheet.";
 export const CLEAR_ANSWER_HINT = "To clear an answer, select it again.";
+export const STATUS_REFRESH_FAILED_MESSAGE =
+  "Done, but the latest status could not be loaded. Search for the client again to see it.";

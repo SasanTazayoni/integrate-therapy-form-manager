@@ -8,6 +8,7 @@ import { MemoryRouter } from "react-router-dom";
 import * as clientsApi from "../api/clientsFrontend";
 import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 import { NO_CONFIRMED_EMAIL_MESSAGE } from "../constants/messages";
+import { STATUS_REFRESH_FAILED_MESSAGE } from "../constants/messages";
 
 beforeAll(() => {
   storeTestToken();
@@ -175,7 +176,7 @@ describe("Dashboard - deactivate client flow", () => {
     });
   });
 
-  test("keeps the current status when the refresh after deactivate fails", async () => {
+  test("keeps the current status and says so when the refresh after deactivate fails", async () => {
     const fetchSpy = vi.spyOn(clientsApi, "fetchClientStatus");
     fetchSpy.mockClear();
     fetchSpy
@@ -186,7 +187,7 @@ describe("Dashboard - deactivate client flow", () => {
       data: { message: "" },
     });
 
-    const { getByTestId, findByText, queryByTestId } = render(
+    const { getByTestId, findByTestId } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
           <Dashboard />
@@ -199,10 +200,8 @@ describe("Dashboard - deactivate client flow", () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
 
     fireEvent.click(getByTestId("modal-button-deactivate"));
-
-    await findByText("Client test@example.com deactivated successfully");
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
-    expect(queryByTestId("error-message")).toBeNull();
+    expect(await findByTestId("error-message")).toHaveTextContent(STATUS_REFRESH_FAILED_MESSAGE);
     expect(contextValue.setClientFormsStatus).not.toHaveBeenCalledWith(
       expect.objectContaining({ error: "Refresh failed" })
     );

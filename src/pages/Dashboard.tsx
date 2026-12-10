@@ -23,7 +23,7 @@ import truncateEmail from "../utils/truncateEmail";
 import { normalizeEmail } from "../utils/normalizeEmail";
 import { FORM_TYPES } from "../constants/formTypes";
 import type { FormType } from "../constants/formTypes";
-import { CLIENT_NOT_IN_DATABASE_MESSAGE, EMPTY_EMAIL_MESSAGE, INVALID_EMAIL_MESSAGE, NO_CONFIRMED_EMAIL_MESSAGE } from "../constants/messages";
+import { CLIENT_NOT_IN_DATABASE_MESSAGE, EMPTY_EMAIL_MESSAGE, INVALID_EMAIL_MESSAGE, NO_CONFIRMED_EMAIL_MESSAGE, STATUS_REFRESH_FAILED_MESSAGE } from "../constants/messages";
 import { useClientContext } from "../context/ClientContext";
 import ClientActions from "../components/ClientActions";
 import LockButton from "../components/LockButton";
@@ -74,6 +74,7 @@ function DashboardContent() {
   const refreshClientStatus = async (clientEmail: string) => {
     const result = await fetchClientStatus(clientEmail);
     if (result.ok) setClientFormsStatus(result.data);
+    else setError(STATUS_REFRESH_FAILED_MESSAGE);
   };
 
   const handleConfirmAddClient = async () => {
@@ -178,9 +179,9 @@ function DashboardContent() {
       setError(result.error);
       setSuccessMessage("");
     } else {
-      await refreshClientStatus(normalizedEmail);
       setSuccessMessage("All eligible forms have been sent successfully");
       setError("");
+      await refreshClientStatus(normalizedEmail);
     }
 
     setLoadingFor(false);
