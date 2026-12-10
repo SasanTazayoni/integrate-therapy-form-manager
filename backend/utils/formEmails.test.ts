@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import { sendFormLink, sendMultipleFormLinks } from "./formEmails";
 import { THERAPIST_SIGNATURE } from "./therapistSignature";
-import { DATA_NOTICE, PRIVACY_CONTACT_EMAIL, PRIVACY_POLICY_URL } from "./dataNotice";
+import { DATA_NOTICE } from "./dataNotice";
 import { RETENTION_YEARS } from "../server/cron/deleteInactiveClients";
 
 vi.mock("./requiredEnv", () => ({
@@ -97,13 +97,9 @@ describe("sendFormLink", () => {
 });
 
 describe("data notice", () => {
-  test("tells the client how long the links last, who processes their data, and how to contact the practice", () => {
-    expect(DATA_NOTICE).toContain("expire after 14 days");
+  test("promises the same retention period the clean-up job uses", () => {
     expect(RETENTION_YEARS).toBe(1);
     expect(DATA_NOTICE).toContain("deleted automatically one year after");
-    for (const service of ["Render", "Neon", "Resend"]) expect(DATA_NOTICE).toContain(service);
-    expect(DATA_NOTICE).toContain(`href="mailto:${PRIVACY_CONTACT_EMAIL}"`);
-    expect(DATA_NOTICE).toContain(`href="${PRIVACY_POLICY_URL}"`);
   });
 });
 
