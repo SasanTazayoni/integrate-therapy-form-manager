@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 import indexHtmlSource from "../index.html?raw";
-import manifestSource from "../site.webmanifest?raw";
+import manifestSource from "../public/site.webmanifest?raw";
 
 const indexHtml = new DOMParser().parseFromString(indexHtmlSource, "text/html");
 const manifest = JSON.parse(manifestSource);
@@ -19,7 +19,21 @@ describe("index.html", () => {
 });
 
 describe("site.webmanifest", () => {
-  test("opens installed copies of the app on the dashboard", () => {
-    expect(manifest).toMatchObject({ id: "/", start_url: "/", scope: "/" });
+  test("opens installed copies of the app on the dashboard, whatever the base path", () => {
+    expect(manifest).toMatchObject({ id: "./", start_url: "./", scope: "./" });
+  });
+
+  test("finds its icons next to it, whatever the base path", () => {
+    const iconPaths: string[] = manifest.icons.map((icon: { src: string }) => icon.src);
+
+    expect(iconPaths).toEqual(["android-chrome-192x192.png", "android-chrome-512x512.png"]);
+  });
+});
+
+describe("index.html manifest link", () => {
+  test("points at the copy in public/, so Vite adds the base path", () => {
+    expect(indexHtml.querySelector('link[rel="manifest"]')?.getAttribute("href")).toBe(
+      "/site.webmanifest"
+    );
   });
 });
