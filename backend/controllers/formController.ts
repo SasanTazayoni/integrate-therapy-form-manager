@@ -27,6 +27,8 @@ import {
   respondWithError,
 } from "../utils/httpErrors";
 
+export const DETAILS_ALREADY_SAVED = "Your details are already saved.";
+
 const INACTIVE_CLIENT_ERROR =
   "This client is inactive. Activate them before sending forms.";
 
@@ -182,10 +184,11 @@ export const updateClientInfo = async (req: Request, res: Response<MessageRespon
     const form = await requireValidForm(token);
 
     await prisma.$transaction(async (tx) => {
-      await tx.client.update({
-        where: { id: form.client.id },
+      const { count } = await tx.client.updateMany({
+        where: { id: form.client.id, OR: [{ name: null }, { dob: null }] },
         data: { name: trimmedName, dob: parsedDob },
       });
+      if (count === 0) throw new ConflictError(DETAILS_ALREADY_SAVED);
       await recordAudit(tx, [
         {
           event: AuditEventType.client_info_updated,

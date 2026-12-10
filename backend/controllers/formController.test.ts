@@ -15,6 +15,7 @@ import {
   updateClientInfo,
   getAllSubmittedSMIForms,
   INVALID_FORM_TYPE,
+  DETAILS_ALREADY_SAVED,
 } from "../controllers/formController";
 import { FORM_TYPES, type FormType } from "../data/formTypes";
 import { createAndSendForms } from "../controllers/formControllerHelpers/sendForms";
@@ -49,7 +50,7 @@ vi.mock("../prisma/client", () => ({
       deleteMany: vi.fn(),
     },
     client: {
-      update: vi.fn(),
+      updateMany: vi.fn(),
       findUnique: vi.fn(),
     },
     auditEvent: { createMany: vi.fn() },
@@ -85,7 +86,7 @@ const mockPrisma = prisma as unknown as {
     updateManyAndReturn: Mock;
     deleteMany: Mock;
   };
-  client: { update: Mock; findUnique: Mock };
+  client: { updateMany: Mock; findUnique: Mock };
   auditEvent: { createMany: Mock };
 };
 
@@ -459,7 +460,7 @@ describe("formController", () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ error });
     expect(requireValidForm).not.toHaveBeenCalled();
-    expect(mockPrisma.client.update).not.toHaveBeenCalled();
+    expect(mockPrisma.client.updateMany).not.toHaveBeenCalled();
   });
 
   test("updateClientInfo returns 403 and saves nothing when the token is invalid or expired", async () => {
@@ -468,7 +469,7 @@ describe("formController", () => {
     await updateClientInfo(infoReq({ token: "t", name: "John", dob: "2000-01-01" }), res);
     expect(res.status).toHaveBeenCalledWith(403);
     expect(res.json).toHaveBeenCalledWith({ error: "Token is invalid or expired", code: "INVALID_TOKEN" });
-    expect(mockPrisma.client.update).not.toHaveBeenCalled();
+    expect(mockPrisma.client.updateMany).not.toHaveBeenCalled();
   });
 
   test("updateClientInfo saves the trimmed name and date of birth, and records client_info_updated", async () => {
@@ -477,17 +478,34 @@ describe("formController", () => {
       form_type: "SMI",
       client: { id: "1" },
     } as unknown as ValidForm);
+    mockPrisma.client.updateMany.mockResolvedValue({ count: 1 });
     const res = infoRes();
     await updateClientInfo(infoReq({ token: "t", name: "  John Smith  ", dob: "2000-01-31" }), res);
 
-    expect(mockPrisma.client.update).toHaveBeenCalledWith({
-      where: { id: "1" },
+    expect(mockPrisma.client.updateMany).toHaveBeenCalledWith({
+      where: { id: "1", OR: [{ name: null }, { dob: null }] },
       data: { name: "John Smith", dob: new Date("2000-01-31T00:00:00.000Z") },
     });
     expect(mockPrisma.auditEvent.createMany).toHaveBeenCalledWith({
       data: [{ event: "client_info_updated", client_id: "1", form_id: "form-9"}],
     });
     expect(res.json).toHaveBeenCalledWith({ message: "Details saved" });
+  });
+
+  test("updateClientInfo refuses with 409 once both details are saved, and records nothing", async () => {
+    vi.mocked(requireValidForm).mockResolvedValue({
+      id: "form-9",
+      form_type: "SMI",
+      client: { id: "1" },
+    } as unknown as ValidForm);
+    mockPrisma.client.updateMany.mockResolvedValue({ count: 0 });
+    const res = infoRes();
+
+    await updateClientInfo(infoReq({ token: "t", name: "Someone Else", dob: "1980-01-01" }), res);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({ error: DETAILS_ALREADY_SAVED });
+    expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
   });
 
   test("updateClientInfo handles server error", async () => {

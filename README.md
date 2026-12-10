@@ -422,6 +422,7 @@ Rules the database enforces on top of the diagram:
 
 - Each link contains a random token. Only its SHA-256 hash is stored, so the database can't be used to rebuild a link.
 - A link expires after 14 days, stops working once its form is submitted or revoked, and is blocked while the client is deactivated.
+- A link can only save the client's name and date of birth while one of them is missing, which is the only time the form asks for them. Once both are saved, further attempts are refused, so a leaked link can't change a client's details or keep adding rows to the audit log.
 
 **Submissions**
 
