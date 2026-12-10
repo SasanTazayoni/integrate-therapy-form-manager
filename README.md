@@ -73,7 +73,7 @@ This application is hosted on the cloud platform Render. Due to the sensitive na
 ### 3. Form State Management & Data Integrity
 
 **Challenge:** Preventing duplicate submissions while allowing form resets and revocations.  
-**Solution:** Each form moves from pending to submitted, revoked or expired, and the database allows only one open link per questionnaire for each client. Submitting marks the form as submitted and saves its result in a single transaction that only succeeds while the form is still open, so the same link can never be submitted twice.
+**Solution:** Each form moves from pending to submitted, revoked or expired, and the database allows only one open link per questionnaire for each client. Submitting marks the form as submitted and saves its result in a single transaction that only succeeds while the form is still open, so the same link can never be submitted twice. On the page, the Submit button is disabled and says "Loading..." while the answers are being sent, so repeated clicks send only one request.
 
 ### 4. Client Data Privacy (GDPR Compliance)
 
@@ -318,6 +318,7 @@ The BAI questionnaire consists of (similar to BDI):
 
 All questionnaires consist of:
 
+- While the answers are being sent, the Submit and Reset buttons are disabled and a message says "Submitting your answers… this can take up to a minute."
 - A reset button which opens a modal to confirm and a submission message when a form is submitted: <br>
 
 ![Form reset confirmation modal](documentation/resetmodal.png) <br>
@@ -346,6 +347,7 @@ Across the app:
 - In the BDI and BAI, each question is a group with its options, so screen readers read them together.
 - In the YSQ and SMI, each answer box is named after its question, so a screen reader reads, for example, "Question 12, I worry that…" before the box.
 - After a submit attempt, unanswered questions are highlighted and marked as invalid for screen readers, and the error message is announced.
+- While a questionnaire is being submitted, screen readers announce that the answers are being sent.
 - In the YSQ and SMI, the up and down arrow keys move between questions.
 
 ## Future features
@@ -373,7 +375,7 @@ Across the app:
 - TypeScript used for static typing and improved developer tooling to the React codebase for safer, more maintainable code.
 - React to build the interactive frontend user interface and manage component-based layouts.
 - Vite used as the frontend build tool and development server for fast bundling and hot module replacement.
-- [Vitest](https://vitest.dev/) used to write and run the frontend and backend tests, with [Testing Library](https://testing-library.com/) for rendering React components the way a user sees them.
+- [Vitest](https://vitest.dev/) used to write and run the frontend and backend tests, with [Testing Library](https://testing-library.com/) for rendering React components the way a user sees them, and [Supertest](https://github.com/ladjs/supertest) for sending requests through the whole backend.
 - Tailwind CSS used as a utility-first CSS framework to style components efficiently.
 - [Axios](https://axios-http.com/) used by the frontend to call the backend API.
 - [focus-trap-react](https://github.com/focus-trap/focus-trap-react) used to keep keyboard focus inside open modals.
@@ -490,6 +492,12 @@ I've tested my deployed project using the Lighthouse Audit tool to check for any
 
 The frontend and the backend each have their own test suite, written with [Vitest](https://vitest.dev/). The frontend tests render components with Testing Library in a simulated browser (jsdom). The backend tests call the route handlers and helpers directly, with the database and email service replaced by test doubles, so they never touch real data. Some backend tests also send requests through the whole app. One of them checks every therapist-only route: requests with no login, a forged or expired token, or a locked session must get `401`, and a valid login must get through. It reads the route list from the app itself, so a new route added without a login check fails the test unless it is added to the short list of public routes that clients use to fill in their forms.
 
+Other tests check that:
+
+- bad input (such as a number instead of an email, or an unknown form type) gets a `400` from every route that takes an email, a name or a form type, before the database is touched, and unexpected errors return a generic `500` without details;
+- the YSQ and SMI result columns, their database range checks and the dashboard tables all match the list of schemas and modes, and the form types match the database;
+- the frontend's security headers block framing and outside scripts, and the table in this README lists exactly the same headers.
+
 Both suites cover 100% of statements, branches, functions and lines. Coverage leaves out startup and configuration files, such as the backend's `server.ts`, the database schema and generated code, and also the frontend's page routing in `src/App.tsx`.
 
 ### Running the tests
@@ -601,6 +609,9 @@ Deployment steps are as follows, after account setup (including workspace setup)
 - Add the variables from [Backend environment variables](#backend-environment-variables), with `FRONTEND_BASE_URL` set to the frontend's URL.
 - Click "Deploy Web Service".
 
+> [!IMPORTANT]
+> The backend's build applies new database migrations, so after pushing a change that includes a migration, deploy the backend straight away. If Auto-Deploy is off, use "Manual Deploy".
+
 ### Frontend (static site)
 
 - Click the "+ New" button in the top right corner again.
@@ -627,7 +638,7 @@ Deployment steps are as follows, after account setup (including workspace setup)
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
 
-  These are the same headers `npm run preview` sends, from [src/securityHeaders.ts](src/securityHeaders.ts). If that file changes, update them here too.
+  These are the same headers `npm run preview` sends, from [src/securityHeaders.ts](src/securityHeaders.ts). If that file changes, update them here too. Render sends its own, stricter `Strict-Transport-Security` header, which replaces this one.
 
 > [!NOTE]
 > `VITE_` variables are built into the frontend, so redeploy the static site after changing them.

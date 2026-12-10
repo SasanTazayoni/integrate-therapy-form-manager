@@ -9,7 +9,6 @@ export default defineConfig({
         "eslint.config.js",
         "env.ts",
         "server.ts",
-        "data/**",
         "prisma/**",
         "prisma.config.ts",
         "generated/**",
