@@ -1,4 +1,4 @@
-import { FileText, Database } from "lucide-react";
+import { FileText, Database, type LucideIcon } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
 import { useState } from "react";
 import { getCellData, smiModeLabel } from "../utils/SMIHelpers";
@@ -25,6 +25,50 @@ const TABLE_ROWS: (SmiScoreKey | null)[][] = Array.from(
 );
 
 const UNHIGHLIGHTED_CELL = "bg-(--color-block--grey)";
+
+type TooltipIconButtonProps = {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  testId?: string;
+};
+
+function TooltipIconButton({ icon: Icon, label, onClick, testId }: TooltipIconButtonProps) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      className="relative inline-flex justify-center group cursor-pointer bg-transparent border-0 p-0"
+      onClick={onClick}
+      aria-label={label}
+    >
+      <Icon className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
+      <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
+        {label}
+      </div>
+    </button>
+  );
+}
+
+type SMIActionButtonsProps = {
+  layout: "desktop" | "mobile";
+  onOpenSummarySheet: () => void;
+  onOpenSubmissions: () => void;
+};
+
+function SMIActionButtons({ layout, onOpenSummarySheet, onOpenSubmissions }: SMIActionButtonsProps) {
+  return (
+    <>
+      <TooltipIconButton icon={FileText} label="SMI score summary sheet" onClick={onOpenSummarySheet} />
+      <TooltipIconButton
+        icon={Database}
+        label="Previous SMI Submissions"
+        onClick={onOpenSubmissions}
+        testId={`db-icon-${layout}`}
+      />
+    </>
+  );
+}
 
 export default function SMIModesTable({
   openModal,
@@ -60,30 +104,11 @@ export default function SMIModesTable({
 
         {isLastCell && (
           <div className="flex justify-center gap-4 mt-4">
-            <button
-              type="button"
-              className="relative inline-flex justify-center group cursor-pointer bg-transparent border-0 p-0"
-              onClick={handleOpenSummarySheet}
-              aria-label="SMI score summary sheet"
-            >
-              <FileText className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-              <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
-                SMI score summary sheet
-              </div>
-            </button>
-
-            <button
-              type="button"
-              data-testid="db-icon-desktop"
-              className="relative inline-flex justify-center group cursor-pointer bg-transparent border-0 p-0"
-              onClick={handleOpenSmiModal}
-              aria-label="Previous SMI Submissions"
-            >
-              <Database className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-              <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
-                Previous SMI Submissions
-              </div>
-            </button>
+            <SMIActionButtons
+              layout="desktop"
+              onOpenSummarySheet={handleOpenSummarySheet}
+              onOpenSubmissions={handleOpenSmiModal}
+            />
           </div>
         )}
       </td>
@@ -133,30 +158,11 @@ export default function SMIModesTable({
         {SMI_TABLE_ORDER.map(renderMobileCell)}
 
         <div className="p-4 rounded bg-gray-100 border border-gray-300 flex flex-col items-center justify-center col-span-2 sm:col-span-1 gap-4">
-          <button
-            type="button"
-            className="relative inline-flex justify-center group cursor-pointer bg-transparent border-0 p-0"
-            onClick={handleOpenSummarySheet}
-            aria-label="SMI score summary sheet"
-          >
-            <FileText className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-            <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
-              SMI score summary sheet
-            </div>
-          </button>
-
-          <button
-            type="button"
-            data-testid="db-icon-mobile"
-            className="relative inline-flex justify-center group cursor-pointer bg-transparent border-0 p-0"
-            onClick={handleOpenSmiModal}
-            aria-label="Previous SMI Submissions"
-          >
-            <Database className="w-10 h-10 text-gray-400 transition-colors duration-200 hover:text-gray-600" />
-            <div className="absolute bottom-full hidden group-hover:block group-focus-visible:block bg-gray-700 text-white text-xs rounded py-1 px-2 whitespace-nowrap z-50">
-              Previous SMI Submissions
-            </div>
-          </button>
+          <SMIActionButtons
+            layout="mobile"
+            onOpenSummarySheet={handleOpenSummarySheet}
+            onOpenSubmissions={handleOpenSmiModal}
+          />
         </div>
       </div>
 

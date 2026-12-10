@@ -1,7 +1,7 @@
 import React, { useReducer, useRef, useEffect, useState } from "react";
 import AdminLoginModal from "./modals/AdminLoginModal";
 import { authReducer, AuthState } from "../utils/authReducer";
-import setErrorTimers from "../utils/startErrorFadeTimers";
+import setErrorTimers, { clearTimeouts } from "../utils/startErrorFadeTimers";
 import { formatWaitTime } from "../utils/formatWaitTime";
 import { login } from "../api/authFrontend";
 import {
@@ -48,11 +48,8 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
 
   useEffect(() => {
     return () => {
-      if (fadeOutTimeoutRef.current) clearTimeout(fadeOutTimeoutRef.current);
-      if (clearErrorTimeoutRef.current)
-        clearTimeout(clearErrorTimeoutRef.current);
-      if (countdownIntervalRef.current)
-        clearInterval(countdownIntervalRef.current);
+      clearTimeouts(fadeOutTimeoutRef, clearErrorTimeoutRef);
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
     };
   }, []);
 
@@ -90,14 +87,7 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
     const result = await login(state.username.trim(), state.password);
 
     if (result.ok) {
-      if (fadeOutTimeoutRef.current) {
-        clearTimeout(fadeOutTimeoutRef.current);
-        fadeOutTimeoutRef.current = null;
-      }
-      if (clearErrorTimeoutRef.current) {
-        clearTimeout(clearErrorTimeoutRef.current);
-        clearErrorTimeoutRef.current = null;
-      }
+      clearTimeouts(fadeOutTimeoutRef, clearErrorTimeoutRef);
 
       dispatch({ type: "BEGIN_MODAL_CLOSE" });
 
@@ -105,14 +95,7 @@ export default function ProtectedAccess({ children, lockedPage }: Props) {
         dispatch({ type: "LOGIN_SUCCESS" });
       }, MODAL_CLOSE_DURATION_MS);
     } else if (result.retryAfter) {
-      if (fadeOutTimeoutRef.current) {
-        clearTimeout(fadeOutTimeoutRef.current);
-        fadeOutTimeoutRef.current = null;
-      }
-      if (clearErrorTimeoutRef.current) {
-        clearTimeout(clearErrorTimeoutRef.current);
-        clearErrorTimeoutRef.current = null;
-      }
+      clearTimeouts(fadeOutTimeoutRef, clearErrorTimeoutRef);
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
       setCountdown(result.retryAfter);
       dispatch({ type: "SET_ERROR", payload: result.error });

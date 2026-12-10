@@ -1,5 +1,14 @@
 import type { RefObject, Dispatch } from "react";
 
+export function clearTimeouts(...timerRefs: RefObject<number | null>[]) {
+  for (const timerRef of timerRefs) {
+    if (timerRef.current != null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+}
+
 export default function setErrorTimers<ActionType extends { type: string }>(
   dispatch: Dispatch<ActionType>,
   fadeOutAction: ActionType["type"],
@@ -9,14 +18,7 @@ export default function setErrorTimers<ActionType extends { type: string }>(
   fadeTimerRef: RefObject<number | null>,
   clearTimerRef: RefObject<number | null>
 ) {
-  if (fadeTimerRef.current != null) {
-    clearTimeout(fadeTimerRef.current);
-    fadeTimerRef.current = null;
-  }
-  if (clearTimerRef.current != null) {
-    clearTimeout(clearTimerRef.current);
-    clearTimerRef.current = null;
-  }
+  clearTimeouts(fadeTimerRef, clearTimerRef);
 
   fadeTimerRef.current = window.setTimeout(() => {
     dispatch({ type: fadeOutAction } as ActionType);
