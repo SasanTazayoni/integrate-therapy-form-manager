@@ -10,6 +10,7 @@
 - [Features](#existing-features) - Detailed feature breakdown
 - [Tech Stack](#tools--technologies-used) - Technologies used
 - [Architecture](#database-design) - Database design (ERD)
+- [Security](#security) - How access and client data are protected
 - [Testing](#testing) - Test coverage & results
 - [Deployment](#deployment) - How to deploy your own instance
 
@@ -350,11 +351,18 @@ All new users will be asked to provide a name and a date of birth:
 - TypeScript used for static typing and improved developer tooling to the React codebase for safer, more maintainable code.
 - React to build the interactive frontend user interface and manage component-based layouts.
 - Vite used as the frontend build tool and development server for fast bundling and hot module replacement.
-- Jest used to write unit and integration tests to ensure code reliability.
+- [Vitest](https://vitest.dev/) used to write and run the frontend and backend tests, with [Testing Library](https://testing-library.com/) for rendering React components the way a user sees them.
 - Tailwind CSS used as a utility-first CSS framework to style components efficiently.
+- [Axios](https://axios-http.com/) used by the frontend to call the backend API.
+- [focus-trap-react](https://github.com/focus-trap/focus-trap-react) used to keep keyboard focus inside open modals.
+- [Lucide](https://lucide.dev/) used for icons.
 - REST API used as the architecture for communication between the frontend and backend services.
 - Node.js used as the JavaScript runtime environment to run backend code.
 - Express used as the Node.js framework to build API endpoints and manage server-side logic.
+- [Prisma](https://www.prisma.io/) used to define the database schema, run migrations, and query the database.
+- [JSON Web Tokens](https://github.com/auth0/node-jsonwebtoken) used for the therapist's login session.
+- [Helmet](https://helmetjs.github.io/) used to set secure HTTP headers on the backend.
+- [node-cron](https://github.com/node-cron/node-cron) used to run the monthly clean-up of inactive clients.
 
 # Database design
 
@@ -370,6 +378,38 @@ Rules the database enforces on top of the diagram:
 - **Scores stay in range:** BDI 0-63, BAI 0-99, SMI averages 1-6, and each YSQ schema's totals must be achievable for its number of questions.
 - **Links can't be recovered from the database:** only the SHA-256 hash of each link token is stored.
 - **Deletion:** deleting a client deletes everything about them: their forms, results and audit events. Nothing about a deleted client remains in the database.
+
+# Security
+
+**Therapist login**
+
+- The username and password are checked against the backend's environment variables, using a comparison that doesn't reveal how much of a guess was right.
+- After 5 failed attempts from the same IP address, logins are blocked for 1 minute. Each further lockout doubles the wait, up to 5 minutes, and the login screen counts down until the next attempt.
+- A successful login returns a session token (a JSON Web Token) that lasts 8 hours. It's kept in the browser's session storage, so closing the tab ends the session. When it expires the login screen appears again, and the lock button ends the session straight away.
+- Every dashboard route on the backend rejects requests without a valid session token.
+
+**Form links**
+
+- Each link contains a random token. Only its SHA-256 hash is stored, so the database can't be used to rebuild a link.
+- A link expires after 14 days, stops working once its form is submitted or revoked, and is blocked while the client is deactivated.
+
+**Submissions**
+
+- The server scores the answers itself and rejects incomplete answers, answers outside the questionnaire's scale, and links that belong to a different questionnaire.
+- The form is marked as submitted and its result saved in a single database transaction, so the same link can't be submitted twice.
+
+**Data**
+
+- Only scores are stored, never the individual answers.
+- Deactivated clients are deleted automatically 1 year after deactivation, and deleting a client removes everything about them.
+- An audit log records client and form actions (such as sending, submitting and revoking forms) without any answers or scores.
+- Each form email tells the client how their information is used and links to the practice's privacy policy.
+
+**Server**
+
+- Helmet sets secure HTTP headers, and browsers can only call the backend from the frontend's own address.
+- Unexpected errors return a generic message to the browser. The details are only written to the server log.
+- The app asks search engines not to index it.
 
 # Agile development process
 
@@ -421,21 +461,25 @@ I've tested my deployed project using the Lighthouse Audit tool to check for any
 
 ## Automated Testing
 
-I have conducted a series of automated tests on my application.
+The frontend and the backend each have their own test suite, written with [Vitest](https://vitest.dev/). The frontend tests render components with Testing Library in a simulated browser (jsdom). The backend tests call the route handlers and helpers directly, with the database and email service replaced by test doubles, so they never touch real data.
 
-### JavaScript (Unit Testing)
+Both suites cover 100% of statements, branches, functions and lines.
 
-I have used Vitest, a fast unit testing framework for Vite projects, to test the application functionality.
+### Running the tests
 
-In order to run the tests, I ran the following command in the terminal each time:
+Run these in the repository root for the frontend, and in `backend` for the backend:
 
-`npm run test`
+- `npm run test` runs the tests with a coverage report and re-runs them when files change.
+- `npx vitest run --coverage` runs them once, for example before committing.
 
-To create the coverage report, I would then run the following command:
+### Linting and type checking
 
-`npm run test -- --coverage`
+- `npm run lint` checks the code with ESLint (in the root and in `backend`).
+- `npx tsc -b` type-checks the frontend, and `npx tsc --noEmit` in `backend` type-checks the backend.
 
-Below are the results from all the files on my application that I've tested:
+### Coverage
+
+Below are the coverage results:
 
 Frontend:
 
