@@ -7,6 +7,7 @@ import formRoutes from "./routes/formsBackend";
 import authRoutes from "./routes/authBackend";
 import { getFrontendBaseUrl } from "./utils/getFrontendBaseUrl";
 import { parseTrustProxyHops } from "./utils/trustProxy";
+import { isAllowedOrigin, originNotAllowedError } from "./utils/corsOrigin";
 
 const app = express();
 
@@ -22,20 +23,14 @@ app.use(helmet());
 // --- Dynamic CORS ---
 const frontendUrl = getFrontendBaseUrl();
 const isDevelopment = process.env.NODE_ENV !== "production";
-const allowedOrigins = isDevelopment
-  ? [frontendUrl, "http://localhost:5173"]
-  : [frontendUrl];
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-
-      if (allowedOrigins.includes(origin)) {
+      if (!origin || isAllowedOrigin(origin, frontendUrl, isDevelopment)) {
         return callback(null, true);
-      } else {
-        return callback(new Error("Not allowed by CORS"));
       }
+      return callback(originNotAllowedError());
     },
   })
 );

@@ -568,7 +568,7 @@ The backend uses two variables for Resend:
 | `THERAPIST_PASSWORD` | Yes                  | Dashboard login password. At least 16 characters in production                                                              |
 | `RESEND_API_KEY`     | Yes                  | See [Resend API](#resend-api)                                                                                               |
 | `FROM_EMAIL`         | Yes                  | See [Resend API](#resend-api)                                                                                               |
-| `FRONTEND_BASE_URL`  | Yes (in production)  | The frontend's full URL, e.g. `https://your-frontend.onrender.com`. Used for the links in emails and to allow requests from the frontend |
+| `FRONTEND_BASE_URL`  | Yes (in production)  | The frontend's full URL, e.g. `https://your-frontend.onrender.com`. Used for the links in emails and to allow requests from the frontend. In development, a frontend on any `localhost` port is allowed too. Requests from any other site get `403 Origin not allowed` |
 | `NODE_ENV`           | No                   | Set by the npm scripts: `npm run dev` uses `development` and `npm run start` uses `production`. Don't set it on Render, because `npm install` then skips the dev dependencies the build needs |
 | `PORT`               | No                   | Defaults to `3001`. Render sets it automatically                                                                            |
 | `CRON_ENABLED`       | No                   | The monthly clean-up of inactive clients runs unless this is `false`                                                        |
