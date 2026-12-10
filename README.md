@@ -450,16 +450,13 @@ Backend:
 
 # Deployment
 
-## Node JS
+## Node.js
 
-1. Go to the node [website](https://nodejs.org/en).
-2. Click on the "DOWNLOAD" tab at the top of the page.
-3. Click on the appropriate installer for your operating system (in my case it is Windows) and this will download node to your computer.
-4. Open the downloaded file and run the installation.
-5. Follow through the instructions, clicking "next" where necessary and accepting the terms.
-6. When the installation is complete, node.js will be installed into your computer.
-7. You can check your version of node in a terminal by typing in "node -v".
-8. Type "NPM init -y" to create a JSON package that will keep a record of the installation dependencies required for the project.
+This project needs **Node.js 26**. Both `package.json` files require `26.x`.
+
+1. Download Node.js 26 from the [Node.js website](https://nodejs.org/en), or install it with a version manager such as [nvm](https://github.com/nvm-sh/nvm).
+2. Run the installer and follow the instructions.
+3. Check the installed version in a terminal with `node -v`.
 
 ## PostgreSQL Database
 
@@ -471,37 +468,47 @@ To obtain your own Postgres Database, sign-up with your GitHub account, then fol
 - Pick the version of Postgres that you would like from the drop-down menu.
 - Pick the region that is closest to you from the drop-down menu.
 - Click **Create Project**.
-- You can now connect to the database using the API provided.
+- Open the **Connect** dialog, turn **Connection pooling** off, and copy the connection string. This is your `DATABASE_URL`. Prisma's migrations need this direct connection.
 
-### Environment variables
-
-Store these in your project .env (or secret manager):
-
-`DATABASE_URL=postgresql:XXXXXXXXXXXXX`
+> [!TIP]
+> Use a separate database for development, for example a Neon branch, so that local testing and the seed script never touch live client data.
 
 ## Resend API
 
-This project uses Resend to handle sending transactional emails (account verification, purchase confirmations, etc.).
+This project uses Resend to send the emails that contain clients' form links.
 Once you've created a Resend account and logged in, follow these steps to connect your Node server:
 
-- Log in to your Resend dashboard at Resend.
 - Go to API Keys (or Settings → API keys) and create a new API key.
 - Copy the key immediately — you will not be able to view the full key again after creation.
   - Save this somewhere secure (local `.env`, secrets manager, etc.) and do not commit it to source control.
-  - `RESEND_API_KEY` = your Resend API key (e.g. `re_xxxxxxxxxxxxx`)
 - (Recommended) Verify a sending domain:
   - In the dashboard, go to Domains → Add Domain (e.g., yourdomain.com).
   - Add the DNS records Resend provides (SPF/TXT, DKIM) with your DNS provider. [Instructions here](https://resend.com/docs/send-with-smtp)
   - Wait for propagation and confirm verification in the Resend dashboard — verified domains improve deliverability.
 
-### Environment variables
+The backend uses two variables for Resend:
 
-Store these in your project .env (or secret manager):
+- `RESEND_API_KEY` = your Resend API key (e.g. `re_xxxxxxxxxxxxx`)
+- `FROM_EMAIL` = the sender shown on the emails (e.g. `"Your Name <noreply@yourdomain.com>"`)
 
-`RESEND_API_KEY=re_xxxxxxxxxxxxxxxxx`
-`FROM_EMAIL="Your Name <noreply@yourdomain.com>"`
+## Backend environment variables
 
-Install the Node SDK by running `npm install resend`.
+[`backend/.env.example`](backend/.env.example) lists every variable. The backend checks them when it starts, and refuses to start if a required one is missing or, in production, if the secret or password is too short or `FRONTEND_BASE_URL` isn't a valid URL.
+
+| Variable             | Required             | Notes                                                                                                                       |
+| -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | Yes                  | Neon connection string                                                                                                      |
+| `JWT_SECRET`         | Yes                  | Signs the therapist's login session. At least 32 characters in production                                                   |
+| `THERAPIST_USERNAME` | Yes                  | Dashboard login username                                                                                                    |
+| `THERAPIST_PASSWORD` | Yes                  | Dashboard login password. At least 16 characters in production                                                              |
+| `RESEND_API_KEY`     | Yes                  | See [Resend API](#resend-api)                                                                                               |
+| `FROM_EMAIL`         | Yes                  | See [Resend API](#resend-api)                                                                                               |
+| `FRONTEND_BASE_URL`  | Yes (in production)  | The frontend's full URL, e.g. `https://your-frontend.onrender.com`. Used for the links in emails and to allow requests from the frontend |
+| `NODE_ENV`           | No                   | Set by the npm scripts: `npm run dev` uses `development` and `npm run start` uses `production`. Don't set it on Render, because `npm install` then skips the dev dependencies the build needs |
+| `PORT`               | No                   | Defaults to `3001`. Render sets it automatically                                                                            |
+| `CRON_ENABLED`       | No                   | The monthly clean-up of inactive clients runs unless this is `false`                                                        |
+| `CRON_SCHEDULE`      | No                   | Defaults to `0 0 1 * *` (midnight on the 1st of each month)                                                                 |
+| `TRUST_PROXY_HOPS`   | No                   | Defaults to `1`, which is correct for Render. The login lockout uses it to find the client's real IP address. `GET /auth/client-ip`, called with your login token, shows which address the backend sees |
 
 ## Render Deployment
 
@@ -509,87 +516,44 @@ This project uses [Render](https://render.com/), a platform as a service (PaaS) 
 
 Deployment steps are as follows, after account setup (including workspace setup):
 
-### Backend
+### Backend (web service)
 
 - Select "Projects" which should open a page to select a service.
 - Click the "+ New" button in the top right corner.
-- Select "New Web Service" for the backend.
+- Select "New Web Service".
 - Connect to your Git provider (Github in my case) and then to the repository (e.g. https://github.com/SasanTazayoni/integrate-therapy-form-manager in my case).
-- Give a unique name for the static site (should be different to the frontend site name).
+- Give the web service a unique name (different to the frontend's name).
 - Set the Region to one that is closest to you.
-- Set the "Root Directory" to the name of the folder which contains the backend file (in my case it is "backend").
-- Set the "Start Command" to "npm run start".
-- Set the following Environment Variables:
-  - DATABASE_URL = [YOUR DATABASE URL]
-  - NODE_ENV = production
-  - RESEND_API_KEY = [YOUR RESEND API KEY]
-  - FROM_EMAIL = [Your email <youremail@yourdomain.com>]
-  - FRONTEND_BASE_URL = [NAME OF FRONTEND SERVER]
-  - CRON_ENABLED = true
-  - CRON_SCHEDULE = [YOUR CRON SCHEDULE (e.g. 0 0 1 * *)]
-  - THERAPIST_USERNAME = [DECIDE A USERNAME]
-  - THERAPIST_PASSWORD = [DECIDE A PASSWORD]
-  - JWT_SECRET = [A LONG RANDOM SECRET STRING]
+- Set the "Root Directory" to `backend`.
+- Set the "Build Command" to `npm install --include=dev && npx prisma generate && npx prisma migrate deploy && npm run build`. This installs the build tools (TypeScript and the Prisma CLI are dev dependencies), generates the Prisma client (it isn't committed), applies any new database migrations, and compiles the TypeScript.
+- Set the "Start Command" to `npm run start`. It runs the backend in production mode.
+- Add the variables from [Backend environment variables](#backend-environment-variables), with `FRONTEND_BASE_URL` set to the frontend's URL.
+- Click "Deploy Web Service".
 
-### Frontend
+### Frontend (static site)
 
 - Click the "+ New" button in the top right corner again.
-- Select "New Static Site" for the frontend.
+- Select "New Static Site".
 - Connect to your Git provider (Github in my case) and then to the repository (e.g. https://github.com/SasanTazayoni/integrate-therapy-form-manager in my case).
 - Give a unique name for the static site (usually autofilled).
-- Set the Publish Directory as "dist".
+- Leave the "Root Directory" empty, as the frontend is at the root of the repository.
+- Set the "Build Command" to `npm install && npm run build`.
+- Set the "Publish Directory" to `dist`.
 - Set the following Environment Variables:
-  - VITE_API_URL = [NAME OF BACKEND SERVER]
-  - VITE_BASE_PATH = /
-- Click "Deploy Static Site" which will deploy the frontend from the latest commit.
+  - `VITE_API_URL` = the backend's full URL, e.g. `https://your-backend.onrender.com`
+  - `VITE_BASE_PATH` = `/` (or leave it unset)
+- Click "Deploy Static Site".
 - On the left sidebar menu, click the "Redirects/Rewrites" tab.
 - Under "Source" add "/\*", under "Destination" add "/index.html", under "Action" add "Rewrite".
+
+> [!NOTE]
+> `VITE_` variables are built into the frontend, so redeploy the static site after changing them.
 
 The application should be accessible via the frontend URL when both the frontend and backend are hosted.
 
 ## Local deployment
 
 This project can be cloned or forked in order to make a local copy on your own system.
-
-For either method, you will need to install any applicable packages found within the _package.json_ file.
-
-- `npm install`.
-
-You will need to create a new file called `.env` at the root-level of the frontend folder and backend folder, and include the same environment variables listed above from the Render deployment steps.
-
-> [!IMPORTANT]  
-> This is a sample only; you would replace the values with your own if cloning/forking my repository.
-
-Sample `.env` file (frontend):
-
-- `VITE_API_URL=http://localhost:3001`
-- `VITE_BASE_PATH=/`
-
-Sample `.env` file (backend):
-
-- `DATABASE_URL='yourdatabaseurl'`
-- `PORT=3001`
-- `NODE_ENV=development`
-- `RESEND_API_KEY="yourresendapikey"`
-- `FROM_EMAIL="Your email <youremail@yourdomain.com>"`
-- `FRONTEND_BASE_URL="http://localhost:5173"`
-- `CRON_ENABLED=true`
-- `CRON_SCHEDULE="0 0 1 * *"`
-- `THERAPIST_USERNAME=yourusername`
-- `THERAPIST_PASSWORD=yourpassword`
-- `JWT_SECRET="yourlongrandomsecret"`
-
-Once the project is cloned or forked, in order to run it locally, you'll need to follow these steps:
-
-- Open a terminal and change directories into the frontend folder.
-- Type "npm run dev" which should build then run the frontend server.
-- Open a second terminal and change directories into the backend folder.
-- Before running the backend, make sure your database is properly migrated using Prisma:
-  - Type npx prisma migrate dev --name init which will apply the latest Prisma schema changes to your local database.
-- Type "npm run dev" which should build then run the backend server.
-- Both of these can be stopped with `CTRL+C`.
-
-When running locally, the frontend (default: `http://localhost:5173`) and backend (default: `http://localhost:3001`) run as separate servers. Set `VITE_API_URL=http://localhost:3001` in the frontend `.env` so the frontend knows where to send API requests. No file changes are required — � `src/api/api.ts` acts as the central axios instance and automatically attaches the JWT Bearer token to all requests.
 
 ### Cloning
 
@@ -612,3 +576,26 @@ You can fork this repository by using the following steps:
 1. Log in to GitHub and locate the [GitHub Repository](https://github.com/SasanTazayoni/integrate-therapy-form-manager)
 2. At the top of the Repository (not top of page) just above the "Settings" Button on the menu, locate the "Fork" Button.
 3. Once clicked, you should now have a copy of the original repository in your own GitHub account!
+
+### Running it locally
+
+The frontend lives at the root of the repository and the backend in the `backend` folder. Each has its own `package.json` and `.env`.
+
+1. Install the dependencies for both:
+   - `npm install` in the repository root
+   - `npm install` in `backend`
+2. Create the two `.env` files by copying the examples and filling in your own values:
+   - [`.env.example`](.env.example) → `.env` in the repository root. Leave `VITE_API_URL=/`: the Vite dev server forwards `/auth`, `/clients` and `/forms` requests to the backend on `http://localhost:3001`.
+   - [`backend/.env.example`](backend/.env.example) → `backend/.env`. `FRONTEND_BASE_URL` can be left out locally, as it defaults to `http://localhost:5173`.
+3. Set up the database, in `backend`:
+   - `npx prisma generate` creates the Prisma client.
+   - `npx prisma migrate deploy` creates the tables by applying the migrations in `backend/prisma/migrations`.
+4. (Optional) Add sample data with `npm run seed` in `backend`. It prints links to pending forms that you can open.
+
+> [!CAUTION]
+> The seed script **deletes every client, form and audit event** in the database that `DATABASE_URL` points to before adding sample data. It refuses to run when `NODE_ENV=production`, but it cannot tell whether a database holds real client data. Only run it against a development database.
+
+5. Start both servers:
+   - In `backend`: `npm run dev` starts the API on `http://localhost:3001` and restarts it when files change.
+   - In the repository root: `npm run dev` starts the frontend on `http://localhost:5173`.
+6. Stop either server with `CTRL+C`.
