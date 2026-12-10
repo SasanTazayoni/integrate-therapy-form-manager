@@ -195,9 +195,14 @@ The Dashboard page consists of:
 
 ![Admin login modal](documentation/adminlogin.png) <br>
 
-- After 5 failed login attempts, logging in is blocked for a short time and the login modal counts down until the next attempt is allowed.
+- After 5 failed login attempts, logging in is blocked for a short time. Trying again during that time shows how long to wait, counting down until the next attempt is allowed: <br>
+
+![Login lockout countdown](documentation/adminloginlockout.png) <br>
+
 - When the 8-hour session expires, the login modal appears again.
-- A lock button that ends the session straight away and returns to the login modal, for example before leaving the computer.
+- A lock button in the top-right corner that ends the session straight away and returns to the login modal, for example before leaving the computer: <br>
+
+![Lock button](documentation/lockbutton.png) <br>
 
 - A title with a logo either side: <br>
 
@@ -321,6 +326,7 @@ All questionnaires consist of:
 When a user is sent an email with forms, it should look like this. Each email ends with a short section explaining how the client's information is used, with a link to the practice's privacy policy: <br>
 
 ![New email with forms](documentation/email.png) <br>
+![How your information is used section of the email](documentation/emailprivacy.png) <br>
 
 When a form is submitted, the token becomes inactive therefore the form becomes inaccessible: <br>
 
