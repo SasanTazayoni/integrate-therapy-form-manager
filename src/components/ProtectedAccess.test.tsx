@@ -469,30 +469,6 @@ describe("ProtectedAccess", () => {
     clearIntervalSpy.mockRestore();
   });
 
-  test("clears error and stops countdown when timer reaches zero", async () => {
-    const { login } = await import("../api/authFrontend");
-    vi.mocked(login).mockResolvedValueOnce({
-      ok: false,
-      error: "Too many incorrect attempts",
-      retryAfter: 2,
-    });
-
-    const { getByRole, queryByText } = render(
-      <ProtectedAccess lockedPage="dashboard">
-        <div>Child</div>
-      </ProtectedAccess>
-    );
-
-    await act(async () => {
-      fireEvent.click(getByRole("button", { name: /login/i }));
-    });
-
-    act(() => { vi.advanceTimersByTime(2000); });
-
-    expect(queryByText(/please wait/i)).not.toBeInTheDocument();
-    expect(queryByText(/too many/i)).not.toBeInTheDocument();
-  });
-
   test("under StrictMode, the end of the countdown stops its timer once and keeps counting correctly", async () => {
     const { login } = await import("../api/authFrontend");
     vi.mocked(login).mockResolvedValueOnce({

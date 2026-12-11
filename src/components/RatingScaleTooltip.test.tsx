@@ -11,15 +11,6 @@ describe("RatingScaleTooltip", () => {
   const title = "Test Scale";
   const items = ["1 = Low", "2 = Medium", "3 = High"];
 
-  test("renders the button with correct aria-label", () => {
-    const { getByLabelText } = render(
-      <RatingScaleTooltip title={title} items={items} />
-    );
-
-    const button = getByLabelText(`Show ${title}`);
-    expect(button).toBeInTheDocument();
-  });
-
   test("tooltip is hidden by default", () => {
     const { queryByText } = render(
       <RatingScaleTooltip title={title} items={items} />

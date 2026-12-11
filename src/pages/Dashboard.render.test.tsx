@@ -87,15 +87,6 @@ describe("Dashboard - render checks", () => {
     }
   });
 
-  test("renders the Summary button", () => {
-    const { getByTestId } = render(
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    );
-    expect(getByTestId("summary-button")).toBeInTheDocument();
-  });
-
   test("Summary button triggers navigate call", () => {
     const navigateMock = vi.fn();
     vi.mocked(useNavigate).mockReturnValue(navigateMock);

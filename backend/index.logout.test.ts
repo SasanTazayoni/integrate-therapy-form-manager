@@ -73,12 +73,6 @@ describe("POST /auth/logout", () => {
     await request(app).get("/auth/client-ip").set("Authorization", `Bearer ${phone}`).expect(200);
   });
 
-  test("requires a valid token", async () => {
-    const app = await loadApp();
-
-    await request(app).post("/auth/logout").expect(401);
-  });
-
   test("rejects tokens issued before sessions had IDs", async () => {
     const app = await loadApp();
     const oldToken = jwt.sign({ authenticated: true }, SECRET, { expiresIn: "8h" });

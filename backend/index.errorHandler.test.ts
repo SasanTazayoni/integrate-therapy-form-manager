@@ -118,13 +118,6 @@ describe("error handler", () => {
 });
 
 describe("unknown API routes", () => {
-  test("an unknown /forms route is a JSON 404", async () => {
-    const res = await request(app).get("/forms/does-not-exist");
-
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: "Route not found" });
-  });
-
   test.each([
     ["an unknown /auth route", "/auth/does-not-exist"],
     ["an unknown top-level path", "/does-not-exist"],

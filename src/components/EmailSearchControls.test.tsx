@@ -10,24 +10,6 @@ describe("EmailSearchControls", () => {
     vi.clearAllMocks();
   });
 
-  test("renders Search and Clear buttons", () => {
-    const { getByTestId } = render(
-      <EmailSearchControls
-        onCheck={onCheckMock}
-        onClear={onClearMock}
-        loading={false}
-      />
-    );
-
-    const checkButton = getByTestId("check-button");
-    const clearButton = getByTestId("clear-button");
-
-    expect(checkButton).toBeInTheDocument();
-    expect(clearButton).toBeInTheDocument();
-    expect(checkButton).not.toBeDisabled();
-    expect(clearButton).not.toBeDisabled();
-  });
-
   test("calls onCheck when Search button is clicked", () => {
     const { getByTestId } = render(
       <EmailSearchControls

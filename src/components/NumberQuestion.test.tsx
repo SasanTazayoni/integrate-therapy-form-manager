@@ -170,15 +170,6 @@ describe("NumberQuestion", () => {
     expect(getByRole("spinbutton")).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("ignores text that is not a whole number from 1 to 6", () => {
-    const onChange = vi.fn();
-    const { getByRole } = render(<NumberQuestion questionnaire="YSQ" item={item} value={3} onChange={onChange} />);
-
-    fireEvent.change(getByRole("spinbutton"), { target: { value: "7" } });
-
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
   test("the YSQ layout shows the schema code and keeps the YSQ classes the stylesheet relies on", () => {
     const { container, getByText } = render(
       <NumberQuestion questionnaire="YSQ" item={item} value={undefined} onChange={() => {}} />

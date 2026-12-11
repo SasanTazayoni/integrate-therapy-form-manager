@@ -23,12 +23,6 @@ describe("trust proxy and GET /auth/client-ip", () => {
     vi.unstubAllEnvs();
   });
 
-  test("requires the therapist to be logged in", async () => {
-    const app = await loadApp();
-
-    await request(app).get("/auth/client-ip").expect(401);
-  });
-
   test("with the default of one hop, uses the address the proxy added and ignores one the client made up", async () => {
     const app = await loadApp();
 

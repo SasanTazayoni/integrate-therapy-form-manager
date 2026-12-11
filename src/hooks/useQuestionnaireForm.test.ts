@@ -12,20 +12,14 @@ const validValues = [0, 1, 2, 3] as const;
 
 describe("useQuestionnaireForm", () => {
   describe("initial state", () => {
-    test("starts with empty answers, no error, no missing IDs", () => {
+    test("starts with empty answers, a zero total, no error and no missing IDs", () => {
       const { result } = renderHook(() =>
         useQuestionnaireForm(items, validValues)
       );
       expect(result.current.answers).toEqual({});
+      expect(result.current.total).toBe(0);
       expect(result.current.formError).toBeNull();
       expect(result.current.missingIds).toEqual([]);
-    });
-
-    test("total starts at 0", () => {
-      const { result } = renderHook(() =>
-        useQuestionnaireForm(items, validValues)
-      );
-      expect(result.current.total).toBe(0);
     });
   });
 

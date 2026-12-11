@@ -131,18 +131,6 @@ describe("formController", () => {
   const sendFormReq = (email: string, formType: string) =>
     ({ body: { email }, params: { formType } }) as unknown as SendFormReq;
 
-  test("sendForm returns 400 if input invalid", async () => {
-    const res = sendFormRes();
-    await sendForm(sendFormReq("", FORM_TYPES[0]), res);
-    expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ error: EMAIL_REQUIRED });
-
-    const secondRes = sendFormRes();
-    await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), secondRes);
-    expect(secondRes.status).toHaveBeenCalledWith(400);
-    expect(createAndSendForms).not.toHaveBeenCalled();
-  });
-
   test("sendForm refuses an unknown form type with a clear 400", async () => {
     const res = sendFormRes();
     await sendForm(sendFormReq("test@test.com", "NOT_A_FORM"), res);

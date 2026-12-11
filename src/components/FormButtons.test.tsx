@@ -58,13 +58,14 @@ describe("FormButtons", () => {
     expect(mockOnRevoke).not.toHaveBeenCalled();
   });
 
-  test("disables buttons when clientInactive is true", () => {
+  test("disables every button, including Send all, when clientInactive is true", () => {
     const props = { ...defaultProps, clientInactive: true };
-    const { getByTestId } = render(<FormButtons {...props} />);
+    const { getByTestId, getByText } = render(<FormButtons {...props} />);
     FORM_TYPES.forEach((formType) => {
       expect(getByTestId(`send-${formType}-button`)).toBeDisabled();
       expect(getByTestId(`revoke-${formType}-button`)).toBeDisabled();
     });
+    expect(getByText("Send all")).toBeDisabled();
   });
 
   test("disables buttons when searchLoading is true", () => {
@@ -74,12 +75,6 @@ describe("FormButtons", () => {
       expect(getByTestId(`send-${formType}-button`)).toBeDisabled();
       expect(getByTestId(`revoke-${formType}-button`)).toBeDisabled();
     });
-  });
-
-  test("'Send All' button disabled when clientInactive is true", () => {
-    const props = { ...defaultProps, clientInactive: true };
-    const { getByText } = render(<FormButtons {...props} />);
-    expect(getByText("Send all")).toBeDisabled();
   });
 
   test("'Send All' button calls onSendAll with correct sendable forms", () => {

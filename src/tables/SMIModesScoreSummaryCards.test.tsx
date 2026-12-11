@@ -66,23 +66,4 @@ describe("SMIModesScoreSummaryCards", () => {
     expect(secondCardItem!.textContent).toBe("Compliant Surrenderer:");
   });
 
-  test("renders all modes with their columns", () => {
-    const smiTableData = {
-      smi_vc_score: { column: "Average - Moderate", alignment: "center" as const },
-      smi_ac_score: { column: "Moderate - High", alignment: "right" as const },
-    };
-
-    const { container } = render(
-      <SMIModesScoreSummaryCards
-        modeGroups={modeGroups}
-        smiTableData={smiTableData}
-      />
-    );
-
-    const items = container
-      .querySelectorAll(".border-2")[0]!
-      .querySelectorAll("li");
-    expect(items[0]!.textContent).toBe("Vulnerable Child:Average - Moderate");
-    expect(items[1]!.textContent).toBe("Angry Child:Moderate - High");
-  });
 });

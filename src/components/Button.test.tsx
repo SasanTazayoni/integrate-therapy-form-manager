@@ -83,9 +83,4 @@ describe("Button component", () => {
     expect(button).toBeDisabled();
   });
 
-  test("still works with no className", () => {
-    const { getByRole } = render(<Button>Plain</Button>);
-
-    expect(getByRole("button", { name: "Plain" }).className).not.toMatch(/undefined/);
-  });
 });

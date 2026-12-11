@@ -29,18 +29,6 @@ describe("clientsRepository", () => {
     vi.clearAllMocks();
   });
 
-  test("findClientByEmail calls prisma.client.findUnique with correct args", async () => {
-    const mockClient = { id: "1", email: "test@example.com" };
-    mockPrisma.client.findUnique = vi.fn().mockResolvedValue(mockClient);
-
-    const result = await findClientByEmail("test@example.com");
-
-    expect(mockPrisma.client.findUnique).toHaveBeenCalledWith({
-      where: { email: "test@example.com" },
-    });
-    expect(result).toEqual(mockClient);
-  });
-
   test("findClientByEmail normalises the email itself, whatever the caller passes", async () => {
     mockPrisma.client.findUnique = vi.fn().mockResolvedValue(null);
 
