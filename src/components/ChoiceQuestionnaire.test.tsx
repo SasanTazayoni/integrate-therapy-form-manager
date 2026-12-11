@@ -5,7 +5,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import ChoiceQuestionnaire from "./ChoiceQuestionnaire";
 import * as questionnaireFormHook from "../hooks/useQuestionnaireForm";
 import * as submitHelpers from "../utils/submitFormWithToken";
-import { ANSWER_ALL_QUESTIONS_MESSAGE, CLEAR_ANSWER_HINT, SUBMITTING_MESSAGE } from "../constants/messages";
+import { unansweredQuestionsMessage, CLEAR_ANSWER_HINT, SUBMITTING_MESSAGE } from "../constants/messages";
+
+const ONE_MISSING = unansweredQuestionsMessage(1);
 
 vi.mock("./QuestionnaireForm", () => ({
   default: (props: { questionnaire: string; onSubmit: () => void; children: React.ReactNode }) => (
@@ -46,11 +48,14 @@ const groupedItems = [
   { id: "3", text: "Dizziness", category: "SYMPTOMS", options: OPTIONS },
 ];
 
+const leavingIsQuestioned = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
 type FormReturn = ReturnType<typeof questionnaireFormHook.default<string | number, 0 | 1 | 2 | 3>>;
 
 const baseForm: FormReturn = {
   answers: { 1: 1 } as FormReturn["answers"],
   total: 1,
+  hasAnswers: true,
   formError: null,
   resetModalOpen: false,
   resetModalClosing: false,
@@ -149,12 +154,12 @@ describe("ChoiceQuestionnaire", () => {
     vi.spyOn(questionnaireFormHook, "default").mockReturnValue({
       ...baseForm,
       missingIds: [2],
-      formError: ANSWER_ALL_QUESTIONS_MESSAGE,
+      formError: ONE_MISSING,
     });
 
     const { getByRole } = renderPlain();
 
-    expect(getByRole("radiogroup", { name: "2." })).toHaveAccessibleDescription(ANSWER_ALL_QUESTIONS_MESSAGE);
+    expect(getByRole("radiogroup", { name: "2." })).toHaveAccessibleDescription(ONE_MISSING);
     expect(getByRole("radiogroup", { name: "1." })).not.toHaveAttribute("aria-describedby");
   });
 
@@ -169,15 +174,25 @@ describe("ChoiceQuestionnaire", () => {
     );
   });
 
-  test("shows the invalid link modal when the submit helper reports an invalid token", async () => {
+  test("shows the invalid link modal when the submit helper reports an invalid token, and stops warning before leaving", async () => {
     vi.spyOn(submitHelpers, "submitFormWithToken").mockImplementation(async ({ setShowInvalidTokenModal }) => {
       setShowInvalidTokenModal(true);
     });
 
     const { getByTestId, findByTestId } = renderPlain();
+    expect(leavingIsQuestioned()).toBe(true);
     fireEvent.click(getByTestId("submit-btn"));
 
     expect(await findByTestId("invalid-token-modal")).toBeInTheDocument();
+    expect(leavingIsQuestioned()).toBe(false);
+  });
+
+  test("does not question leaving the page before anything is answered", () => {
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, hasAnswers: false });
+
+    renderPlain();
+
+    expect(leavingIsQuestioned()).toBe(false);
   });
 
   test("sends the answers once, however often Submit is clicked while waiting", async () => {
@@ -198,11 +213,11 @@ describe("ChoiceQuestionnaire", () => {
   });
 
   test("renders the form error as an alert", () => {
-    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, formError: ANSWER_ALL_QUESTIONS_MESSAGE });
+    vi.spyOn(questionnaireFormHook, "default").mockReturnValue({ ...baseForm, formError: ONE_MISSING });
 
     const { getByRole } = renderPlain();
 
-    expect(getByRole("alert")).toHaveTextContent(ANSWER_ALL_QUESTIONS_MESSAGE);
+    expect(getByRole("alert")).toHaveTextContent(ONE_MISSING);
   });
 
   test("wires the reset button and reset modal to the form", () => {

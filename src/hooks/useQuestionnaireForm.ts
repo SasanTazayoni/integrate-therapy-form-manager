@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from "react";
-import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { unansweredQuestionsMessage } from "../constants/messages";
 import type { Answers } from "../api/formsFrontend";
 
 export default function useQuestionnaireForm<
@@ -11,6 +11,18 @@ export default function useQuestionnaireForm<
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetModalClosing, setResetModalClosing] = useState(false);
   const [missingIds, setMissingIds] = useState<ItemId[]>([]);
+  const submittedForm = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    const form = submittedForm.current;
+    submittedForm.current = null;
+    const firstMissing = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!firstMissing) return;
+    firstMissing.scrollIntoView({ block: "center" });
+    (firstMissing.querySelector<HTMLElement>("input") ?? firstMissing).focus({ preventScroll: true });
+  }, [missingIds]);
+
+  const hasAnswers = useMemo(() => Object.values(answers).some((answer) => answer !== undefined), [answers]);
 
   const total = useMemo(
     () => items.reduce((sum, item) => sum + (answers[item.id] ?? 0), 0),
@@ -41,8 +53,9 @@ export default function useQuestionnaireForm<
     }
 
     if (unansweredIds.length > 0) {
+      submittedForm.current = event.currentTarget instanceof HTMLFormElement ? event.currentTarget : null;
       setMissingIds(unansweredIds);
-      setFormError(ANSWER_ALL_QUESTIONS_MESSAGE);
+      setFormError(null);
       return;
     }
 
@@ -70,7 +83,8 @@ export default function useQuestionnaireForm<
   return {
     answers,
     total,
-    formError,
+    hasAnswers,
+    formError: missingIds.length > 0 ? unansweredQuestionsMessage(missingIds.length) : formError,
     resetModalOpen,
     resetModalClosing,
     missingIds,

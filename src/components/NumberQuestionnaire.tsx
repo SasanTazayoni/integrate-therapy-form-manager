@@ -7,6 +7,7 @@ import InvalidTokenModal from "./modals/InvalidTokenModal";
 import RatingScaleTooltip from "./RatingScaleTooltip";
 import NumberQuestion, { type NumberItem, type NumberQuestionnaire as Questionnaire } from "./NumberQuestion";
 import useQuestionnaireForm from "../hooks/useQuestionnaireForm";
+import useWarnBeforeLeaving from "../hooks/useWarnBeforeLeaving";
 import useSubmitWithToken from "../hooks/useSubmitWithToken";
 import type { Answers, SubmitAnswers } from "../api/formsFrontend";
 
@@ -35,6 +36,7 @@ export default function NumberQuestionnaire({
 
   const {
     answers,
+    hasAnswers,
     formError,
     missingIds,
     resetModalOpen,
@@ -47,6 +49,8 @@ export default function NumberQuestionnaire({
     handleModalCloseFinished,
     setFormError,
   } = useQuestionnaireForm(items, ANSWER_VALUES);
+
+  useWarnBeforeLeaving(hasAnswers && !showInvalidTokenModal);
 
   const rowHandlers = useMemo(
     () =>

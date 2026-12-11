@@ -5,6 +5,7 @@ import FormResetModal from "./modals/FormResetModal";
 import InvalidTokenModal from "./modals/InvalidTokenModal";
 import ChoiceQuestion from "./ChoiceQuestion";
 import useQuestionnaireForm from "../hooks/useQuestionnaireForm";
+import useWarnBeforeLeaving from "../hooks/useWarnBeforeLeaving";
 import type { Answers, SubmitAnswers } from "../api/formsFrontend";
 import useSubmitWithToken from "../hooks/useSubmitWithToken";
 import QuestionnaireActions from "./QuestionnaireActions";
@@ -38,6 +39,7 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
 
   const {
     answers,
+    hasAnswers,
     formError,
     resetModalOpen,
     resetModalClosing,
@@ -50,6 +52,8 @@ export default function ChoiceQuestionnaire<Item extends ChoiceItem>({
     setFormError,
     missingIds,
   } = useQuestionnaireForm(items, ANSWER_VALUES);
+
+  useWarnBeforeLeaving(hasAnswers && !showInvalidTokenModal);
 
   const onValidSubmit = (completeAnswers: Answers) =>
     submit({

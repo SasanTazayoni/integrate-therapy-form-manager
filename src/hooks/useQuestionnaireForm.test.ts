@@ -1,6 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, test, expect, vi, beforeEach } from "vitest";
-import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
+import { unansweredQuestionsMessage } from "../constants/messages";
 import useQuestionnaireForm from "./useQuestionnaireForm";
 
 const items = [
@@ -21,6 +21,17 @@ describe("useQuestionnaireForm", () => {
       expect(result.current.formError).toBeNull();
       expect(result.current.missingIds).toEqual([]);
     });
+  });
+
+  test("hasAnswers is true only while at least one question is answered", () => {
+    const { result } = renderHook(() => useQuestionnaireForm(items, validValues));
+    expect(result.current.hasAnswers).toBe(false);
+
+    act(() => result.current.handleChange(2, 0));
+    expect(result.current.hasAnswers).toBe(true);
+
+    act(() => result.current.handleChange(2, undefined));
+    expect(result.current.hasAnswers).toBe(false);
   });
 
   describe("handleChange", () => {
@@ -93,8 +104,21 @@ describe("useQuestionnaireForm", () => {
         } as React.FormEvent)
       );
       expect(result.current.missingIds).toEqual([1, 2, 3]);
-      expect(result.current.formError).toBe(ANSWER_ALL_QUESTIONS_MESSAGE);
+      expect(result.current.formError).toBe(unansweredQuestionsMessage(3));
       expect(onValid).not.toHaveBeenCalled();
+    });
+
+    test("counts down the unanswered questions as they are answered, and drops the message when none are left", () => {
+      const { result } = renderHook(() => useQuestionnaireForm(items, validValues));
+      act(() => result.current.handleChange(1, 1));
+      act(() => result.current.handleSubmit(vi.fn())({ preventDefault: () => {} } as React.FormEvent));
+      expect(result.current.formError).toBe("2 questions still need an answer");
+
+      act(() => result.current.handleChange(2, 0));
+      expect(result.current.formError).toBe("1 question still needs an answer");
+
+      act(() => result.current.handleChange(3, 0));
+      expect(result.current.formError).toBeNull();
     });
 
     test("calls onValidSubmit and clears error when all questions answered", () => {

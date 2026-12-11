@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, waitFor, screen } from "@testing-library/react";
 import NumberQuestionnaire from "./NumberQuestionnaire";
-import { ANSWER_ALL_QUESTIONS_MESSAGE } from "../constants/messages";
+import { unansweredQuestionsMessage } from "../constants/messages";
 import type { SubmitAnswers } from "../api/formsFrontend";
 
 const navigate = vi.fn();
@@ -99,15 +99,48 @@ describe("NumberQuestionnaire", () => {
 
     submit();
 
-    expect(screen.getByRole("alert")).toHaveTextContent(ANSWER_ALL_QUESTIONS_MESSAGE);
+    expect(screen.getByRole("alert")).toHaveTextContent("2 questions still need an answer");
     expect(inputs().map((input) => input.getAttribute("aria-invalid"))).toEqual([null, "true", "true"]);
     expect(inputs()[0]).not.toHaveAttribute("aria-describedby");
-    expect(inputs()[1]).toHaveAccessibleDescription(ANSWER_ALL_QUESTIONS_MESSAGE);
-    expect(inputs()[2]).toHaveAccessibleDescription(ANSWER_ALL_QUESTIONS_MESSAGE);
+    expect(inputs()[1]).toHaveAccessibleDescription(unansweredQuestionsMessage(2));
+    expect(inputs()[2]).toHaveAccessibleDescription(unansweredQuestionsMessage(2));
     expect(submitFn).not.toHaveBeenCalled();
 
     fireEvent.change(inputs()[1]!, { target: { value: "3" } });
     expect(inputs()[1]).not.toHaveAttribute("aria-describedby");
+    expect(screen.getByRole("alert")).toHaveTextContent("1 question still needs an answer");
+  });
+
+  test("takes the client to the first unanswered question, every time Submit finds gaps", () => {
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    renderQuestionnaire();
+    fireEvent.change(inputs()[0]!, { target: { value: "2" } });
+
+    submit();
+
+    expect(inputs()[1]).toHaveFocus();
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(scrolled.mock.contexts[0]).toBe(inputs()[1]);
+    expect(scrolled).toHaveBeenCalledWith({ block: "center" });
+
+    fireEvent.change(inputs()[1]!, { target: { value: "2" } });
+    inputs()[0]!.focus();
+    submit();
+
+    expect(inputs()[2]).toHaveFocus();
+    fireEvent.change(inputs()[0]!, { target: { value: "5" } });
+    expect(inputs()[2]).toHaveFocus();
+    scrolled.mockRestore();
+  });
+
+  test("questions leaving the page once anything is answered, but not before", () => {
+    const leavingIsQuestioned = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    renderQuestionnaire();
+    expect(leavingIsQuestioned()).toBe(false);
+
+    fireEvent.change(inputs()[0]!, { target: { value: "2" } });
+
+    expect(leavingIsQuestioned()).toBe(true);
   });
 
   test("shows the unavailable-form screen when the server says the link is no longer valid", async () => {
