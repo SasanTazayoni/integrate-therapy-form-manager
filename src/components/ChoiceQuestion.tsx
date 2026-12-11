@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { QUESTIONNAIRE_ERROR_ID } from "../constants/elementIds";
+import { DOUBLE_CLICK_MS } from "../constants/timings";
 
 type ChoiceQuestionProps<Id extends string | number> = {
   id: Id;
@@ -18,6 +20,7 @@ export default function ChoiceQuestion<Id extends string | number>({
   onChange,
 }: ChoiceQuestionProps<Id>) {
   const titleId = `q${id}-title`;
+  const chosenAt = useRef(0);
 
   return (
     <fieldset
@@ -51,9 +54,12 @@ export default function ChoiceQuestion<Id extends string | number>({
                 name={`q${id}`}
                 value={option.value.toString()}
                 checked={isChecked}
-                onChange={(event) => onChange(id, Number(event.target.value))}
+                onChange={(event) => {
+                  chosenAt.current = Date.now();
+                  onChange(id, Number(event.target.value));
+                }}
                 onClick={() => {
-                  if (isChecked) onChange(id, undefined);
+                  if (isChecked && Date.now() - chosenAt.current > DOUBLE_CLICK_MS) onChange(id, undefined);
                 }}
                 onKeyUp={(event) => {
                   if (event.key === " " && isChecked) {

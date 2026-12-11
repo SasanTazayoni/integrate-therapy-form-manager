@@ -16,7 +16,7 @@ import {
   ERROR_FADE_START_MS,
   MODAL_CLOSE_DURATION_MS,
 } from "../constants/timings";
-import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
+import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE, DETAILS_ALREADY_SAVED_NOTICE } from "../constants/messages";
 
 type QuestionnaireFormProps = {
   questionnaire: FormType;
@@ -40,6 +40,7 @@ export default function QuestionnaireForm({
   );
   const [showModal, setShowModal] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [detailsAlreadySaved, setDetailsAlreadySaved] = useState(false);
   const errorFadeTimer = useRef<number | null>(null);
   const errorClearTimer = useRef<number | null>(null);
 
@@ -158,7 +159,9 @@ export default function QuestionnaireForm({
       dob: modalState.dob,
     });
 
-    if (!result.ok) {
+    if (!result.ok && result.code === "DETAILS_ALREADY_SAVED") {
+      setDetailsAlreadySaved(true);
+    } else if (!result.ok) {
       showModalError(result.error);
       return;
     }
@@ -179,6 +182,11 @@ export default function QuestionnaireForm({
             <div className="flex items-center justify-center gap-3 mb-2">
               <h1 className="title">{FORM_TITLES[questionnaire]}</h1>
             </div>
+            {detailsAlreadySaved && (
+              <p role="status" className="text-gray-600">
+                {DETAILS_ALREADY_SAVED_NOTICE}
+              </p>
+            )}
           </div>
 
           <form onSubmit={onSubmit}>

@@ -188,7 +188,7 @@ export const updateClientInfo = async (req: Request, res: Response<MessageRespon
         where: { id: form.client.id, OR: [{ name: null }, { dob: null }] },
         data: { name: trimmedName, dob: parsedDob },
       });
-      if (count === 0) throw new ConflictError(DETAILS_ALREADY_SAVED);
+      if (count === 0) throw new ConflictError(DETAILS_ALREADY_SAVED, "DETAILS_ALREADY_SAVED");
       await recordAudit(tx, [
         {
           event: AuditEventType.client_info_updated,

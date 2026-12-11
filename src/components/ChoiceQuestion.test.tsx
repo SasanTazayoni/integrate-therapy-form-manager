@@ -1,4 +1,5 @@
 import { render, fireEvent } from "@testing-library/react";
+import { DOUBLE_CLICK_MS } from "../constants/timings";
 import { QUESTIONNAIRE_ERROR_ID } from "../constants/elementIds";
 import { describe, test, expect, vi } from "vitest";
 import ChoiceQuestion from "./ChoiceQuestion";
@@ -110,5 +111,30 @@ describe("ChoiceQuestion", () => {
     fireEvent.keyUp(other.getByLabelText("1Somewhat"), { key: " " });
     fireEvent.keyUp(other.getByLabelText("2Moderately"), { key: "Enter" });
     expect(other.onChange).not.toHaveBeenCalled();
+  });
+
+  test("a double-click chooses an answer and keeps it; only a separate, later click clears it", () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = vi.fn();
+      const question = (answer: number | undefined) => (
+        <ChoiceQuestion id={7} title="7: Feeling tense" options={options} answer={answer} missing={false} onChange={onChange} />
+      );
+      const { getByLabelText, rerender } = render(question(undefined));
+
+      fireEvent.click(getByLabelText("2Moderately"));
+      expect(onChange).toHaveBeenLastCalledWith(7, 2);
+      rerender(question(2));
+
+      vi.advanceTimersByTime(150);
+      fireEvent.click(getByLabelText("2Moderately"));
+      expect(onChange).not.toHaveBeenCalledWith(7, undefined);
+
+      vi.advanceTimersByTime(DOUBLE_CLICK_MS);
+      fireEvent.click(getByLabelText("2Moderately"));
+      expect(onChange).toHaveBeenLastCalledWith(7, undefined);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

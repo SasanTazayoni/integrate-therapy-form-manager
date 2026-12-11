@@ -492,7 +492,7 @@ describe("formController", () => {
     await updateClientInfo(infoReq({ token: "t", name: "Someone Else", dob: "1980-01-01" }), res);
 
     expect(res.status).toHaveBeenCalledWith(409);
-    expect(res.json).toHaveBeenCalledWith({ error: DETAILS_ALREADY_SAVED });
+    expect(res.json).toHaveBeenCalledWith({ error: DETAILS_ALREADY_SAVED, code: "DETAILS_ALREADY_SAVED" });
     expect(mockPrisma.auditEvent.createMany).not.toHaveBeenCalled();
   });
 

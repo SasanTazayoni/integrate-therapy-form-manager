@@ -2,7 +2,12 @@ import type { FormType } from "./formTypes";
 import type { SmiScoreKey } from "./smiModes";
 import type { YSQSchemaCode } from "./ysqSchemaCodes";
 
-export type ApiErrorCode = "INVALID_TOKEN" | "MISSING_FIELDS" | "INVALID_ANSWERS" | "SUBMIT_ERROR";
+export type ApiErrorCode =
+  | "INVALID_TOKEN"
+  | "MISSING_FIELDS"
+  | "INVALID_ANSWERS"
+  | "SUBMIT_ERROR"
+  | "DETAILS_ALREADY_SAVED";
 
 export type ApiError = {
   error: string;

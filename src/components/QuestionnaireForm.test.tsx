@@ -5,7 +5,7 @@ import { questionnaireFormReducer as reducer } from "../utils/questionnaireFormR
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
 import type { FormType } from "../../backend/data/formTypes";
-import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
+import { DETAILS_ALREADY_SAVED_NOTICE, EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
 import { ERROR_FADE_END_MS, ERROR_FADE_START_MS, MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 
 const TEST_FORM = "TEST_FORM" as FormType;
@@ -485,6 +485,58 @@ describe("QuestionnaireForm component", () => {
 
     await new Promise((resolve) => setTimeout(resolve, MODAL_CLOSE_DURATION_MS + 100));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("closes the details box with a note when the details were already saved from another tab", async () => {
+    vi.spyOn(api, "validateFormToken").mockResolvedValue({
+      ok: true,
+      data: { questionnaire: TEST_FORM, client: { name: "", dob: "" } },
+    });
+    vi.spyOn(api, "updateClientInfo").mockResolvedValue({
+      ok: false,
+      error: "Your details are already saved.",
+      status: 409,
+      code: "DETAILS_ALREADY_SAVED",
+    });
+    const router = createMemoryRouter(
+      [{ path: "/", element: <QuestionnaireForm questionnaire={TEST_FORM} token="token"><div>Child</div></QuestionnaireForm> }],
+      { initialEntries: ["/"] }
+    );
+
+    const { getByTestId, queryByTestId } = render(<RouterProvider router={router} />);
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
+    fireEvent.change(getByTestId("modal-name"), { target: { value: "John Doe" } });
+    fireEvent.change(getByTestId("modal-dob"), { target: { value: "1990-01-01" } });
+    fireEvent.click(modal.querySelector("button")!);
+
+    await waitFor(() => expect(modal).toHaveAttribute("data-closing", "true"));
+    expect(queryByTestId("client-info-error")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(DETAILS_ALREADY_SAVED_NOTICE);
+
+    await new Promise((resolve) => setTimeout(resolve, MODAL_CLOSE_DURATION_MS + 100));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Child")).toBeInTheDocument();
+  });
+
+  test("shows no saved-details note after an ordinary save", async () => {
+    vi.spyOn(api, "validateFormToken").mockResolvedValue({
+      ok: true,
+      data: { questionnaire: TEST_FORM, client: { name: "", dob: "" } },
+    });
+    vi.spyOn(api, "updateClientInfo").mockResolvedValue({ ok: true, data: { message: "Details saved" } });
+    const router = createMemoryRouter(
+      [{ path: "/", element: <QuestionnaireForm questionnaire={TEST_FORM} token="token"><div>Child</div></QuestionnaireForm> }],
+      { initialEntries: ["/"] }
+    );
+
+    const { getByTestId } = render(<RouterProvider router={router} />);
+    const modal = await screen.findByRole("dialog", { name: "Your information" });
+    fireEvent.change(getByTestId("modal-name"), { target: { value: "John Doe" } });
+    fireEvent.change(getByTestId("modal-dob"), { target: { value: "1990-01-01" } });
+    fireEvent.click(modal.querySelector("button")!);
+
+    await waitFor(() => expect(modal).toHaveAttribute("data-closing", "true"));
+    expect(screen.queryByText(DETAILS_ALREADY_SAVED_NOTICE)).toBeNull();
   });
 
   test("dispatches INVALID immediately if no token is provided", async () => {

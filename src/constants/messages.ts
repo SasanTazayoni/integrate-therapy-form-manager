@@ -14,3 +14,4 @@ export const NO_CLIENT_SELECTED_MESSAGE =
 export const CLEAR_ANSWER_HINT = "To clear an answer, select it again.";
 export const STATUS_REFRESH_FAILED_MESSAGE =
   "Done, but the latest status could not be loaded. Search for the client again to see it.";
+export const DETAILS_ALREADY_SAVED_NOTICE = "Your details were already saved.";
