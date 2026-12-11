@@ -83,7 +83,7 @@ This application is hosted on the cloud platform Render. Due to the sensitive na
 ### 5. Email Automation & Reliability
 
 **Challenge:** Ensuring timely form delivery and handling email failures gracefully.  
-**Solution:** Emails are sent through the Resend API from a single shared template. If an email can't be delivered, the forms created for it are removed so no unusable link is left open, and the therapist is told to check the client's email address. Successfully sent forms are recorded in the audit log.
+**Solution:** Emails are sent through the Resend API from a single shared template. If an email can't be delivered, the forms created for it are removed so no unusable link is left open, and the therapist is told to check the client's email address. If a form can't be removed either, the message says to revoke it. Successfully sent forms are recorded in the audit log.
 
 # UX
 
@@ -248,7 +248,7 @@ The Dashboard page consists of:
 
 The Form Results Summary page consists of:
 
-- A header which has a button that links back to the dashboard, the credentials of the user if they have been recorded, the title of the page and an icon to print the page from: <br>
+- A header which has a button that links back to the dashboard, the client's name and date of birth if they have been recorded, the title of the page and an icon to print the page from: <br>
 
 ![Summary page header](documentation/summarypageheader.png) <br>
 
@@ -345,7 +345,7 @@ Across the app:
 
 - Every page has its own browser tab title, for example "Summary sheet | Integrate Therapy".
 - Keyboard focus stays inside an open modal, the page behind it can't be reached or read by screen readers, and Escape closes any modal that can be dismissed.
-- The Dashboard's email field is labelled, and its success and error messages are announced to screen readers, as are loading indicators.
+- The Dashboard's email field is labelled, and its success, warning and error messages are announced to screen readers, as are loading indicators and the errors shown on a form's card.
 - In the BDI and BAI, each question is a group with its options, so screen readers read them together.
 - In the YSQ and SMI, each answer box is named after its question, so a screen reader reads, for example, "Question 12, I worry that…" before the box.
 - After a submit attempt, unanswered questions are highlighted, marked as invalid for screen readers and linked to the error message, so a screen reader on one of them also says why. Focus moves to the first unanswered question, and the error message, which is announced, says how many are left and counts down as they are answered.
@@ -359,7 +359,7 @@ Across the app:
 
 ## Future features
 
-- Autosave in-progress forms is useful because it prevents users from losing their work if they accidentally close the page, lose internet connection, or experience a system error. By automatically saving entered information as the user types, it saves time, reduces frustration, and ensures data accuracy. This feature improves user experience and productivity, especially for long or complex forms that would otherwise need to be filled out again from scratch.
+- Autosave in-progress forms is useful because it prevents users from losing their work if they lose internet connection or experience a system error. The browser already asks before a part-filled form is closed or left, but it can't help in those cases. By automatically saving entered information as the user types, it saves time, reduces frustration, and ensures data accuracy. This feature improves user experience and productivity, especially for long or complex forms that would otherwise need to be filled out again from scratch.
 - Therapist Analytics Dashboard is useful because it allows therapists to track key metrics about their clients, sessions, and outcomes in one place. It helps visualize trends such as client progress, session frequency, and treatment effectiveness, making it easier to identify patterns and adjust therapeutic approaches. By providing clear data insights, the dashboard supports evidence-based practice, improves client care, and enhances the therapist’s ability to manage workload and measure success over time.
 
 # Tools & technologies used
@@ -393,7 +393,7 @@ Across the app:
 - [Prisma](https://www.prisma.io/) used to define the database schema, run migrations, and query the database.
 - [JSON Web Tokens](https://github.com/auth0/node-jsonwebtoken) used for the therapist's login session.
 - [Helmet](https://helmetjs.github.io/) used to set secure HTTP headers on the backend.
-- [node-cron](https://github.com/node-cron/node-cron) used to run the weekly clean-up of inactive clients.
+- [node-cron](https://github.com/node-cron/node-cron) used to run the weekly clean-up of inactive clients and of expired lock-button sessions.
 
 # Database design
 
@@ -570,7 +570,7 @@ Once you've created a Resend account and logged in, follow these steps to connec
   - Save this somewhere secure (local `.env`, secrets manager, etc.) and do not commit it to source control.
 - (Recommended) Verify a sending domain:
   - In the dashboard, go to Domains → Add Domain (e.g., yourdomain.com).
-  - Add the DNS records Resend provides (SPF/TXT, DKIM) with your DNS provider. [Instructions here](https://resend.com/docs/send-with-smtp)
+  - Add the DNS records Resend provides (SPF/TXT, DKIM) with your DNS provider. [Instructions here](https://resend.com/docs/add-a-domain)
   - Wait for propagation and confirm verification in the Resend dashboard — verified domains improve deliverability.
 
 The backend uses two variables for Resend:
@@ -580,7 +580,7 @@ The backend uses two variables for Resend:
 
 ## Backend environment variables
 
-[`backend/.env.example`](backend/.env.example) lists every variable. The backend checks them when it starts, and refuses to start if a required one is missing, if `CRON_ENABLED` isn't `true` or `false`, if `CRON_SCHEDULE` isn't a valid cron expression, or, in production, if the secret or password is too short or `FRONTEND_BASE_URL` isn't a valid URL.
+[`backend/.env.example`](backend/.env.example) lists every variable. The backend checks them when it starts, and refuses to start if a required one is missing, if `FRONTEND_BASE_URL` is set but isn't a valid URL, if `CRON_ENABLED` isn't `true` or `false`, if `CRON_SCHEDULE` isn't a valid cron expression, or if `TRUST_PROXY_HOPS` isn't a whole number of 0 or more. In production it also refuses to start if `FRONTEND_BASE_URL` isn't set, or if the secret or password is too short.
 
 | Variable             | Required             | Notes                                                                                                                       |
 | -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -688,7 +688,7 @@ The frontend lives at the root of the repository and the backend in the `backend
    - `npm install` in `backend`
 2. Create the two `.env` files by copying the examples and filling in your own values:
    - [`.env.example`](.env.example) → `.env` in the repository root. Leave `VITE_API_URL=/`: the Vite dev server forwards `/auth`, `/clients` and `/forms` requests to the backend on `http://localhost:3001`.
-   - [`backend/.env.example`](backend/.env.example) → `backend/.env`. `FRONTEND_BASE_URL` can be left out locally, as it defaults to `http://localhost:5173`.
+   - [`backend/.env.example`](backend/.env.example) → `backend/.env`. `FRONTEND_BASE_URL` can be left out locally, as it defaults to `http://localhost:5173`. Set it to the live frontend's URL instead if emails sent while running locally should open on the live site, for example on a phone. They then work only if your local backend uses the same database as the live one.
 3. Set up the database, in `backend`:
    - `npx prisma generate` creates the Prisma client.
    - `npx prisma migrate deploy` creates the tables by applying the migrations in `backend/prisma/migrations`.
