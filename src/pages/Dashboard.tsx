@@ -64,6 +64,20 @@ function DashboardContent() {
   const [showRevokeModal, setShowRevokeModal] = useState(false);
   const [closingRevokeModal, setClosingRevokeModal] = useState(false);
   const [revokeFormType, setRevokeFormType] = useState<FormType | null>(null);
+  const [formErrors, setFormErrors] = useState<Partial<Record<FormType, string>>>({});
+  const confirmedEmailRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    confirmedEmailRef.current = confirmedEmail;
+  }, [confirmedEmail]);
+
+  const setFormError = (formType: FormType, message: string) =>
+    setFormErrors((previous) => ({ ...previous, [formType]: message }));
+
+  const reportFormError = (clientEmail: string, formType: FormType, message: string) => {
+    if (confirmedEmailRef.current === clientEmail) setFormError(formType, message);
+    else setError(message);
+  };
 
   const logoUrl = `${import.meta.env.BASE_URL}logo.png`;
   const isInactive = clientFormsStatus?.inactive ?? false;
@@ -78,6 +92,7 @@ function DashboardContent() {
     setClientFormsStatus(null);
     setConfirmedEmail(null);
     setSuccessMessage("");
+    setFormErrors({});
   };
 
   const refreshClientStatus = async (clientEmail: string) => {
@@ -106,6 +121,7 @@ function DashboardContent() {
 
     setError("");
     setSuccessMessage("");
+    setFormErrors({});
     setLoading(true);
 
     const result = await fetchClientStatus(normalizedEmail);
@@ -145,6 +161,7 @@ function DashboardContent() {
     setShowAddClientPrompt(false);
     setFormActionLoading(initialFormActionLoading);
     setConfirmedEmail(null);
+    setFormErrors({});
   };
 
   const handleSendForm = async (formType: FormType) => {
@@ -154,13 +171,14 @@ function DashboardContent() {
     if (formActionLoading[formType]) return;
 
     setFormActionLoading((previous) => ({ ...previous, [formType]: true }));
+    setFormError(formType, "");
     setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
 
     const result = await sendFormToken(normalizedEmail, formType);
 
     if (!result.ok) {
       setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
-      setError(result.error);
+      reportFormError(normalizedEmail, formType, result.error);
     } else {
       await refreshClientStatus(normalizedEmail);
     }
@@ -181,6 +199,7 @@ function DashboardContent() {
       });
 
     setLoadingFor(true);
+    setFormErrors({});
 
     const result = await sendMultipleFormTokens(normalizedEmail);
 
@@ -216,18 +235,19 @@ function DashboardContent() {
   };
 
   const handleRevokeForm = async (formType: FormType) => {
-    if (!clientFormsStatus || !confirmedEmail || formActionLoading[formType]) return;
+    if (!clientFormsStatus || !confirmedEmail) return;
 
     const normalizedEmail = normalizeEmail(confirmedEmail);
 
     setFormActionLoading((previous) => ({ ...previous, [formType]: true }));
+    setFormError(formType, "");
     setClientFormsStatus(updateFormStatus(formType, { activeToken: false }));
 
     const result = await revokeFormToken(normalizedEmail, formType);
 
     if (!result.ok) {
       setClientFormsStatus(updateFormStatus(formType, { activeToken: true }));
-      setError(result.error);
+      reportFormError(normalizedEmail, formType, result.error);
     } else {
       setClientFormsStatus(
         updateFormStatus(formType, { activeToken: false, revokedAt: result.data.revokedAt })
@@ -345,6 +365,7 @@ function DashboardContent() {
           clientInactive={isInactive}
           searchLoading={loading}
           onSendAll={handleSendAllForms}
+          formErrors={formErrors}
         />
       </div>
 
@@ -364,6 +385,7 @@ function DashboardContent() {
           onConfirm={() => handleConfirmRevoke(revokeFormType)}
           onCancel={closeRevokeModal}
           onCloseFinished={handleCloseFinished}
+          busy={formActionLoading[revokeFormType]}
         />
       )}
     </>

@@ -40,6 +40,18 @@ describe("FormButtons", () => {
     });
   });
 
+  test("shows an error on the card of the form it belongs to only", () => {
+    const { getByTestId, queryByTestId, getAllByRole } = render(
+      <FormButtons {...defaultProps} formErrors={{ BECKS: "Email delivery failed", YSQ: "" }} />
+    );
+
+    const card = getByTestId("send-BECKS-button").closest(".form-card")!;
+    expect(card).toContainElement(getByTestId("form-error-BECKS"));
+    expect(getByTestId("form-error-BECKS")).toHaveTextContent("Email delivery failed");
+    expect(getAllByRole("alert")).toHaveLength(1);
+    expect(queryByTestId("form-error-YSQ")).toBeNull();
+  });
+
   test("calls onSend and onRevoke when buttons clicked", () => {
     const { getByTestId } = render(<FormButtons {...defaultProps} />);
 

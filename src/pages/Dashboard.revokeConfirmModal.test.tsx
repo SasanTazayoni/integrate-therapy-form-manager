@@ -306,9 +306,28 @@ describe("Dashboard - RevokeConfirmModal", () => {
     await waitFor(() => {
       expect(revokeSpy).toHaveBeenCalledWith(normalizedEmail, "YSQ");
     });
+    expect(await screen.findByTestId("form-error-YSQ")).toHaveTextContent("Network error");
+    expect(screen.queryByTestId("error-message")).toBeNull();
+    await waitFor(() => expect(revokeDialog()).toBeNull());
   });
 
-  test("does not call revokeFormToken again if already loading", async () => {
+  test("confirming does nothing but close the dialog when no client email has been confirmed", async () => {
+    const { getByTestId } = render(
+      <MemoryRouter>
+        <TestClientProvider value={{ ...contextValue, email: "" }}>
+          <Dashboard />
+        </TestClientProvider>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(getByTestId("revoke-YSQ-button"));
+    fireEvent.click(getByTestId("revoke-confirm-button"));
+
+    await waitFor(() => expect(revokeDialog()).toBeNull());
+    expect(formsApi.revokeFormToken).not.toHaveBeenCalled();
+  });
+
+  test("keeps the dialog open and busy while revoking, sends only once, then closes it", async () => {
     const { getByTestId } = render(
       <MemoryRouter>
         <TestClientProvider value={contextValue}>
@@ -334,6 +353,10 @@ describe("Dashboard - RevokeConfirmModal", () => {
     await waitFor(() => {
       expect(formsApi.revokeFormToken).toHaveBeenCalledTimes(1);
     });
+    expect(revokeDialog()).toBeInTheDocument();
+    expect(confirmButton).toHaveTextContent("Loading...");
+    expect(confirmButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
 
     resolveRevoke!({
       ok: true,
@@ -343,5 +366,6 @@ describe("Dashboard - RevokeConfirmModal", () => {
     await waitFor(() => {
       expect(formsApi.revokeFormToken).toHaveBeenCalledTimes(1);
     });
+    await waitFor(() => expect(revokeDialog()).toBeNull());
   });
 });

@@ -172,7 +172,7 @@ describe("Dashboard - handleSendForm", () => {
     });
   });
 
-  test("sets error and resets activeToken if sendFormToken fails", async () => {
+  test("shows the error on that form's card, not at the top, and resets activeToken if sendFormToken fails", async () => {
     const mockEmail = "TEST@Example.com";
     const normalizedEmail = mockEmail.toLowerCase();
 
@@ -231,14 +231,18 @@ describe("Dashboard - handleSendForm", () => {
         FORM_TYPE_LOCAL
       );
 
-      const errorMessageEl = getByTestId("error-message");
-      expect(errorMessageEl).toHaveTextContent(errorMessage);
+      expect(getByTestId(`form-error-${FORM_TYPE_LOCAL}`)).toHaveTextContent(errorMessage);
+      expect(screen.queryByTestId("error-message")).toBeNull();
       const setClientFormsStatusCalls = setClientFormsStatusSpy.mock.calls;
       const lastCall =
         setClientFormsStatusCalls[setClientFormsStatusCalls.length - 1]!;
       const updatedStatus = lastCall[0] as { forms: Record<string, { activeToken: boolean }> };
       expect(updatedStatus.forms[FORM_TYPE_LOCAL]!.activeToken).toBe(false);
     });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+
+    fireEvent.click(checkButton);
+    await waitFor(() => expect(screen.queryByTestId(`form-error-${FORM_TYPE_LOCAL}`)).toBeNull());
   });
 
   test("keeps the current status and says so when the refresh after sending a form fails", async () => {

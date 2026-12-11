@@ -76,6 +76,21 @@ describe("RevokeConfirmModal", () => {
     expect(defaultProps.onCancel).toHaveBeenCalledTimes(1);
   });
 
+  test("while busy, Revoke shows it is working and nothing can cancel or confirm again", () => {
+    const { getByTestId, getByRole } = render(<RevokeConfirmModal {...defaultProps} busy />, {
+      container: document.getElementById("modal-root")!,
+    });
+
+    expect(getByTestId("revoke-confirm-button")).toHaveTextContent("Loading...");
+    expect(getByTestId("revoke-confirm-button")).toBeDisabled();
+    expect(getByRole("button", { name: "Cancel" })).toBeDisabled();
+
+    fireEvent.click(getByRole("dialog").parentElement!);
+    fireEvent.keyDown(getByRole("dialog"), { key: "Escape" });
+
+    expect(defaultProps.onCancel).not.toHaveBeenCalled();
+  });
+
   test("calls onCancel when overlay is clicked", () => {
     const { container } = render(<RevokeConfirmModal {...defaultProps} />, {
       container: document.getElementById("modal-root")!,

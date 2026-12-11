@@ -12,6 +12,7 @@ type FormButtonsProps = {
   clientInactive: boolean;
   searchLoading?: boolean;
   onSendAll?: (formTypes: FormType[]) => void;
+  formErrors?: Partial<Record<FormType, string>>;
 };
 
 export default function FormButtons({
@@ -22,6 +23,7 @@ export default function FormButtons({
   clientInactive,
   searchLoading = false,
   onSendAll,
+  formErrors = {},
 }: FormButtonsProps) {
   const clientExists = clientFormsStatus !== null;
   const formTypes = FORM_TYPES;
@@ -110,6 +112,12 @@ export default function FormButtons({
                   clientInactive={clientInactive}
                 />
               </div>
+
+              {formErrors[formType] && (
+                <p role="alert" className="text-sm font-semibold text-red-600 mt-2 text-center" data-testid={`form-error-${formType}`}>
+                  {formErrors[formType]}
+                </p>
+              )}
             </div>
           );
         })}

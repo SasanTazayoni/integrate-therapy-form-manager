@@ -7,6 +7,7 @@ type Props = {
   onCancel: () => void;
   closing: boolean;
   onCloseFinished: () => void;
+  busy?: boolean;
 };
 
 export default function RevokeConfirmModal({
@@ -14,6 +15,7 @@ export default function RevokeConfirmModal({
   onCancel,
   closing,
   onCloseFinished,
+  busy = false,
 }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headingRef.current?.focus(); }, []);
@@ -23,7 +25,7 @@ export default function RevokeConfirmModal({
   }
 
   function handleCancel() {
-    onCancel();
+    if (!busy) onCancel();
   }
 
   return (
@@ -50,10 +52,13 @@ export default function RevokeConfirmModal({
             variant="danger"
             data-testid="revoke-confirm-button"
             onClick={handleConfirm}
+            loading={busy}
           >
             Revoke
           </Button>
-          <Button onClick={handleCancel}>Cancel</Button>
+          <Button onClick={handleCancel} disabled={busy}>
+            Cancel
+          </Button>
         </div>
       </div>
     </Modal>
