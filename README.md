@@ -219,7 +219,7 @@ The Dashboard page consists of:
 - An activate button which appears when the client is deactivated in order to reactivate them.
 - A delete button to permanently delete the client. <br>
 
-![Deactivate an Delete buttons](documentation/deactivatedelete.png) <br>
+![Deactivate and Delete buttons](documentation/deactivatedelete.png) <br>
 ![Deactivate confirmation modal](documentation/deactivatemodal.png) <br>
 ![Activate confirmation modal](documentation/activatemodal.png) <br>
 ![Delete confirmation modal](documentation/deletemodal.png) <br>
@@ -232,7 +232,7 @@ The Dashboard page consists of:
 
 ![Hover animation](documentation/hoveranimation.png) <br>
 
-- A control panel for sending and revoking forms as well as to see the status of forms for each particular person. <br>
+- A control panel for sending and revoking forms as well as to see the status of forms for each particular person. If sending or revoking a form fails, the error appears on that form's own card. After Revoke is pressed in the confirmation modal, the button shows "Loading..." and the modal stays open until the server answers. If an action works but the client's latest status then can't be loaded, an amber note says so instead of a red error. <br>
 
 ![Control panel](documentation/controlpanel.png) <br>
 ![Active form](documentation/activeform.png) <br>
@@ -248,7 +248,7 @@ The Dashboard page consists of:
 
 The Form Results Summary page consists of:
 
-- A header which has has a button that links back to the dashboard, the credentials of the user if the have been recorded, the title of the page and an icon to print the page from: <br>
+- A header which has a button that links back to the dashboard, the credentials of the user if they have been recorded, the title of the page and an icon to print the page from: <br>
 
 ![Summary page header](documentation/summarypageheader.png) <br>
 
@@ -319,6 +319,8 @@ The BAI questionnaire consists of (similar to BDI):
 All questionnaires consist of:
 
 - While the answers are being sent, the Submit and Reset buttons are disabled and a message says "Submitting your answers… this can take up to a minute."
+- Pressing Submit with questions left blank takes the client to the first unanswered one and says how many are left, for example "2 questions still need an answer". The count goes down as they are answered.
+- Once any question is answered, the browser asks before the page is closed, reloaded or left, so answers aren't lost by accident.
 - A reset button which opens a modal to confirm and a submission message when a form is submitted: <br>
 
 ![Form reset confirmation modal](documentation/resetmodal.png) <br>
@@ -333,7 +335,7 @@ When a form is submitted, the token becomes inactive therefore the form becomes 
 
 ![Inactive form](documentation/invalidform.png) <br>
 
-All new users will be asked to provide a name and a date of birth:
+All new users will be asked to provide a name and a date of birth. If the details have already been saved, for example from another form opened in a second tab, the box closes and a short note under the title says so:
 
 ![New user information gathering](documentation/newuserdetails.png) <br>
 
@@ -346,14 +348,14 @@ Across the app:
 - The Dashboard's email field is labelled, and its success and error messages are announced to screen readers, as are loading indicators.
 - In the BDI and BAI, each question is a group with its options, so screen readers read them together.
 - In the YSQ and SMI, each answer box is named after its question, so a screen reader reads, for example, "Question 12, I worry that…" before the box.
-- After a submit attempt, unanswered questions are highlighted, marked as invalid for screen readers and linked to the error message, so a screen reader on one of them also says why. The error message is announced too.
+- After a submit attempt, unanswered questions are highlighted, marked as invalid for screen readers and linked to the error message, so a screen reader on one of them also says why. Focus moves to the first unanswered question, and the error message, which is announced, says how many are left and counts down as they are answered.
 - While a questionnaire is being submitted, screen readers announce that the answers are being sent.
 - In the YSQ and SMI, the up and down arrow keys move between questions.
-- In the BDI and BAI, choosing the selected answer again clears it, by clicking, tapping or pressing Space, and a line above the questions says so.
+- In the BDI and BAI, choosing the selected answer again clears it, by clicking, tapping or pressing Space, and a line above the questions says so. A quick double-click keeps the answer selected, so it isn't cleared by accident.
 - On the summary sheet, the YSQ table's Raw and 4/5/6 headings are buttons: they can be reached with Tab, screen readers say whether each is on, and choosing the active one again turns it off.
 - The rating-scale button on the YSQ and SMI shows a visible outline when reached with the keyboard, tells screen readers whether the scale is open, and Escape closes it and returns focus to the button.
 - Text and date inputs show a clear outline when focused.
-- The login and "Your information" forms let the browser fill in the username, password, name and date of birth, and their error messages are linked to the inputs so screen readers read them. The name field stops at the 100 characters the server accepts.
+- The login and "Your information" forms let the browser fill in the username, password, name and date of birth, and their error messages are linked to the inputs so screen readers read them. The name field stops at the 100 characters the server accepts, and the date of birth picker only offers dates from 1900 to today, the range the server accepts. An error in the "Your information" box stays until the name or date of birth is changed.
 
 ## Future features
 
@@ -459,7 +461,7 @@ Through it, user stories, issues, and milestone tasks were planned, then tracked
 
 ## GitHub Issues
 
-GitHub Issues served as an another Agile tool. There, I used my own **User Story Template** to manage user stories. It also helped with milestone iterations on a weekly basis.
+GitHub Issues served as another Agile tool. There, I used my own **User Story Template** to manage user stories. It also helped with milestone iterations on a weekly basis.
 
 - [Open Issues](https://github.com/SasanTazayoni/integrate-therapy-form-manager/issues)
 
