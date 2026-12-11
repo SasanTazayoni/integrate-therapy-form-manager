@@ -10,7 +10,7 @@ import {
   afterAll,
   beforeEach,
 } from "vitest";
-import { render, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, fireEvent, waitFor, act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Dashboard from "./Dashboard";
@@ -273,7 +273,8 @@ describe("Dashboard - handleSendForm", () => {
     fireEvent.click(getByTestId(`send-${FORM_TYPE}-button`));
 
     await waitFor(() => expect(clientsApi.fetchClientStatus).toHaveBeenCalledTimes(2));
-    expect(await findByTestId("error-message")).toHaveTextContent(STATUS_REFRESH_FAILED_MESSAGE);
+    expect(await findByTestId("warning-message")).toHaveTextContent(STATUS_REFRESH_FAILED_MESSAGE);
+    expect(screen.queryByTestId("error-message")).toBeNull();
     expect(setClientFormsStatusLocal).not.toHaveBeenCalledWith(
       expect.objectContaining({ error: "Refresh failed" })
     );

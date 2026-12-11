@@ -88,6 +88,22 @@ describe("EmailInput", () => {
     expect(successMsg).toHaveTextContent("Added successfully");
   });
 
+  test("shows a warning without marking the input invalid, ahead of a success message but behind an error", () => {
+    const { getByTestId, queryByTestId, queryByText, rerender } = render(
+      <EmailInput {...defaultProps} loading={true} warning="Status not loaded" successMessage="Sent" />
+    );
+
+    expect(getByTestId("warning-message")).toHaveTextContent("Status not loaded");
+    expect(getByTestId("email-input")).toHaveAccessibleDescription("Status not loaded");
+    expect(getByTestId("email-input")).not.toHaveAttribute("aria-invalid");
+    expect(queryByTestId("success-message")).toBeNull();
+    expect(queryByText("Loading...")).toBeNull();
+
+    rerender(<EmailInput {...defaultProps} warning="Status not loaded" error="Client not found" />);
+    expect(getByTestId("error-message")).toHaveTextContent("Client not found");
+    expect(queryByTestId("warning-message")).toBeNull();
+  });
+
   test("renders add client button when showAddClientPrompt and onConfirmAddClient are set and not loading", () => {
     const { getByTestId } = render(
       <EmailInput

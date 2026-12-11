@@ -1,7 +1,7 @@
 import TestClientProvider from "../testUtils/TestClientProvider";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
-import { render, fireEvent, waitFor } from "@testing-library/react";
+import { render, fireEvent, waitFor, screen } from "@testing-library/react";
 import { describe, test, expect, beforeAll, afterAll, vi } from "vitest";
 import Dashboard from "./Dashboard";
 import { MemoryRouter } from "react-router-dom";
@@ -201,7 +201,8 @@ describe("Dashboard - activate client flow", () => {
 
     fireEvent.click(getByTestId("modal-button-activate"));
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
-    expect(await findByTestId("error-message")).toHaveTextContent(STATUS_REFRESH_FAILED_MESSAGE);
+    expect(await findByTestId("warning-message")).toHaveTextContent(STATUS_REFRESH_FAILED_MESSAGE);
+    expect(screen.queryByTestId("error-message")).toBeNull();
     expect(contextValue.setClientFormsStatus).not.toHaveBeenCalledWith(
       expect.objectContaining({ error: "Refresh failed" })
     );

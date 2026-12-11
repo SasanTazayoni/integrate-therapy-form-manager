@@ -6,6 +6,7 @@ type Props = {
   setEmail: (email: string) => void;
   successMessage?: string;
   error: string;
+  warning?: string;
   setError: (error: string) => void;
   showAddClientPrompt?: boolean;
   setShowAddClientPrompt: (show: boolean) => void;
@@ -19,6 +20,7 @@ export default function EmailInput({
   setEmail,
   successMessage,
   error,
+  warning,
   setError,
   showAddClientPrompt = false,
   setShowAddClientPrompt,
@@ -52,7 +54,7 @@ export default function EmailInput({
         aria-live="polite"
         className="min-h-10 text-center text-sm font-bold"
       >
-        {loading && !error && !successMessage && (
+        {loading && !error && !warning && !successMessage && (
           <div className="text-blue-600 flex justify-center items-center gap-2">
             <Loader2 className="animate-spin h-5 w-5" aria-hidden="true" />
             <span>Loading...</span>
@@ -65,7 +67,13 @@ export default function EmailInput({
           </p>
         )}
 
-        {!error && successMessage && (
+        {!error && warning && (
+          <p data-testid="warning-message" className="text-amber-700 inline">
+            {warning}
+          </p>
+        )}
+
+        {!error && !warning && successMessage && (
           <p
             data-testid="success-message"
             className="text-green-600 inline mb-4"

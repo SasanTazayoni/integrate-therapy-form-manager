@@ -42,8 +42,18 @@ function DashboardContent() {
   const { email, setEmail, clientFormsStatus, setClientFormsStatus } =
     useClientContext();
 
-  const [successMessage, setSuccessMessage] = useState("");
-  const [error, setError] = useState("");
+  const [successMessage, setSuccessText] = useState("");
+  const [error, setErrorText] = useState("");
+  const [warning, setWarning] = useState("");
+
+  const setError = (message: string) => {
+    setWarning("");
+    setErrorText(message);
+  };
+  const setSuccessMessage = (message: string) => {
+    setWarning("");
+    setSuccessText(message);
+  };
 
   const [formActionLoading, setFormActionLoading] = useState(
     initialFormActionLoading
@@ -73,7 +83,7 @@ function DashboardContent() {
   const refreshClientStatus = async (clientEmail: string) => {
     const result = await fetchClientStatus(clientEmail);
     if (result.ok) setClientFormsStatus(result.data);
-    else setError(STATUS_REFRESH_FAILED_MESSAGE);
+    else setWarning(STATUS_REFRESH_FAILED_MESSAGE);
   };
 
   const handleConfirmAddClient = async () => {
@@ -302,6 +312,7 @@ function DashboardContent() {
           setEmail={handleEmailChange}
           successMessage={successMessage}
           error={error}
+          warning={warning}
           setError={setError}
           loading={loading || isFormActionInProgress}
           showAddClientPrompt={showAddClientPrompt}
