@@ -23,30 +23,18 @@ describe("clientInfoReducer", () => {
     expect(newState.dob).toBe("2000-01-01");
   });
 
-  test("sets error and resets errorFading when action is SET_ERROR", () => {
+  test("sets error when action is SET_ERROR", () => {
     const newState = clientInfoReducer(modalInitialState, {
       type: "SET_ERROR",
       payload: "Invalid input",
     });
     expect(newState.error).toBe("Invalid input");
-    expect(newState.errorFading).toBe(false);
   });
 
-  test("sets errorFading to true when action is BEGIN_ERROR_FADE_OUT", () => {
-    const newState = clientInfoReducer(modalInitialState, {
-      type: "BEGIN_ERROR_FADE_OUT",
-    });
-    expect(newState.errorFading).toBe(true);
-  });
+  test("editing either field clears the error", () => {
+    const stateWithError: ModalState = { ...modalInitialState, error: "Some error" };
 
-  test("clears error and resets errorFading when action is CLEAR_ERROR", () => {
-    const stateWithError: ModalState = {
-      ...modalInitialState,
-      error: "Some error",
-      errorFading: true,
-    };
-    const newState = clientInfoReducer(stateWithError, { type: "CLEAR_ERROR" });
-    expect(newState.error).toBe("");
-    expect(newState.errorFading).toBe(false);
+    expect(clientInfoReducer(stateWithError, { type: "SET_NAME", payload: "A" }).error).toBe("");
+    expect(clientInfoReducer(stateWithError, { type: "SET_DOB", payload: "2000-01-01" }).error).toBe("");
   });
 });

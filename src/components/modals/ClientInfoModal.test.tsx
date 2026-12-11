@@ -21,7 +21,6 @@ describe("ClientInfoModal", () => {
     name: "John Doe",
     dob: "2000-01-01",
     error: "",
-    errorFading: false,
     closing: false,
     onNameChange: vi.fn(),
     onDobChange: vi.fn(),
@@ -78,19 +77,21 @@ describe("ClientInfoModal", () => {
     expect(defaultProps.onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  test("displays error message correctly", () => {
-    const { getByText, rerender } = render(
-      <ClientInfoModal {...defaultProps} error="Name is required" />
-    );
+  test("displays the error message and marks both fields invalid", () => {
+    const { getByText, getByLabelText } = render(<ClientInfoModal {...defaultProps} error="Name is required" />);
 
-    const errorMsg = getByText("Name is required");
-    expect(errorMsg).toBeInTheDocument();
-    expect(errorMsg).toHaveClass("opacity-100");
+    expect(getByText("Name is required")).toBeVisible();
+    expect(getByLabelText("Full Name")).toHaveAttribute("aria-invalid", "true");
+    expect(getByLabelText("Date of Birth")).toHaveAccessibleDescription("Name is required");
+  });
 
-    rerender(
-      <ClientInfoModal {...defaultProps} error="Name is required" errorFading />
-    );
-    expect(getByText("Name is required")).toHaveClass("opacity-0");
+  test("only offers birth dates from 1900 up to today, the range the server accepts", () => {
+    vi.useFakeTimers({ now: new Date("2026-03-04T12:00:00Z"), toFake: ["Date"] });
+    const { getByLabelText } = render(<ClientInfoModal {...defaultProps} />);
+    vi.useRealTimers();
+
+    expect(getByLabelText("Date of Birth")).toHaveAttribute("min", "1900-01-01");
+    expect(getByLabelText("Date of Birth")).toHaveAttribute("max", "2026-03-04");
   });
 
   test("Clear empties both inputs", () => {

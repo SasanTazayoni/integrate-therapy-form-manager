@@ -1,12 +1,12 @@
 import Modal from "../../components/Modal";
 import Button from "../Button";
 import { MAX_NAME_LENGTH } from "../../../backend/data/clientLimits";
+import { EARLIEST_DOB, toIsoDate } from "../../../backend/utils/dates";
 
 type Props = {
   name: string;
   dob: string;
   error: string;
-  errorFading: boolean;
   closing: boolean;
   onNameChange: (value: string) => void;
   onDobChange: (value: string) => void;
@@ -17,7 +17,6 @@ export default function ClientInfoModal({
   name,
   dob,
   error,
-  errorFading,
   closing,
   onNameChange,
   onDobChange,
@@ -77,6 +76,8 @@ export default function ClientInfoModal({
             id="dob"
             type="date"
             autoComplete="bday"
+            min={EARLIEST_DOB}
+            max={toIsoDate(new Date())}
             aria-invalid={error ? true : undefined}
             aria-describedby="client-info-error"
             value={dob}
@@ -87,9 +88,7 @@ export default function ClientInfoModal({
 
         <p
           id="client-info-error"
-          className={`mt-2 text-red-600 font-bold text-center transition-opacity duration-500 ${
-            error && !errorFading ? "opacity-100" : "opacity-0"
-          }`}
+          className="mt-2 text-red-600 font-bold text-center"
           aria-live="polite"
         >
           {error ? error : <span aria-hidden="true">&nbsp;</span>}

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState, useRef } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { validateFormToken, updateClientInfo } from "../api/formsFrontend";
 import ClientInfoModal from "./modals/ClientInfoModal";
 import InvalidTokenModal from "./modals/InvalidTokenModal";
@@ -7,15 +7,10 @@ import {
   modalInitialState,
 } from "../utils/clientInfoReducer";
 import { FORM_TITLES, type FormType } from "../../backend/data/formTypes";
-import setErrorTimers from "../utils/startErrorFadeTimers";
 import { questionnaireFormReducer } from "../utils/questionnaireFormReducer";
 import { Loader2 } from "lucide-react";
 import PageTitle from "./PageTitle";
-import {
-  ERROR_FADE_END_MS,
-  ERROR_FADE_START_MS,
-  MODAL_CLOSE_DURATION_MS,
-} from "../constants/timings";
+import { MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE, DETAILS_ALREADY_SAVED_NOTICE } from "../constants/messages";
 
 type QuestionnaireFormProps = {
@@ -41,32 +36,8 @@ export default function QuestionnaireForm({
   const [showModal, setShowModal] = useState(false);
   const [closing, setClosing] = useState(false);
   const [detailsAlreadySaved, setDetailsAlreadySaved] = useState(false);
-  const errorFadeTimer = useRef<number | null>(null);
-  const errorClearTimer = useRef<number | null>(null);
 
-  const clearTimers = () => {
-    if (errorFadeTimer.current != null) {
-      clearTimeout(errorFadeTimer.current);
-      errorFadeTimer.current = null;
-    }
-    if (errorClearTimer.current != null) {
-      clearTimeout(errorClearTimer.current);
-      errorClearTimer.current = null;
-    }
-  };
-
-  const showModalError = (message: string) => {
-    modalDispatch({ type: "SET_ERROR", payload: message });
-    setErrorTimers(
-      modalDispatch,
-      "BEGIN_ERROR_FADE_OUT",
-      "CLEAR_ERROR",
-      ERROR_FADE_START_MS,
-      ERROR_FADE_END_MS,
-      errorFadeTimer,
-      errorClearTimer
-    );
-  };
+  const showModalError = (message: string) => modalDispatch({ type: "SET_ERROR", payload: message });
 
   const populateClientInfoModal = (client: { name: string | null; dob: string | null }) => {
     modalDispatch({ type: "SET_NAME", payload: client.name || "" });
@@ -105,12 +76,6 @@ export default function QuestionnaireForm({
     };
   }, [token, questionnaire]);
 
-  useEffect(() => {
-    return () => {
-      clearTimers();
-    };
-  }, []);
-
   const pageTitle = <PageTitle title={FORM_TITLES[questionnaire]} />;
 
   if (state.status === "loading") {
@@ -137,8 +102,6 @@ export default function QuestionnaireForm({
   }
 
   const handleClientInfoSubmit = async () => {
-    clearTimers();
-
     const trimmedName = modalState.name.trim();
     const hasName = trimmedName.length > 0;
     const hasDob = !!modalState.dob;
@@ -200,7 +163,6 @@ export default function QuestionnaireForm({
           name={modalState.name}
           dob={modalState.dob}
           error={modalState.error}
-          errorFading={modalState.errorFading}
           closing={closing}
           onNameChange={(value) =>
             modalDispatch({ type: "SET_NAME", payload: value })

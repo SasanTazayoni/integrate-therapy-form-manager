@@ -6,7 +6,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
 import type { FormType } from "../../backend/data/formTypes";
 import { DETAILS_ALREADY_SAVED_NOTICE, EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
-import { ERROR_FADE_END_MS, ERROR_FADE_START_MS, MODAL_CLOSE_DURATION_MS } from "../constants/timings";
+import { MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 
 const TEST_FORM = "TEST_FORM" as FormType;
 
@@ -29,7 +29,6 @@ vi.mock("./modals/ClientInfoModal", () => ({
     name,
     dob,
     error,
-    errorFading,
     closing,
     onSubmit,
     onNameChange,
@@ -38,7 +37,6 @@ vi.mock("./modals/ClientInfoModal", () => ({
     name: string;
     dob: string;
     error?: string;
-    errorFading?: boolean;
     closing?: boolean;
     onSubmit: () => void;
     onNameChange: (value: string) => void;
@@ -48,7 +46,6 @@ vi.mock("./modals/ClientInfoModal", () => ({
       role="dialog"
       aria-label="Your information"
       data-closing={String(closing)}
-      data-error-fading={String(errorFading)}
     >
       <input
         data-testid="modal-name"
@@ -295,7 +292,7 @@ describe("QuestionnaireForm component", () => {
     expect(dobInput.value).toBe("2000-12-31");
   });
 
-  test("error fades then clears in ClientInfoModal", async () => {
+  test("a details error stays until the client edits a field", async () => {
     vi.spyOn(api, "validateFormToken").mockResolvedValue({
       ok: true,
       data: {
@@ -330,16 +327,12 @@ describe("QuestionnaireForm component", () => {
     fireEvent.click(modal.querySelector("button")!);
     const errorEl = await waitFor(() => getByTestId("client-info-error"));
     expect(errorEl.textContent).toBe(EMPTY_CLIENT_DETAILS_MESSAGE);
-    expect(modal).toHaveAttribute("data-error-fading", "false");
 
-    await new Promise((resolve) => setTimeout(resolve, ERROR_FADE_START_MS + 100));
-    expect(getByTestId("client-info-error")).toBeTruthy();
-    expect(modal).toHaveAttribute("data-error-fading", "true");
-    await new Promise((resolve) => setTimeout(resolve, ERROR_FADE_END_MS - ERROR_FADE_START_MS));
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    expect(getByTestId("client-info-error")).toHaveTextContent(EMPTY_CLIENT_DETAILS_MESSAGE);
 
-    await waitFor(() => {
-      expect(queryByTestId("client-info-error")).toBeNull();
-    });
+    fireEvent.change(getByTestId("modal-dob"), { target: { value: "2000-01-01" } });
+    expect(queryByTestId("client-info-error")).toBeNull();
   });
 
   test("shows correct validation errors in ClientInfoModal", async () => {
