@@ -8,7 +8,7 @@ import { requireValidForm } from "./formControllerHelpers/formTokenHelpers";
 import { scoreBai, scoreBdi, scoreSmi, scoreYsq } from "../utils/scoring";
 import { BadRequestError, InvalidTokenError, respondWithError } from "../utils/httpErrors";
 
-type SubmitRequest = Request<Record<string, string>, unknown, { token?: unknown; answers?: unknown }>;
+type SubmitRequest = Request<unknown, unknown, { token?: unknown; answers?: unknown }>;
 
 function submitHandler<Scores>(
   formType: FormType,
