@@ -6,7 +6,7 @@ import {
   clientInfoReducer,
   modalInitialState,
 } from "../utils/clientInfoReducer";
-import { FORM_TITLES, type FormType } from "../constants/formTypes";
+import { FORM_TITLES, type FormType } from "../../backend/data/formTypes";
 import setErrorTimers from "../utils/startErrorFadeTimers";
 import { questionnaireFormReducer } from "../utils/questionnaireFormReducer";
 import { Loader2 } from "lucide-react";

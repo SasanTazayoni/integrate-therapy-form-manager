@@ -34,6 +34,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
       coverage: {
         provider: "v8",
         reporter: ["text"],
+        include: ["src/**/*.{ts,tsx}"],
         exclude: [
           "vite.config.ts",
           "eslint.config.js",

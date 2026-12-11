@@ -2,7 +2,7 @@ import FormStatusMessage from "./FormStatusMessage";
 import FormButtonGroup from "./FormButtonGroup";
 import FormActionButton from "./FormActionButton";
 import type { ClientFormsStatus, FormProgress } from "../../backend/data/apiTypes";
-import { FORM_TYPES, FORM_TITLES, FormType, isRepeatable } from "../constants/formTypes";
+import { FORM_TYPES, FORM_TITLES, FormType, isRepeatable } from "../../backend/data/formTypes";
 
 type FormButtonsProps = {
   clientFormsStatus: Pick<ClientFormsStatus, "forms"> | null;

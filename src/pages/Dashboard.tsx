@@ -20,9 +20,8 @@ import {
 } from "../api/formsFrontend";
 import validateEmail from "../utils/validators";
 import truncateEmail from "../utils/truncateEmail";
-import { normalizeEmail } from "../utils/normalizeEmail";
-import { FORM_TYPES } from "../constants/formTypes";
-import type { FormType } from "../constants/formTypes";
+import { normalizeEmail } from "../../backend/utils/normalizeEmail";
+import { FORM_TYPES, type FormType } from "../../backend/data/formTypes";
 import { CLIENT_NOT_IN_DATABASE_MESSAGE, EMPTY_EMAIL_MESSAGE, INVALID_EMAIL_MESSAGE, NO_CONFIRMED_EMAIL_MESSAGE, STATUS_REFRESH_FAILED_MESSAGE } from "../constants/messages";
 import { useClientContext } from "../context/ClientContext";
 import ClientActions from "../components/ClientActions";

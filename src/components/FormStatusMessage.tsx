@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import type { FormProgress } from "../../backend/data/apiTypes";
-import type { FormType } from "../constants/formTypes";
+import type { FormType } from "../../backend/data/formTypes";
 import { formatDate } from "../utils/formatDate";
 
 type Props = {

@@ -4,7 +4,7 @@ import QuestionnaireForm from "./QuestionnaireForm";
 import { questionnaireFormReducer as reducer } from "../utils/questionnaireFormReducer";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import * as api from "../api/formsFrontend";
-import type { FormType } from "../constants/formTypes";
+import type { FormType } from "../../backend/data/formTypes";
 import { EMPTY_CLIENT_DETAILS_MESSAGE, MISSING_NAME_MESSAGE, MISSING_DOB_MESSAGE } from "../constants/messages";
 import { ERROR_FADE_END_MS, ERROR_FADE_START_MS, MODAL_CLOSE_DURATION_MS } from "../constants/timings";
 

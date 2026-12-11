@@ -1,8 +1,7 @@
 import { render, fireEvent } from "@testing-library/react";
 import { describe, test, beforeEach, vi, expect } from "vitest";
 import FormButtons from "./FormButtons";
-import { FORM_TYPES, FORM_TITLES } from "../constants/formTypes";
-import type { FormType } from "../constants/formTypes";
+import { FORM_TYPES, FORM_TITLES, type FormType } from "../../backend/data/formTypes";
 import type { FormProgress } from "../../backend/data/apiTypes";
 import { formProgress } from "../testUtils/clientFormsStatus";
 

@@ -1,4 +1,4 @@
-import type { FormType } from "../constants/formTypes";
+import type { FormType } from "../../backend/data/formTypes";
 import type { ClientFormsStatus, FormProgress } from "../../backend/data/apiTypes";
 
 export const updateFormStatus =

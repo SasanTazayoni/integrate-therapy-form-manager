@@ -7,14 +7,14 @@ import { useClientContext } from "../context/ClientContext";
 import { fetchClientStatus } from "../api/clientsFrontend";
 import { sendFormToken, sendMultipleFormTokens } from "../api/formsFrontend";
 import validateEmail from "../utils/validators";
-import { normalizeEmail } from "../utils/normalizeEmail";
+import { normalizeEmail } from "../../backend/utils/normalizeEmail";
 import { clientFormsStatus } from "../testUtils/clientFormsStatus";
 
 vi.mock("../context/ClientContext");
 vi.mock("../api/clientsFrontend");
 vi.mock("../api/formsFrontend");
 vi.mock("../utils/validators");
-vi.mock("../utils/normalizeEmail");
+vi.mock("../../backend/utils/normalizeEmail");
 vi.mock("../utils/truncateEmail", () => ({ default: (error: string) => error }));
 
 vi.mock("react-router-dom", async (importOriginal) => {

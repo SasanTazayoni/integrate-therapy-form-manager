@@ -18,7 +18,7 @@ import * as ClientContextModule from "../context/ClientContext";
 import * as formsApi from "../api/formsFrontend";
 import * as clientsApi from "../api/clientsFrontend";
 import truncateEmail from "../utils/truncateEmail";
-import { FORM_TYPES } from "../constants/formTypes";
+import { FORM_TYPES } from "../../backend/data/formTypes";
 import { clientFormsStatus, formsWith } from "../testUtils/clientFormsStatus";
 import { STATUS_REFRESH_FAILED_MESSAGE } from "../constants/messages";
 

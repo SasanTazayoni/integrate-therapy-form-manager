@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, test, expect } from "vitest";
 import FormStatusMessage from "./FormStatusMessage";
 import { formatDate } from "../utils/formatDate";
-import type { FormType } from "../constants/formTypes";
+import type { FormType } from "../../backend/data/formTypes";
 import type { FormProgress } from "../../backend/data/apiTypes";
 import { formProgress } from "../testUtils/clientFormsStatus";
 
