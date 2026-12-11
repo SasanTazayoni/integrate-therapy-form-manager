@@ -53,9 +53,6 @@ export const SMI_BOUNDARIES: Record<SmiScoreKey, readonly number[]> = {
 
 export const SMI_LABELS = ["Very Low", "Average", "Moderate", "High", "Very High", "Severe"] as const;
 
-export const isSmiScoreKey = (key: string): key is SmiScoreKey =>
-  (SMI_SCORE_KEYS as readonly string[]).includes(key);
-
 export const isReversedSmiScale = (key: SmiScoreKey): boolean => {
   const boundaries = SMI_BOUNDARIES[key];
   return boundaries[0]! > boundaries[boundaries.length - 1]!;

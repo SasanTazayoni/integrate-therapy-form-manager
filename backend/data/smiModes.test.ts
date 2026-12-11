@@ -5,7 +5,6 @@ import {
   SMI_MODE_NAMES,
   SMI_SCORE_KEYS,
   isReversedSmiScale,
-  isSmiScoreKey,
 } from "./smiModes";
 
 describe("SMI modes", () => {
@@ -27,11 +26,5 @@ describe("SMI modes", () => {
   test("mode names are unique", () => {
     const names = Object.values(SMI_MODE_NAMES);
     expect(new Set(names).size).toBe(SMI_SCORE_KEYS.length);
-  });
-
-  test("recognises SMI score keys", () => {
-    expect(isSmiScoreKey("smi_vc_score")).toBe(true);
-    expect(isSmiScoreKey("vc")).toBe(false);
-    expect(isSmiScoreKey("smi_xx_score")).toBe(false);
   });
 });
