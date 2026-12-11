@@ -1,6 +1,7 @@
 import { statefulClientContext } from "../testUtils/statefulClientContext";
 import { storeTestToken } from "../testUtils/createTestToken";
 import { clearToken } from "../api/authSession";
+import api, { LOGOUT_PATH } from "../api/api";
 import {
   describe,
   test,
@@ -70,7 +71,8 @@ describe("Dashboard - render checks", () => {
     expect(getByLabelText("Please enter client email to check the progress")).toBe(getByTestId("email-input"));
   });
 
-  test("the key button locks the dashboard behind the login modal", () => {
+  test("the key button locks the dashboard behind the login modal and ends the session on the server", () => {
+    const logoutRequest = vi.spyOn(api, "post").mockResolvedValue({ data: null });
     const { getByRole, queryByRole } = render(
       <MemoryRouter>
         <Dashboard />
@@ -82,7 +84,9 @@ describe("Dashboard - render checks", () => {
       fireEvent.click(getByRole("button", { name: "Lock dashboard" }));
 
       expect(getByRole("dialog")).toBeInTheDocument();
+      expect(logoutRequest).toHaveBeenCalledWith(LOGOUT_PATH, null, expect.anything());
     } finally {
+      logoutRequest.mockRestore();
       storeTestToken();
     }
   });
